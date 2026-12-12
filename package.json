@@ -1,0 +1,39 @@
+{
+  "name": "toms-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./electron/dist/main/main.js",
+  "author": "TOMS Desktop",
+  "description": "TikTok Order Management System (TOMS) — Cross-platform Desktop Application",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend",
+    "electron"
+  ],
+  "scripts": {
+    "build:shared": "npm run build --workspace=@toms/shared",
+    "build:backend": "npm run build:shared && npm run build --workspace=@toms/backend",
+    "build:frontend": "npm run build:shared && npm run build --workspace=@toms/frontend",
+    "build:electron": "npm run build:shared && npm run build --workspace=@toms/electron",
+    "build": "npm run build:shared && npm run build:backend && npm run build:frontend && npm run build:electron",
+    "dev:backend": "npm run build:shared && npm run dev --workspace=@toms/backend",
+    "dev:frontend": "npm run dev --workspace=@toms/frontend",
+    "dev:electron": "npm run build:electron && wait-on http-get://127.0.0.1:43110/api/health http-get://localhost:5173 && cross-env NODE_ENV=development TOMS_DEV_URL=http://localhost:5173 TOMS_BACKEND_URL=http://127.0.0.1:43110 electron ./electron",
+    "dev": "concurrently -k -n BACKEND,FRONTEND,ELECTRON -c cyan,magenta,green \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run dev:electron\"",
+    "start:prod-preview": "npm run build && electron ./electron",
+    "pack:dir": "npm run build && electron-builder --dir",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "typecheck": "npm run build:shared && npm run typecheck --workspace=@toms/backend && npm run typecheck --workspace=@toms/frontend && npm run typecheck --workspace=@toms/electron",
+    "test": "npm run build:shared && npm run test --workspace=@toms/backend && npm run test --workspace=@toms/frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "electron": "^35.1.5",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.8.2",
+    "wait-on": "^8.0.3"
+  }
+}

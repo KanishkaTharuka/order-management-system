@@ -1,0 +1,523 @@
+import { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import {
+  CALL_OUTCOME_LABELS,
+  CALL_OUTCOMES,
+  LocationEntry,
+  ORDER_PRIORITIES,
+  ORDER_PRIORITY_LABELS,
+  OrderRecord,
+} from '@toms/shared';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Copy,
+  PhoneCall,
+  PhoneForwarded,
+  RefreshCw,
+  Save,
+  XCircle,
+} from 'lucide-react';
+import { PriorityBadge, StatusBadge } from '@/components/ui/Badges';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog, Dialog } from '@/components/ui/Dialog';
+import { Input, Select, Textarea } from '@/components/ui/FormControls';
+import { OrderUpdatePatch } from '@/hooks/useTomsStore';
+import { ApiError } from '@/services/apiClient';
+import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
+
+const orderEditSchema = z.object({
+  customerName: z.string().trim().min(2, 'Customer name is required'),
+  phoneNumber: z
+    .string()
+    .trim()
+    .regex(/^[0-9+\-\s]{7,20}$/, 'Enter a valid phone number'),
+  secondaryPhoneNumber: z
+    .string()
+    .trim()
+    .regex(/^[0-9+\-\s]{0,20}$/, 'Enter a valid secondary phone number')
+    .optional(),
+  address: z.string().trim().min(5, 'Delivery address is required'),
+  province: z.string().trim().min(1, 'Province is required'),
+  district: z.string().trim().min(1, 'District is required'),
+  city: z.string().trim().min(1, 'City / Town is required'),
+  quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1'),
+  orderAmount: z.coerce.number().min(0, 'Amount cannot be negative'),
+  priority: z.enum(ORDER_PRIORITIES),
+  callOutcome: z.enum(CALL_OUTCOMES),
+  notes: z.string().max(1000, 'Notes cannot exceed 1000 characters'),
+});
+
+type OrderEditFormValues = z.infer<typeof orderEditSchema>;
+
+interface OrderDetailModalProps {
+  order: OrderRecord | null;
+  locations: LocationEntry[];
+  onClose: () => void;
+  onSave: (id: string, patch: OrderUpdatePatch) => Promise<void>;
+  onCopyPhone: (phone: string) => void;
+}
+
+export function OrderDetailModal({
+  order,
+  locations,
+  onClose,
+  onSave,
+  onCopyPhone,
+}: OrderDetailModalProps) {
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [cancellationReason, setCancellationReason] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<{ message: string; isConflict: boolean } | null>(null);
+  const loadedOrderIdRef = useRef<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm<OrderEditFormValues>({
+    resolver: zodResolver(orderEditSchema),
+  });
+
+  useEffect(() => {
+    if (!order) {
+      loadedOrderIdRef.current = null;
+      setSaveError(null);
+      return;
+    }
+    if (loadedOrderIdRef.current !== order.id) {
+      loadedOrderIdRef.current = order.id;
+      reset({
+        customerName: order.customerName,
+        phoneNumber: order.phoneNumber,
+        secondaryPhoneNumber: order.secondaryPhoneNumber ?? '',
+        address: order.address,
+        province: order.province,
+        district: order.district,
+        city: order.city,
+        quantity: order.quantity,
+        orderAmount: order.orderAmount,
+        priority: order.priority,
+        callOutcome: order.callOutcome,
+        notes: order.notes,
+      });
+      setCancellationReason(order.cancellationReason ?? '');
+      setSaveError(null);
+    }
+  }, [order, reset]);
+
+  const handleReloadLatest = () => {
+    if (!order) return;
+    reset({
+      customerName: order.customerName,
+      phoneNumber: order.phoneNumber,
+      secondaryPhoneNumber: order.secondaryPhoneNumber ?? '',
+      address: order.address,
+      province: order.province,
+      district: order.district,
+      city: order.city,
+      quantity: order.quantity,
+      orderAmount: order.orderAmount,
+      priority: order.priority,
+      callOutcome: order.callOutcome,
+      notes: order.notes,
+    });
+    setCancellationReason(order.cancellationReason ?? '');
+    setSaveError(null);
+  };
+
+  if (!order) return null;
+
+  const activeLocations = locations.filter((l) => l.isActive);
+  const selectedProvince = watch('province');
+  const selectedDistrict = watch('district');
+  const selectedCallOutcome = watch('callOutcome');
+
+  const provinces = Array.from(new Set(activeLocations.map((l) => l.province))).sort();
+  const districts = Array.from(
+    new Set(
+      activeLocations
+        .filter((l) => !selectedProvince || l.province === selectedProvince)
+        .map((l) => l.district),
+    ),
+  ).sort();
+  const cities = Array.from(
+    new Set(
+      activeLocations
+        .filter(
+          (l) =>
+            (!selectedProvince || l.province === selectedProvince) &&
+            (!selectedDistrict || l.district === selectedDistrict),
+        )
+        .map((l) => l.city),
+    ),
+  ).sort();
+
+  const submitForm = async (values: OrderEditFormValues, nextStatus?: OrderRecord['status']) => {
+    if (isSaving) return;
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await onSave(order.id, {
+        ...values,
+        status: nextStatus ?? order.status,
+      });
+      onClose();
+    } catch (err) {
+      const isConflict = err instanceof ApiError && err.status === 409;
+      setSaveError({
+        message: err instanceof Error ? err.message : 'Unable to save order changes.',
+        isConflict,
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleConfirmCancellation = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      await onSave(order.id, {
+        status: 'CANCELLED',
+        cancellationReason: cancellationReason.trim() || 'Cancelled manually by operator',
+        callOutcome: selectedCallOutcome,
+        notes: watch('notes'),
+      });
+      setConfirmCancelOpen(false);
+      onClose();
+    } catch (err) {
+      setConfirmCancelOpen(false);
+      const isConflict = err instanceof ApiError && err.status === 409;
+      setSaveError({
+        message: err instanceof Error ? err.message : 'Unable to cancel order.',
+        isConflict,
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <Dialog
+        open={Boolean(order)}
+        onClose={onClose}
+        title={`Order ${order.orderId}`}
+        description={`Imported ${formatDateTime(order.importedDate)} • Last updated ${formatDateTime(order.updatedDate)}`}
+        maxWidthClass="max-w-3xl"
+      >
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={order.status} />
+              <PriorityBadge priority={order.priority} />
+              <span className="text-xs text-slate-500">Version #{order.version}</span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-sm font-bold text-slate-900">
+                {order.phoneNumber}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onCopyPhone(order.phoneNumber)}
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copy
+              </Button>
+              <a
+                href={`tel:${order.phoneNumber}`}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-medium text-blue-700 hover:bg-blue-100"
+              >
+                <PhoneForwarded className="h-3.5 w-3.5" />
+                Call Device
+              </a>
+            </div>
+          </div>
+
+          {saveError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900"
+            >
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <div>
+                  <p className="font-semibold">
+                    {saveError.isConflict
+                      ? `Sync Conflict (Latest server version: #${order.version})`
+                      : 'Unable to Save Changes'}
+                  </p>
+                  <p className="mt-0.5 text-amber-800">{saveError.message}</p>
+                </div>
+              </div>
+              {saveError.isConflict && (
+                <Button type="button" size="sm" variant="outline" onClick={handleReloadLatest}>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Reload Latest Order
+                </Button>
+              )}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSubmit((values) => void submitForm(values))}
+            className="space-y-4"
+          >
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-700">Customer Name</label>
+                <Input {...register('customerName')} className="mt-1" />
+                {errors.customerName && (
+                  <p className="mt-1 text-xs text-red-600">{errors.customerName.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700">Primary Phone</label>
+                <Input {...register('phoneNumber')} className="mt-1 font-mono" />
+                {errors.phoneNumber && (
+                  <p className="mt-1 text-xs text-red-600">{errors.phoneNumber.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700">Secondary Phone</label>
+                <Input {...register('secondaryPhoneNumber')} placeholder="Optional" className="mt-1 font-mono" />
+                {errors.secondaryPhoneNumber && (
+                  <p className="mt-1 text-xs text-red-600">{errors.secondaryPhoneNumber.message}</p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700">Delivery Address</label>
+              <Input {...register('address')} className="mt-1" />
+              {errors.address && (
+                <p className="mt-1 text-xs text-red-600">{errors.address.message}</p>
+              )}
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-700">Province</label>
+                <Select
+                  {...register('province', {
+                    onChange: () => {
+                      setValue('district', '');
+                      setValue('city', '');
+                    },
+                  })}
+                  className="mt-1"
+                >
+                  <option value="">Select Province</option>
+                  {selectedProvince === 'Unassigned' && (
+                    <option value="Unassigned">Unassigned</option>
+                  )}
+                  {provinces.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </Select>
+                {errors.province && (
+                  <p className="mt-1 text-xs text-red-600">{errors.province.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700">District</label>
+                <Select
+                  {...register('district', {
+                    onChange: () => setValue('city', ''),
+                  })}
+                  className="mt-1"
+                >
+                  <option value="">Select District</option>
+                  {selectedDistrict === 'Unassigned' && (
+                    <option value="Unassigned">Unassigned</option>
+                  )}
+                  {districts.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </Select>
+                {errors.district && (
+                  <p className="mt-1 text-xs text-red-600">{errors.district.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700">City / Town</label>
+                <Select {...register('city')} className="mt-1">
+                  <option value="">Select City / Town</option>
+                  {watch('city') === 'Unassigned' && (
+                    <option value="Unassigned">Unassigned</option>
+                  )}
+                  {cities.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </Select>
+                {errors.city && (
+                  <p className="mt-1 text-xs text-red-600">{errors.city.message}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="text-xs font-semibold text-slate-700">Product</label>
+                <Input value={order.product} disabled className="mt-1" />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-700">Quantity</label>
+                <Input type="number" min={1} {...register('quantity')} className="mt-1" />
+                {errors.quantity && (
+                  <p className="mt-1 text-xs text-red-600">{errors.quantity.message}</p>
+                )}
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-700">
+                  Order Amount (LKR) — {formatCurrencyLKR(order.orderAmount)}
+                </label>
+                <Input type="number" step="0.01" {...register('orderAmount')} className="mt-1" />
+                {errors.orderAmount && (
+                  <p className="mt-1 text-xs text-red-600">{errors.orderAmount.message}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-semibold text-slate-700">Manual Priority</label>
+                <Select {...register('priority')} className="mt-1">
+                  {ORDER_PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {ORDER_PRIORITY_LABELS[p]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-slate-700">Call Outcome</label>
+                <Select {...register('callOutcome')} className="mt-1">
+                  {CALL_OUTCOMES.map((outcome) => (
+                    <option key={outcome} value={outcome}>
+                      {CALL_OUTCOME_LABELS[outcome]}
+                    </option>
+                  ))}
+                </Select>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Note: Failed or unanswered call outcomes keep the order pending — never auto-cancelled.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700">Call &amp; Delivery Notes</label>
+              <Textarea
+                {...register('notes')}
+                placeholder="Record call attempts, customer delivery instructions, or landmarks..."
+                className="mt-1"
+              />
+              {errors.notes && (
+                <p className="mt-1 text-xs text-red-600">{errors.notes.message}</p>
+              )}
+            </div>
+
+            {order.status === 'CANCELLED' && order.cancellationReason && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                <span className="font-semibold">Cancellation Reason:</span> {order.cancellationReason}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
+              <div className="flex flex-wrap gap-2">
+                {order.status !== 'CONTACTING_CUSTOMER' && order.status !== 'CONFIRMED' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isSaving}
+                    onClick={handleSubmit((values) =>
+                      void submitForm(values, 'CONTACTING_CUSTOMER'),
+                    )}
+                  >
+                    <PhoneCall className="h-4 w-4" />
+                    Mark Contacting
+                  </Button>
+                )}
+
+                {order.status !== 'CONFIRMED' && (
+                  <Button
+                    type="button"
+                    variant="success"
+                    disabled={isSaving}
+                    onClick={handleSubmit((values) => void submitForm(values, 'CONFIRMED'))}
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    Confirm Order
+                  </Button>
+                )}
+
+                {order.status !== 'CANCELLED' && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    disabled={isSaving}
+                    onClick={() => setConfirmCancelOpen(true)}
+                  >
+                    <XCircle className="h-4 w-4" />
+                    Cancel Order
+                  </Button>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <Button type="button" variant="ghost" disabled={isSaving} onClick={onClose}>
+                  Close
+                </Button>
+                <Button type="submit" disabled={isSaving}>
+                  <Save className="h-4 w-4" />
+                  {isSaving ? 'Saving...' : 'Save Changes'}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </Dialog>
+
+      <ConfirmDialog
+        open={confirmCancelOpen}
+        onClose={() => setConfirmCancelOpen(false)}
+        onConfirm={() => void handleConfirmCancellation()}
+        title="Confirm Order Cancellation"
+        message={`Are you sure you want to cancel order ${order.orderId} for ${order.customerName}? Cancelled orders are preserved in Cancelled Orders and never deleted.`}
+        confirmLabel="Cancel Order"
+      >
+        <div>
+          <label className="text-xs font-semibold text-slate-700">
+            Cancellation Reason (optional)
+          </label>
+          <Input
+            value={cancellationReason}
+            onChange={(e) => setCancellationReason(e.target.value)}
+            placeholder="e.g., Customer declined order, duplicate submission..."
+            className="mt-1"
+          />
+        </div>
+      </ConfirmDialog>
+    </>
+  );
+}

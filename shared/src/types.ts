@@ -1,0 +1,229 @@
+import {
+  CallOutcome,
+  OrderPriority,
+  OrderSortOption,
+  OrderStatus,
+} from './constants';
+
+export interface HealthResponse {
+  status: 'ok';
+  service: string;
+  version: string;
+  environment: string;
+  timestamp: string;
+  database: {
+    configured: boolean;
+    connected: boolean;
+    message: string;
+  };
+}
+
+export interface DesktopRuntimeConfig {
+  backendUrl: string;
+  apiToken: string;
+  platform: string;
+  appVersion: string;
+  isPackaged: boolean;
+}
+
+export interface OrderRecord {
+  id: string;
+  orderId: string;
+  customerName: string;
+  phoneNumber: string;
+  secondaryPhoneNumber?: string;
+  address: string;
+  province: string;
+  district: string;
+  city: string;
+  product: string;
+  quantity: number;
+  orderAmount: number;
+  status: OrderStatus;
+  priority: OrderPriority;
+  callOutcome: CallOutcome;
+  notes: string;
+  cancellationReason?: string;
+  cancelledAt?: string | null;
+  importedDate: string;
+  updatedDate: string;
+  exportedAt: string | null;
+  lastExportBatchId?: string | null;
+  version: number;
+}
+
+export interface LocationEntry {
+  id: string;
+  province: string;
+  district: string;
+  city: string;
+  isActive: boolean;
+}
+
+export interface ImportBatchRecord {
+  id: string;
+  importedAt: string;
+  sourceFilename: string;
+  sheetName: string;
+  totalRows: number;
+  importedCount: number;
+  failedCount: number;
+  duplicateCount: number;
+  status: 'COMPLETED' | 'PARTIAL' | 'FAILED';
+}
+
+export interface ExportBatchRecord {
+  id: string;
+  exportedAt: string;
+  fileName: string;
+  orderCount: number;
+  processingStatus: 'GENERATED' | 'CONFIRMED_PROCESSED';
+  confirmedAt?: string | null;
+}
+
+export interface DashboardStats {
+  totalOrders: number;
+  pendingOrders: number;
+  contactingOrders: number;
+  confirmedOrders: number;
+  cancelledOrders: number;
+  highPriorityOrders: number;
+  recentImportsCount: number;
+  recentUpdatesCount: number;
+}
+
+export interface OrderFilterState {
+  search: string;
+  status: OrderStatus | 'ALL';
+  priority: OrderPriority | 'ALL';
+  province: string;
+  district: string;
+  city: string;
+  product: string;
+  dateFrom: string;
+  dateTo: string;
+  sortBy: OrderSortOption;
+}
+
+export interface AppSettingsState {
+  refreshIntervalMs: number;
+  autoSyncEnabled: boolean;
+  defaultPriority: OrderPriority;
+  pinLockEnabled: boolean;
+}
+
+export interface OrderListCounts {
+  all: number;
+  pending: number;
+  contacting: number;
+  confirmed: number;
+  cancelled: number;
+}
+
+export interface OrderListResponse {
+  items: OrderRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  counts: OrderListCounts;
+  products: string[];
+}
+
+export interface PinStatusResponse {
+  configured: boolean;
+  locked: boolean;
+  storageProtected: boolean;
+}
+
+export type ImportFieldKey =
+  | 'orderId'
+  | 'customerName'
+  | 'phoneNumber'
+  | 'secondaryPhoneNumber'
+  | 'address'
+  | 'province'
+  | 'district'
+  | 'city'
+  | 'product'
+  | 'quantity'
+  | 'orderAmount'
+  | 'notes';
+
+export type ImportColumnMapping = Partial<Record<ImportFieldKey, string>>;
+
+export interface ImportInspectResponse {
+  filePath: string;
+  fileName: string;
+  sheets: string[];
+  selectedSheet: string;
+  headers: string[];
+  totalRows: number;
+  suggestedMapping: ImportColumnMapping;
+  presets: MappingPresetDTO[];
+}
+
+export interface MappingPresetDTO {
+  id: string;
+  name: string;
+  sheetName?: string;
+  mapping: ImportColumnMapping;
+}
+
+export interface ImportPreviewRow {
+  rowNumber: number;
+  status: 'VALID' | 'INVALID' | 'DUPLICATE';
+  errors: string[];
+  duplicateReason?: string;
+  orderId: string;
+  customerName: string;
+  phoneNumber: string;
+  secondaryPhoneNumber?: string;
+  address: string;
+  province: string;
+  district: string;
+  city: string;
+  product: string;
+  quantity: number;
+  orderAmount: number;
+  notes: string;
+  dedupeKey: string;
+}
+
+export interface ImportPreviewResponse {
+  fileName: string;
+  sheetName: string;
+  totalRows: number;
+  emptyRowsSkipped: number;
+  validCount: number;
+  invalidCount: number;
+  duplicateCount: number;
+  rows: ImportPreviewRow[];
+}
+
+export interface ImportCommitResponse {
+  batch: ImportBatchRecord;
+  importedCount: number;
+  skippedInvalidCount: number;
+  skippedDuplicateCount: number;
+}
+
+export type ExportFormatType = 'STANDARD_TOMS' | 'COURIER_UPLOAD';
+
+export interface ExportGenerateRequest {
+  orderIds?: string[];
+  includePreviouslyExported?: boolean;
+  format: ExportFormatType;
+  targetPath?: string;
+}
+
+export interface ExportGenerateResponse {
+  batch: ExportBatchRecord;
+  fileName: string;
+  savedPath?: string;
+  fileBase64?: string;
+  exportedOrderCount: number;
+}
+
+
+

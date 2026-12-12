@@ -1,0 +1,205 @@
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from 'url';
+import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
+import { APP_NAME, DesktopRuntimeConfig } from '@toms/shared';
+import { ensureBackendRunning, ManagedBackend } from './backendManager';
+import {
+  changePin,
+  getPinStatus,
+  isSessionUnlocked,
+  lockSession,
+  saveAtlasUri,
+  setupPin,
+  verifyPin,
+} from './securityManager';
+
+let mainWindow: BrowserWindow | null = null;
+let managedBackend: ManagedBackend | null = null;
+
+function resolveFrontendEntry(): { type: 'url'; target: string } | { type: 'file'; target: string } {
+  const devUrl = process.env.TOMS_DEV_URL;
+  if (!app.isPackaged && devUrl) {
+    return { type: 'url', target: devUrl };
+  }
+
+  const packagedPath = path.join(process.resourcesPath, 'frontend', 'dist', 'index.html');
+  const workspacePath = path.resolve(__dirname, '../../../frontend/dist/index.html');
+  const target = app.isPackaged && fs.existsSync(packagedPath) ? packagedPath : workspacePath;
+  return { type: 'file', target };
+}
+
+function createMainWindow(): BrowserWindow {
+  const preloadPath = path.resolve(__dirname, '../preload/preload.js');
+
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 1024,
+    minHeight: 680,
+    title: APP_NAME,
+    show: false,
+    webPreferences: {
+      preload: preloadPath,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+    },
+  });
+
+  const entry = resolveFrontendEntry();
+  const allowedFileUrl = entry.type === 'file' ? pathToFileURL(entry.target).href : null;
+
+  // Prevent arbitrary external navigation or popup windows inside the app
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event, targetUrl) => {
+    if (entry.type === 'url' && targetUrl.startsWith(entry.target)) {
+      return;
+    }
+    if (allowedFileUrl && targetUrl === allowedFileUrl) {
+      return;
+    }
+    event.preventDefault();
+  });
+
+  win.once('ready-to-show', () => {
+    if (process.env.TOMS_SMOKE_EXIT !== '1') {
+      win.show();
+    }
+  });
+
+  if (process.env.TOMS_SMOKE_EXIT === '1') {
+    win.webContents.once('did-finish-load', () => {
+      console.log('[TOMS Electron Smoke] Window and backend verified.');
+      setTimeout(() => app.quit(), 300);
+    });
+    win.webContents.once('did-fail-load', (_event, errorCode, errorDescription) => {
+      console.error('[TOMS Electron Smoke] Load failed:', errorCode, errorDescription);
+      app.exit(1);
+    });
+  }
+
+  if (entry.type === 'url') {
+    void win.loadURL(entry.target);
+  } else {
+    void win.loadFile(entry.target);
+  }
+
+  return win;
+}
+
+function assertUnlocked(): void {
+  if (!isSessionUnlocked()) {
+    throw new Error('Application is locked. Unlock with your PIN first.');
+  }
+}
+
+function registerIpcHandlers(): void {
+  ipcMain.handle('toms:ping', () => 'pong');
+
+  ipcMain.handle('toms:get-runtime-config', (): DesktopRuntimeConfig => {
+    assertUnlocked();
+    if (!managedBackend) {
+      throw new Error('Local backend is not initialized yet.');
+    }
+    return {
+      backendUrl: managedBackend.backendUrl,
+      apiToken: managedBackend.apiToken,
+      platform: process.platform,
+      appVersion: app.getVersion(),
+      isPackaged: app.isPackaged,
+    };
+  });
+
+  ipcMain.handle('toms:pin-status', () => getPinStatus());
+  ipcMain.handle('toms:pin-setup', (_e, pin: string) => setupPin(pin));
+  ipcMain.handle('toms:pin-verify', (_e, pin: string) => verifyPin(pin));
+  ipcMain.handle('toms:pin-lock', () => {
+    lockSession();
+    return true;
+  });
+  ipcMain.handle('toms:pin-change', (_e, currentPin: string, newPin: string) =>
+    changePin(currentPin, newPin),
+  );
+  ipcMain.handle('toms:save-atlas-uri', (_e, uri: string) => {
+    assertUnlocked();
+    return saveAtlasUri(uri);
+  });
+
+  ipcMain.handle('toms:select-import-file', async () => {
+    assertUnlocked();
+    const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
+      title: 'Select TikTok Order File',
+      properties: ['openFile'],
+      filters: [
+        {
+          name: 'Spreadsheets (.numbers, .xlsx, .xls, .csv)',
+          extensions: ['numbers', 'xlsx', 'xls', 'csv'],
+        },
+      ],
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return { canceled: true };
+    }
+    return { canceled: false, filePath: result.filePaths[0] };
+  });
+
+  ipcMain.handle('toms:select-export-save-path', async (_e, defaultFileName: string) => {
+    assertUnlocked();
+    const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
+      title: 'Save Confirmed Orders Excel File',
+      defaultPath: defaultFileName,
+      filters: [{ name: 'Excel Workbook (*.xlsx)', extensions: ['xlsx'] }],
+    });
+    if (result.canceled || !result.filePath) {
+      return { canceled: true };
+    }
+    return { canceled: false, filePath: result.filePath };
+  });
+}
+
+function configureContentSecurityPolicy(isDevServer: boolean): void {
+  const csp = isDevServer
+    ? "default-src 'self'; script-src 'self' 'unsafe-inline' http://localhost:5173; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:* http://localhost:5173 ws://localhost:5173; img-src 'self' data:; font-src 'self' data:;"
+    : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:*; img-src 'self' data:; font-src 'self' data:;";
+
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [csp],
+      },
+    });
+  });
+}
+
+app.whenReady().then(async () => {
+  try {
+    managedBackend = await ensureBackendRunning();
+    const isDevServer = Boolean(!app.isPackaged && process.env.TOMS_DEV_URL);
+    configureContentSecurityPolicy(isDevServer);
+    registerIpcHandlers();
+    mainWindow = createMainWindow();
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        mainWindow = createMainWindow();
+      }
+    });
+  } catch (err) {
+    console.error('[TOMS Electron] Startup failed:', err);
+    app.quit();
+  }
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
+
+app.on('before-quit', () => {
+  managedBackend?.stop();
+  managedBackend = null;
+});

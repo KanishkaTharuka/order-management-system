@@ -1,0 +1,556 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { OrderPriority, OrderRecord, OrderStatus, PinStatusResponse } from '@toms/shared';
+import { Database, Plus } from 'lucide-react';
+import { PinLockScreen } from '@/components/auth/PinLockScreen';
+import { DashboardView } from '@/components/dashboard/DashboardView';
+import { ExportExcelView } from '@/components/import-export/ExportExcelView';
+import {
+  ImportHistoryView,
+  ImportOrdersView,
+} from '@/components/import-export/ImportOrdersView';
+import { NavSectionId } from '@/components/layout/Sidebar';
+import { LocationManagementView } from '@/components/locations/LocationManagementView';
+import { CreateOrderModal } from '@/components/orders/CreateOrderModal';
+import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
+import { OrderFilterToolbar } from '@/components/orders/OrderFilterToolbar';
+import { OrdersTable } from '@/components/orders/OrdersTable';
+import { SettingsView } from '@/components/settings/SettingsView';
+import { Button } from '@/components/ui/Button';
+import { ToastProvider, useToast } from '@/components/ui/Toast';
+import {
+  DEFAULT_ORDER_FILTERS,
+  OrderUpdatePatch,
+  useTomsStore,
+} from '@/hooks/useTomsStore';
+import { AppLayout } from '@/layouts/AppLayout';
+
+const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = {
+  dashboard: {
+    title: 'Dashboard',
+    subtitle: 'Live order pipeline summary calculated from MongoDB Atlas',
+  },
+  import: {
+    title: 'Import Orders',
+    subtitle: 'Upload TikTok Excel / CSV / Numbers files with column mapping',
+  },
+  'all-orders': {
+    title: 'All Orders',
+    subtitle: 'Search, filter, prioritize, and inspect all imported customer orders',
+  },
+  pending: {
+    title: 'Pending Orders',
+    subtitle: 'Orders awaiting manual customer call confirmation',
+  },
+  contacting: {
+    title: 'Contacting Customer',
+    subtitle: 'Orders currently under active call follow-up',
+  },
+  confirmed: {
+    title: 'Confirmed Orders',
+    subtitle: 'Verified orders ready for Excel export and dispatch',
+  },
+  cancelled: {
+    title: 'Cancelled Orders',
+    subtitle: 'Preserved cancelled orders and cancellation reasons',
+  },
+  locations: {
+    title: 'Location Management',
+    subtitle: 'Manage Sri Lanka Provinces, Districts, and Cities / Towns',
+  },
+  export: {
+    title: 'Export Excel',
+    subtitle: 'Export confirmed orders only and track export batches safely',
+  },
+  'import-history': {
+    title: 'Import History',
+    subtitle: 'Review past TikTok file imports, duplicates, and row counts',
+  },
+  settings: {
+    title: 'Settings',
+    subtitle: 'MongoDB Atlas setup, synchronization intervals, and security controls',
+  },
+};
+
+function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean }) {
+  const { addToast } = useToast();
+
+  const [pinStatus, setPinStatus] = useState<PinStatusResponse>({
+    configured: true,
+    locked: !initialUnlocked,
+    storageProtected: Boolean(window.tomsAPI),
+  });
+  const [isUnlocked, setIsUnlocked] = useState(initialUnlocked);
+  const [activeSection, setActiveSection] = useState<NavSectionId>('dashboard');
+  const [filters, setFilters] = useState(DEFAULT_ORDER_FILTERS);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [createOrderOpen, setCreateOrderOpen] = useState(false);
+  const [updatingOrderIds, setUpdatingOrderIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (initialUnlocked || !window.tomsAPI) return;
+    window.tomsAPI
+      .getPinStatus()
+      .then((status) => {
+        setPinStatus(status);
+        setIsUnlocked(!status.locked);
+      })
+      .catch(() => {
+        // Keep locked safely if status check fails
+      });
+  }, [initialUnlocked]);
+
+  const lockedStatusForTab: OrderStatus | null = useMemo(() => {
+    switch (activeSection) {
+      case 'pending':
+        return 'PENDING';
+      case 'contacting':
+        return 'CONTACTING_CUSTOMER';
+      case 'confirmed':
+        return 'CONFIRMED';
+      case 'cancelled':
+        return 'CANCELLED';
+      default:
+        return null;
+    }
+  }, [activeSection]);
+
+  const effectiveFilters = useMemo(
+    () => (lockedStatusForTab ? { ...filters, status: lockedStatusForTab } : filters),
+    [filters, lockedStatusForTab],
+  );
+
+  const {
+    runtimeConfig,
+    backendConnected,
+    atlasConfigured,
+    atlasConnected,
+    atlasMessage,
+    orders,
+    total,
+    totalPages,
+    counts,
+    products,
+    stats,
+    locations,
+    importBatches,
+    exportBatches,
+    settings,
+    setSettings,
+    isLoading,
+    error,
+    lastSyncedAt,
+    refreshData,
+    createOrder,
+    updateOrder,
+    addLocation,
+    toggleLocationActive,
+    connectAtlasUri,
+    downloadBackup,
+  } = useTomsStore(
+    effectiveFilters,
+    page,
+    pageSize,
+    isUnlocked,
+    Boolean(selectedOrderId || createOrderOpen),
+  );
+
+  const selectedOrder = useMemo(
+    () => orders.find((o) => o.id === selectedOrderId) ?? null,
+    [orders, selectedOrderId],
+  );
+
+  const handleSelectSection = useCallback((section: NavSectionId) => {
+    setActiveSection(section);
+    setPage(1);
+  }, []);
+
+  const handleFiltersChange = useCallback((next: typeof DEFAULT_ORDER_FILTERS) => {
+    setFilters(next);
+    setPage(1);
+  }, []);
+
+  const handleCopyPhone = useCallback(
+    async (phone: string) => {
+      try {
+        await navigator.clipboard.writeText(phone);
+        addToast({
+          type: 'success',
+          title: 'Phone number copied',
+          description: `${phone} copied to clipboard.`,
+        });
+      } catch {
+        addToast({
+          type: 'info',
+          title: 'Phone number',
+          description: phone,
+        });
+      }
+    },
+    [addToast],
+  );
+
+  const handlePriorityChange = useCallback(
+    async (orderId: string, priority: OrderPriority) => {
+      if (updatingOrderIds.includes(orderId)) return;
+      const target = orders.find((o) => o.id === orderId);
+      setUpdatingOrderIds((prev) => [...prev, orderId]);
+      try {
+        await updateOrder(orderId, { priority }, target?.version);
+        addToast({
+          type: 'success',
+          title: 'Priority updated',
+          description: `Order priority set to ${priority}.`,
+        });
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Update failed',
+          description: err instanceof Error ? err.message : 'Unable to update priority.',
+        });
+      } finally {
+        setUpdatingOrderIds((prev) => prev.filter((id) => id !== orderId));
+      }
+    },
+    [orders, updateOrder, addToast, updatingOrderIds],
+  );
+
+  const handleSaveOrder = useCallback(
+    async (id: string, patch: OrderUpdatePatch) => {
+      const target = orders.find((o) => o.id === id);
+      try {
+        await updateOrder(id, patch, target?.version);
+        addToast({
+          type: 'success',
+          title: 'Order updated',
+          description: patch.status
+            ? `Order status is now ${patch.status}.`
+            : 'Order details saved to MongoDB Atlas.',
+        });
+      } catch (err) {
+        addToast({
+          type: 'error',
+          title: 'Save failed',
+          description: err instanceof Error ? err.message : 'Unable to save order changes.',
+        });
+        throw err;
+      }
+    },
+    [orders, updateOrder, addToast],
+  );
+
+  const handleRefresh = useCallback(async () => {
+    await refreshData(false);
+    addToast({
+      type: 'info',
+      title: 'Refreshed',
+      description: 'Checked MongoDB Atlas for latest order updates.',
+    });
+  }, [refreshData, addToast]);
+
+  const handleUnlock = useCallback(async (pin: string) => {
+    if (window.tomsAPI) {
+      const res = await window.tomsAPI.verifyPin(pin);
+      if (res.ok) {
+        setIsUnlocked(true);
+        setPinStatus((prev) => ({ ...prev, locked: false, configured: true }));
+      }
+      return res;
+    }
+
+    if (pin === '1234') {
+      setIsUnlocked(true);
+      return { ok: true };
+    }
+    return { ok: false, error: 'Incorrect PIN.' };
+  }, []);
+
+  const handleSetupPin = useCallback(async (pin: string) => {
+    if (window.tomsAPI) {
+      const res = await window.tomsAPI.setupPin(pin);
+      if (res.ok) {
+        setIsUnlocked(true);
+        setPinStatus((prev) => ({ ...prev, locked: false, configured: true }));
+      }
+      return res;
+    }
+    setIsUnlocked(true);
+    return { ok: true };
+  }, []);
+
+  const handleLockApp = useCallback(async () => {
+    if (window.tomsAPI) {
+      await window.tomsAPI.lockSession();
+    }
+    setIsUnlocked(false);
+  }, []);
+
+  if (!isUnlocked && (settings.pinLockEnabled || Boolean(window.tomsAPI))) {
+    return (
+      <PinLockScreen
+        mode={pinStatus.configured ? 'unlock' : 'setup'}
+        storageProtected={pinStatus.storageProtected}
+        onUnlock={handleUnlock}
+        onSetupPin={handleSetupPin}
+        isBrowserPreview={!window.tomsAPI}
+      />
+    );
+  }
+
+  const meta = SECTION_META[activeSection];
+  const isOrderTableSection =
+    activeSection === 'all-orders' ||
+    activeSection === 'pending' ||
+    activeSection === 'contacting' ||
+    activeSection === 'confirmed' ||
+    activeSection === 'cancelled';
+
+  return (
+    <AppLayout
+      activeSection={activeSection}
+      onSelectSection={handleSelectSection}
+      counts={counts}
+      title={meta.title}
+      subtitle={meta.subtitle}
+      backendConnected={backendConnected}
+      atlasConnected={atlasConnected}
+      isRefreshing={isLoading}
+      lastSyncedAt={lastSyncedAt}
+      onRefresh={() => void handleRefresh()}
+      onLockApp={() => void handleLockApp()}
+    >
+      {!atlasConnected && activeSection !== 'settings' && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="flex items-center gap-2.5">
+            <Database className="h-5 w-5 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-semibold">
+                {atlasConfigured ? 'MongoDB Atlas Connection Issue' : 'MongoDB Atlas Not Configured'}
+              </p>
+              <p className="text-xs text-amber-800">{atlasMessage}</p>
+            </div>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => handleSelectSection('settings')}>
+            Open Settings
+          </Button>
+        </div>
+      )}
+
+      {activeSection === 'dashboard' && (
+        <DashboardView
+          stats={stats}
+          orders={orders}
+          onNavigate={handleSelectSection}
+          onQuickFilter={({ status = 'ALL', priority = 'ALL' }) => {
+            setFilters({ ...DEFAULT_ORDER_FILTERS, status, priority });
+            setPage(1);
+            setActiveSection('all-orders');
+          }}
+          onSelectOrder={(order: OrderRecord) => setSelectedOrderId(order.id)}
+        />
+      )}
+
+      {isOrderTableSection && (
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              onClick={() => setCreateOrderOpen(true)}
+              disabled={!atlasConnected}
+            >
+              <Plus className="h-4 w-4" />
+              Add Manual Order
+            </Button>
+          </div>
+          <OrderFilterToolbar
+            filters={effectiveFilters}
+            onChange={handleFiltersChange}
+            onReset={() => handleFiltersChange(DEFAULT_ORDER_FILTERS)}
+            locations={locations}
+            products={products}
+            hideStatusFilter={Boolean(lockedStatusForTab)}
+          />
+          <OrdersTable
+            orders={orders}
+            total={total}
+            page={page}
+            pageSize={pageSize}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+            isLoading={isLoading}
+            error={error}
+            onRetry={() => void handleRefresh()}
+            onResetFilters={() => handleFiltersChange(DEFAULT_ORDER_FILTERS)}
+            onSelectOrder={(order) => setSelectedOrderId(order.id)}
+            onChangePriority={(id, priority) => void handlePriorityChange(id, priority)}
+            onCopyPhone={(phone) => void handleCopyPhone(phone)}
+            updatingOrderIds={updatingOrderIds}
+          />
+        </div>
+      )}
+
+      {activeSection === 'import' && (
+        <ImportOrdersView
+          defaultPriority={settings.defaultPriority}
+          atlasConnected={atlasConnected}
+          runtimeConfig={runtimeConfig}
+          onImportSuccess={() => refreshData(false)}
+          onNavigateOrders={() => handleSelectSection('all-orders')}
+          onNavigateHistory={() => handleSelectSection('import-history')}
+          onToast={(type, title, description) =>
+            addToast({ type, title, description })
+          }
+        />
+      )}
+
+      {activeSection === 'import-history' && <ImportHistoryView batches={importBatches} />}
+
+      {activeSection === 'locations' && (
+        <LocationManagementView
+          locations={locations}
+          onAddLocation={(province, district, city) => {
+            addLocation(province, district, city)
+              .then(() =>
+                addToast({
+                  type: 'success',
+                  title: 'Location saved',
+                  description: `${province} → ${district} → ${city}`,
+                }),
+              )
+              .catch((err) =>
+                addToast({
+                  type: 'error',
+                  title: 'Unable to save location',
+                  description: err instanceof Error ? err.message : 'Request failed.',
+                }),
+              );
+          }}
+          onToggleActive={(id) => {
+            toggleLocationActive(id).catch((err) =>
+              addToast({
+                type: 'error',
+                title: 'Update failed',
+                description: err instanceof Error ? err.message : 'Unable to update location.',
+              }),
+            );
+          }}
+        />
+      )}
+
+      {activeSection === 'export' && (
+        <ExportExcelView
+          atlasConnected={atlasConnected}
+          runtimeConfig={runtimeConfig}
+          exportBatches={exportBatches}
+          onRefreshStore={() => refreshData(false)}
+          onToast={(type, title, description) =>
+            addToast({ type, title, description })
+          }
+        />
+      )}
+
+      {activeSection === 'settings' && (
+        <SettingsView
+          settings={settings}
+          onUpdateSettings={(next) => {
+            setSettings(next);
+            addToast({
+              type: 'success',
+              title: 'Settings updated',
+              description: 'Preferences applied to your workspace.',
+            });
+          }}
+          runtimeConfig={runtimeConfig}
+          backendConnected={backendConnected}
+          atlasConfigured={atlasConfigured}
+          atlasConnected={atlasConnected}
+          atlasMessage={atlasMessage}
+          onLockNow={() => void handleLockApp()}
+          onDownloadBackup={async () => {
+            try {
+              await downloadBackup();
+              addToast({
+                type: 'success',
+                title: 'Backup downloaded',
+                description: 'MongoDB Atlas JSON snapshot saved locally.',
+              });
+            } catch (err) {
+              addToast({
+                type: 'error',
+                title: 'Backup failed',
+                description: err instanceof Error ? err.message : 'Unable to export backup.',
+              });
+            }
+          }}
+          onSaveAtlasUri={async (uri) => {
+            try {
+              await connectAtlasUri(uri);
+              addToast({
+                type: 'success',
+                title: 'MongoDB Atlas Connected',
+                description: 'Credentials saved and database connected.',
+              });
+            } catch (err) {
+              addToast({
+                type: 'error',
+                title: 'Connection failed',
+                description: err instanceof Error ? err.message : 'Unable to connect to Atlas.',
+              });
+            }
+          }}
+          onChangePin={async (curr, next) => {
+            if (!window.tomsAPI) return { ok: false, error: 'Available in desktop app only.' };
+            return window.tomsAPI.changePin(curr, next);
+          }}
+        />
+      )}
+
+      <OrderDetailModal
+        order={selectedOrder}
+        locations={locations}
+        onClose={() => setSelectedOrderId(null)}
+        onSave={(id, patch) => handleSaveOrder(id, patch)}
+        onCopyPhone={(phone) => void handleCopyPhone(phone)}
+      />
+
+      <CreateOrderModal
+        open={createOrderOpen}
+        onClose={() => setCreateOrderOpen(false)}
+        locations={locations}
+        defaultPriority={settings.defaultPriority}
+        onCreate={async (payload) => {
+          try {
+            await createOrder(payload);
+            addToast({
+              type: 'success',
+              title: 'Order created',
+              description: `Saved ${payload.orderId} to MongoDB Atlas.`,
+            });
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: 'Creation failed',
+              description: err instanceof Error ? err.message : 'Unable to create order.',
+            });
+            throw err;
+          }
+        }}
+      />
+    </AppLayout>
+  );
+}
+
+export function App({ initialUnlocked = false }: { initialUnlocked?: boolean }) {
+  return (
+    <ToastProvider>
+      <TomsWorkspace initialUnlocked={initialUnlocked} />
+    </ToastProvider>
+  );
+}
+
+export default App;

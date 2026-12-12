@@ -1,0 +1,310 @@
+import {
+  DashboardStats,
+  DEFAULT_BACKEND_HOST,
+  DEFAULT_BACKEND_PORT,
+  DesktopRuntimeConfig,
+  ExportBatchRecord,
+  ExportGenerateRequest,
+  ExportGenerateResponse,
+  HealthResponse,
+  ImportBatchRecord,
+  ImportColumnMapping,
+  ImportCommitResponse,
+  ImportInspectResponse,
+  ImportPreviewResponse,
+  LocationEntry,
+  MappingPresetDTO,
+  OrderFilterState,
+  OrderListResponse,
+  OrderPriority,
+  OrderRecord,
+} from '@toms/shared';
+
+const FALLBACK_DEV_TOKEN =
+  import.meta.env.VITE_DEV_API_TOKEN ?? 'dev-local-session-token-change-in-env';
+
+export class ApiError extends Error {
+  public readonly status: number;
+  public readonly code: string;
+
+  constructor(message: string, status: number, code = 'API_ERROR') {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function getRuntimeConfig(): Promise<DesktopRuntimeConfig> {
+  if (window.tomsAPI) {
+    return window.tomsAPI.getRuntimeConfig();
+  }
+
+  return {
+    backendUrl: `http://${DEFAULT_BACKEND_HOST}:${DEFAULT_BACKEND_PORT}`,
+    apiToken: FALLBACK_DEV_TOKEN,
+    platform: 'browser-preview',
+    appVersion: '0.1.0',
+    isPackaged: false,
+  };
+}
+
+async function fetchWithTimeout(
+  input: string,
+  init: RequestInit = {},
+  timeoutMs = 20_000,
+): Promise<Response> {
+  if (init.signal) {
+    return fetch(input, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new ApiError(
+        'Request timed out. Check your network or MongoDB Atlas connection.',
+        408,
+        'REQUEST_TIMEOUT',
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function apiRequest<T>(
+  cfg: DesktopRuntimeConfig,
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const response = await fetchWithTimeout(`${cfg.backendUrl}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${cfg.apiToken}`,
+      ...(init.headers ?? {}),
+    },
+  });
+
+  if (!response.ok) {
+    let code = 'API_ERROR';
+    let message = `Request failed with status ${response.status}`;
+    try {
+      const errBody = (await response.json()) as { error?: string; message?: string };
+      if (errBody.error) code = errBody.error;
+      if (errBody.message) message = errBody.message;
+    } catch {
+      // Ignore JSON parse failure
+    }
+    throw new ApiError(message, response.status, code);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function fetchHealth(backendUrl: string): Promise<HealthResponse> {
+  const response = await fetchWithTimeout(`${backendUrl}/api/health`, {}, 8_000);
+  if (!response.ok) {
+    throw new Error(`Health check failed with status ${response.status}`);
+  }
+  return response.json() as Promise<HealthResponse>;
+}
+
+export function fetchDashboardStats(cfg: DesktopRuntimeConfig): Promise<DashboardStats> {
+  return apiRequest<DashboardStats>(cfg, '/api/v1/dashboard/stats');
+}
+
+export function fetchOrders(
+  cfg: DesktopRuntimeConfig,
+  filters: OrderFilterState,
+  page: number,
+  limit: number,
+): Promise<OrderListResponse> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+    sortBy: filters.sortBy,
+  });
+  if (filters.search) params.set('search', filters.search);
+  if (filters.status !== 'ALL') params.set('status', filters.status);
+  if (filters.priority !== 'ALL') params.set('priority', filters.priority);
+  if (filters.province) params.set('province', filters.province);
+  if (filters.district) params.set('district', filters.district);
+  if (filters.city) params.set('city', filters.city);
+  if (filters.product) params.set('product', filters.product);
+  if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
+  if (filters.dateTo) params.set('dateTo', filters.dateTo);
+
+  return apiRequest<OrderListResponse>(cfg, `/api/v1/orders?${params.toString()}`);
+}
+
+export interface CreateOrderPayload {
+  orderId: string;
+  customerName: string;
+  phoneNumber: string;
+  address: string;
+  province: string;
+  district: string;
+  city: string;
+  product: string;
+  quantity: number;
+  orderAmount: number;
+  priority: OrderPriority;
+  notes?: string;
+}
+
+export function createOrderApi(
+  cfg: DesktopRuntimeConfig,
+  payload: CreateOrderPayload,
+): Promise<OrderRecord> {
+  return apiRequest<OrderRecord>(cfg, '/api/v1/orders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateOrderApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+  payload: Record<string, unknown>,
+): Promise<OrderRecord> {
+  return apiRequest<OrderRecord>(cfg, `/api/v1/orders/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchLocations(cfg: DesktopRuntimeConfig): Promise<LocationEntry[]> {
+  return apiRequest<LocationEntry[]>(cfg, '/api/v1/locations');
+}
+
+export function createLocationApi(
+  cfg: DesktopRuntimeConfig,
+  payload: { province: string; district: string; city: string },
+): Promise<LocationEntry> {
+  return apiRequest<LocationEntry>(cfg, '/api/v1/locations', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateLocationActiveApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+  isActive: boolean,
+): Promise<LocationEntry> {
+  return apiRequest<LocationEntry>(cfg, `/api/v1/locations/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ isActive }),
+  });
+}
+
+export function exportBackupApi(cfg: DesktopRuntimeConfig): Promise<unknown> {
+  return apiRequest<unknown>(cfg, '/api/v1/backup/export');
+}
+
+export function connectDatabaseUriApi(
+  cfg: DesktopRuntimeConfig,
+  uri: string,
+): Promise<{ ok: boolean; database: HealthResponse['database'] }> {
+  return apiRequest<{ ok: boolean; database: HealthResponse['database'] }>(
+    cfg,
+    '/api/v1/system/database/connect',
+    {
+      method: 'POST',
+      body: JSON.stringify({ uri }),
+    },
+  );
+}
+
+export function inspectImportFileApi(
+  cfg: DesktopRuntimeConfig,
+  filePath: string,
+  sheetName?: string,
+): Promise<ImportInspectResponse> {
+  return apiRequest<ImportInspectResponse>(cfg, '/api/v1/imports/inspect', {
+    method: 'POST',
+    body: JSON.stringify({ filePath, sheetName }),
+  });
+}
+
+export interface ImportRequestPayload {
+  filePath: string;
+  sheetName?: string;
+  mapping: ImportColumnMapping;
+  defaultProduct?: string;
+  defaultPriority?: OrderPriority;
+}
+
+export function previewImportApi(
+  cfg: DesktopRuntimeConfig,
+  payload: ImportRequestPayload,
+): Promise<ImportPreviewResponse> {
+  return apiRequest<ImportPreviewResponse>(cfg, '/api/v1/imports/preview', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function commitImportApi(
+  cfg: DesktopRuntimeConfig,
+  payload: ImportRequestPayload,
+): Promise<ImportCommitResponse> {
+  return apiRequest<ImportCommitResponse>(cfg, '/api/v1/imports/commit', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchImportHistoryApi(
+  cfg: DesktopRuntimeConfig,
+): Promise<ImportBatchRecord[]> {
+  return apiRequest<ImportBatchRecord[]>(cfg, '/api/v1/imports/history');
+}
+
+export function saveMappingPresetApi(
+  cfg: DesktopRuntimeConfig,
+  payload: { name: string; sheetName?: string; mapping: ImportColumnMapping },
+): Promise<MappingPresetDTO> {
+  return apiRequest<MappingPresetDTO>(cfg, '/api/v1/imports/presets', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchEligibleExportsApi(
+  cfg: DesktopRuntimeConfig,
+  includePreviouslyExported: boolean,
+): Promise<OrderRecord[]> {
+  return apiRequest<OrderRecord[]>(
+    cfg,
+    `/api/v1/exports/eligible?includePreviouslyExported=${String(includePreviouslyExported)}`,
+  );
+}
+
+export function fetchExportHistoryApi(
+  cfg: DesktopRuntimeConfig,
+): Promise<ExportBatchRecord[]> {
+  return apiRequest<ExportBatchRecord[]>(cfg, '/api/v1/exports/history');
+}
+
+export function generateExportApi(
+  cfg: DesktopRuntimeConfig,
+  payload: ExportGenerateRequest,
+): Promise<ExportGenerateResponse> {
+  return apiRequest<ExportGenerateResponse>(cfg, '/api/v1/exports/generate', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function confirmExportBatchApi(
+  cfg: DesktopRuntimeConfig,
+  batchId: string,
+): Promise<ExportBatchRecord> {
+  return apiRequest<ExportBatchRecord>(cfg, `/api/v1/exports/${batchId}/confirm`, {
+    method: 'POST',
+  });
+}
