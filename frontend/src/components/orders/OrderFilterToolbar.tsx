@@ -1,12 +1,9 @@
 import { RotateCcw, Search } from 'lucide-react';
 import {
   LocationEntry,
-  ORDER_PRIORITIES,
-  ORDER_PRIORITY_LABELS,
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
   OrderFilterState,
-  OrderPriority,
   OrderSortOption,
   OrderStatus,
 } from '@toms/shared';
@@ -22,11 +19,9 @@ interface OrderFilterToolbarProps {
   hideStatusFilter?: boolean;
 }
 
-const SORT_LABELS: Record<OrderSortOption, string> = {
+const SORT_LABELS: Partial<Record<OrderSortOption, string>> = {
   NEWEST: 'Newest Imported',
   OLDEST: 'Oldest Imported',
-  HIGH_PRIORITY_FIRST: 'High Priority First',
-  LOW_PRIORITY_FIRST: 'Low Priority First',
   RECENTLY_UPDATED: 'Recently Updated',
 };
 
@@ -90,21 +85,6 @@ export function OrderFilterToolbar({
             ))}
           </Select>
         )}
-
-        <Select
-          aria-label="Filter by priority"
-          value={filters.priority}
-          onChange={(e) =>
-            onChange({ ...filters, priority: e.target.value as OrderPriority | 'ALL' })
-          }
-        >
-          <option value="ALL">All Priorities</option>
-          {ORDER_PRIORITIES.map((pr) => (
-            <option key={pr} value={pr}>
-              {ORDER_PRIORITY_LABELS[pr]} Priority
-            </option>
-          ))}
-        </Select>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">

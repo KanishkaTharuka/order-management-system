@@ -1,16 +1,12 @@
 import {
-  AlertTriangle,
   CheckCircle2,
   Clock,
-  FileUp,
   Layers,
-  PhoneCall,
-  RefreshCw,
   XCircle,
 } from 'lucide-react';
 import { DashboardStats, OrderPriority, OrderRecord, OrderStatus } from '@toms/shared';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
-import { PriorityBadge, StatusBadge } from '@/components/ui/Badges';
+import { StatusBadge } from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
 import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
 import { NavSectionId } from '@/components/layout/Sidebar';
@@ -46,13 +42,6 @@ export function DashboardView({
       onClick: () => onNavigate('pending'),
     },
     {
-      label: 'Contacting Customer',
-      value: stats.contactingOrders,
-      icon: PhoneCall,
-      accent: 'text-blue-700 bg-blue-100',
-      onClick: () => onNavigate('contacting'),
-    },
-    {
       label: 'Confirmed Orders',
       value: stats.confirmedOrders,
       icon: CheckCircle2,
@@ -65,27 +54,6 @@ export function DashboardView({
       icon: XCircle,
       accent: 'text-rose-700 bg-rose-100',
       onClick: () => onNavigate('cancelled'),
-    },
-    {
-      label: 'High-Priority Orders',
-      value: stats.highPriorityOrders,
-      icon: AlertTriangle,
-      accent: 'text-red-700 bg-red-100',
-      onClick: () => onQuickFilter({ status: 'ALL', priority: 'HIGH' }),
-    },
-    {
-      label: 'Recently Imported (48h)',
-      value: stats.recentImportsCount,
-      icon: FileUp,
-      accent: 'text-indigo-700 bg-indigo-100',
-      onClick: () => onNavigate('import-history'),
-    },
-    {
-      label: 'Recently Updated (48h)',
-      value: stats.recentUpdatesCount,
-      icon: RefreshCw,
-      accent: 'text-cyan-700 bg-cyan-100',
-      onClick: () => onQuickFilter({ status: 'ALL', priority: 'ALL' }),
     },
   ];
 
@@ -157,7 +125,6 @@ export function DashboardView({
                       <span className="font-mono text-xs font-semibold text-slate-700">
                         {order.orderId}
                       </span>
-                      <PriorityBadge priority={order.priority} />
                       <StatusBadge status={order.status} />
                     </div>
                     <p className="mt-1 text-sm font-medium text-slate-900">

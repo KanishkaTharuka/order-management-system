@@ -219,6 +219,17 @@ export function connectDatabaseUriApi(
   );
 }
 
+export function stageImportFileApi(
+  cfg: DesktopRuntimeConfig,
+  fileName: string,
+  contentBase64: string,
+): Promise<{ filePath: string }> {
+  return apiRequest<{ filePath: string }>(cfg, '/api/v1/imports/stage', {
+    method: 'POST',
+    body: JSON.stringify({ fileName, contentBase64 }),
+  });
+}
+
 export function inspectImportFileApi(
   cfg: DesktopRuntimeConfig,
   filePath: string,

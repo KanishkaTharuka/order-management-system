@@ -1,4 +1,8 @@
-import { Router } from 'express';
+import crypto from 'crypto';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { ORDER_PRIORITIES } from '@toms/shared';
 import { AppError } from '../middleware/errorHandler';
@@ -7,6 +11,11 @@ import { ImportBatchModel } from '../models/ImportBatch';
 import { MappingPresetModel } from '../models/MappingPreset';
 import { commitImport, generateImportPreview } from '../services/importService';
 import { parseSpreadsheetFile, suggestColumnMapping } from '../services/spreadsheetParser';
+
+const stageFileSchema = z.object({
+  fileName: z.string().trim().min(1, 'File name is required').max(255),
+  contentBase64: z.string().min(1, 'File content is required'),
+});
 
 const inspectSchema = z.object({
   filePath: z.string().trim().min(1, 'File path is required'),
@@ -35,6 +44,41 @@ const presetSchema = z.object({
 export function createImportsRouter(): Router {
   const router = Router();
   router.use(requireDatabase);
+
+  router.post('/stage', express.json({ limit: '20mb' }), (req, res, next) => {
+    try {
+      const parsed = stageFileSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new AppError(
+          parsed.error.issues[0]?.message ?? 'Invalid file upload payload',
+          400,
+          'VALIDATION_ERROR',
+        );
+      }
+
+      const safeBaseName = path
+        .basename(parsed.data.fileName)
+        .replace(/[^a-zA-Z0-9._\- ]/g, '_');
+      const ext = path.extname(safeBaseName).toLowerCase();
+      if (!['.numbers', '.xlsx', '.xls', '.csv'].includes(ext)) {
+        throw new AppError(
+          'Unsupported file type. Choose a .numbers, .xlsx, .xls, or .csv file.',
+          400,
+          'UNSUPPORTED_FILE_TYPE',
+        );
+      }
+
+      const stageDir = path.join(os.tmpdir(), 'toms-staged-imports');
+      fs.mkdirSync(stageDir, { recursive: true });
+      const filePath = path.join(stageDir, `${crypto.randomUUID()}-${safeBaseName}`);
+      const buffer = Buffer.from(parsed.data.contentBase64, 'base64');
+      fs.writeFileSync(filePath, buffer);
+
+      res.json({ filePath });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   router.post('/inspect', async (req, res, next) => {
     try {

@@ -120,9 +120,15 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
     const user = userEvent.setup();
     render(<App initialUnlocked />);
 
+    const main = screen.getByRole('main');
     await waitFor(() => {
-      expect(screen.getByText('High-Priority Orders')).toBeInTheDocument();
+      expect(within(main).getByText('Total Orders')).toBeInTheDocument();
+      expect(within(main).getByText('Confirmed Orders')).toBeInTheDocument();
+      expect(within(main).getByText('Cancelled Orders')).toBeInTheDocument();
+      expect(within(main).getByText('Pending Orders')).toBeInTheDocument();
     });
+    expect(within(main).queryByText('High-Priority Orders')).not.toBeInTheDocument();
+    expect(within(main).queryByText('Recently Imported (48h)')).not.toBeInTheDocument();
 
     const nav = screen.getByRole('navigation', { name: 'Main navigation' });
     await user.click(within(nav).getByRole('button', { name: /all orders/i }));
@@ -132,7 +138,6 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
     });
 
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'PENDING');
-    await user.selectOptions(screen.getByLabelText('Filter by priority'), 'HIGH');
     await user.selectOptions(screen.getByLabelText('Filter by district'), 'Kandy');
 
     await waitFor(() => {
@@ -146,23 +151,23 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
     });
   });
 
-  it('allows changing order priority directly from the table via API', async () => {
+  it('allows changing order status directly from the table via API', async () => {
     const user = userEvent.setup();
     render(<App initialUnlocked />);
 
     const nav = screen.getByRole('navigation', { name: 'Main navigation' });
     await user.click(within(nav).getByRole('button', { name: /all orders/i }));
 
-    const prioritySelect = await screen.findByLabelText(
-      'Change priority for TT-20261209-1003',
+    const statusSelect = await screen.findByLabelText(
+      'Change status for TT-20261209-1003',
     );
-    await user.selectOptions(prioritySelect, 'HIGH');
+    await user.selectOptions(statusSelect, 'CONFIRMED');
 
     await waitFor(() => {
       expect(apiClient.updateOrderApi).toHaveBeenCalledWith(
         expect.anything(),
         'ord-003',
-        expect.objectContaining({ priority: 'HIGH', expectedVersion: 3 }),
+        expect.objectContaining({ status: 'CONFIRMED', expectedVersion: 3 }),
       );
     });
   });
@@ -221,7 +226,7 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
         onRetry={noop}
         onResetFilters={noop}
         onSelectOrder={noop}
-        onChangePriority={noop}
+        onChangeStatus={noop}
         onCopyPhone={noop}
       />,
     );
@@ -241,7 +246,7 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
         onRetry={noop}
         onResetFilters={noop}
         onSelectOrder={noop}
-        onChangePriority={noop}
+        onChangeStatus={noop}
         onCopyPhone={noop}
       />,
     );

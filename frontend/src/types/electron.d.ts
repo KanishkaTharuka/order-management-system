@@ -18,6 +18,7 @@ export interface TomsDesktopAPI {
   selectExportSavePath: (
     defaultFileName: string,
   ) => Promise<{ canceled: boolean; filePath?: string }>;
+  getPathForFile?: (file: File) => string;
 }
 
 declare global {

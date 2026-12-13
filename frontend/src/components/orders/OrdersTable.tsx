@@ -16,15 +16,22 @@ import {
   Phone,
 } from 'lucide-react';
 import {
-  ORDER_PRIORITIES,
-  ORDER_PRIORITY_LABELS,
-  OrderPriority,
+  ORDER_STATUSES,
+  ORDER_STATUS_LABELS,
   OrderRecord,
+  OrderStatus,
 } from '@toms/shared';
-import { CallOutcomeBadge, PriorityBadge, StatusBadge } from '@/components/ui/Badges';
+import { CallOutcomeBadge } from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/FormControls';
 import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
+
+const ROW_STATUS_CLASSES: Record<OrderStatus, string> = {
+  PENDING: 'bg-amber-50/70 hover:bg-amber-100/70',
+  CONTACTING_CUSTOMER: 'bg-blue-50/70 hover:bg-blue-100/70',
+  CONFIRMED: 'bg-emerald-50/70 hover:bg-emerald-100/70',
+  CANCELLED: 'bg-rose-50/70 hover:bg-rose-100/70',
+};
 
 interface OrdersTableProps {
   orders: OrderRecord[];
@@ -39,7 +46,7 @@ interface OrdersTableProps {
   onRetry: () => void;
   onResetFilters: () => void;
   onSelectOrder: (order: OrderRecord) => void;
-  onChangePriority: (orderId: string, priority: OrderPriority) => void;
+  onChangeStatus: (orderId: string, status: OrderStatus) => void;
   onCopyPhone: (phone: string) => void;
   updatingOrderIds?: string[];
 }
@@ -57,7 +64,7 @@ export function OrdersTable({
   onRetry,
   onResetFilters,
   onSelectOrder,
-  onChangePriority,
+  onChangeStatus,
   onCopyPhone,
   updatingOrderIds = [],
 }: OrdersTableProps) {
@@ -131,30 +138,22 @@ export function OrdersTable({
       {
         accessorKey: 'status',
         header: 'Status',
-        cell: ({ row }) => <StatusBadge status={row.original.status} />,
-      },
-      {
-        accessorKey: 'priority',
-        header: 'Priority',
         cell: ({ row }) => (
-          <div className="flex items-center gap-1.5">
-            <PriorityBadge priority={row.original.priority} />
-            <Select
-              aria-label={`Change priority for ${row.original.orderId}`}
-              value={row.original.priority}
-              disabled={updatingOrderIds.includes(row.original.id)}
-              onChange={(e) =>
-                onChangePriority(row.original.id, e.target.value as OrderPriority)
-              }
-              className="h-7 w-24 px-1.5 text-xs"
-            >
-              {ORDER_PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {ORDER_PRIORITY_LABELS[p]}
-                </option>
-              ))}
-            </Select>
-          </div>
+          <Select
+            aria-label={`Change status for ${row.original.orderId}`}
+            value={row.original.status}
+            disabled={updatingOrderIds.includes(row.original.id)}
+            onChange={(e) =>
+              onChangeStatus(row.original.id, e.target.value as OrderStatus)
+            }
+            className="h-8 min-w-[155px] px-2 text-xs font-medium"
+          >
+            {ORDER_STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {ORDER_STATUS_LABELS[st]}
+              </option>
+            ))}
+          </Select>
         ),
       },
       {
@@ -194,7 +193,7 @@ export function OrdersTable({
         ),
       },
     ],
-    [onChangePriority, onCopyPhone, onSelectOrder],
+    [onChangeStatus, onCopyPhone, onSelectOrder, updatingOrderIds],
   );
 
   const table = useReactTable({
@@ -261,7 +260,10 @@ export function OrdersTable({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="hover:bg-slate-50/80">
+              <tr
+                key={row.id}
+                className={ROW_STATUS_CLASSES[row.original.status] ?? 'hover:bg-slate-50/80'}
+              >
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id} className="px-4 py-3 align-middle">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -3,8 +3,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   LocationEntry,
-  ORDER_PRIORITIES,
-  ORDER_PRIORITY_LABELS,
   OrderPriority,
 } from '@toms/shared';
 import { Button } from '@/components/ui/Button';
@@ -26,7 +24,6 @@ const createOrderFormSchema = z.object({
   product: z.string().trim().min(1, 'Product is required'),
   quantity: z.coerce.number().int().min(1, 'Minimum quantity is 1'),
   orderAmount: z.coerce.number().min(0, 'Amount cannot be negative'),
-  priority: z.enum(ORDER_PRIORITIES),
   notes: z.string().max(1000).optional(),
 });
 
@@ -67,7 +64,6 @@ export function CreateOrderModal({
       product: '',
       quantity: 1,
       orderAmount: 0,
-      priority: defaultPriority,
       notes: '',
     },
   });
@@ -97,7 +93,7 @@ export function CreateOrderModal({
   ).sort();
 
   const submit = async (values: FormValues) => {
-    await onCreate(values);
+    await onCreate({ ...values, priority: defaultPriority });
     reset({
       orderId: `TT-${Date.now().toString().slice(-6)}`,
       customerName: '',
@@ -109,7 +105,6 @@ export function CreateOrderModal({
       product: '',
       quantity: 1,
       orderAmount: 0,
-      priority: defaultPriority,
       notes: '',
     });
     onClose();
@@ -123,22 +118,10 @@ export function CreateOrderModal({
       description="Create a new order record directly in MongoDB Atlas."
     >
       <form onSubmit={handleSubmit((v) => void submit(v))} className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="text-xs font-semibold text-slate-700">Order ID</label>
-            <Input {...register('orderId')} className="mt-1 font-mono" />
-            {errors.orderId && <p className="mt-1 text-xs text-red-600">{errors.orderId.message}</p>}
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-slate-700">Manual Priority</label>
-            <Select {...register('priority')} className="mt-1">
-              {ORDER_PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {ORDER_PRIORITY_LABELS[p]}
-                </option>
-              ))}
-            </Select>
-          </div>
+        <div>
+          <label className="text-xs font-semibold text-slate-700">Order ID</label>
+          <Input {...register('orderId')} className="mt-1 font-mono" />
+          {errors.orderId && <p className="mt-1 text-xs text-red-600">{errors.orderId.message}</p>}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

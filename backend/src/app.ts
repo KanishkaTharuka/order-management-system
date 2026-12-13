@@ -34,7 +34,14 @@ export function createApp(env: BackendEnv): Express {
     }),
   );
 
-  app.use(express.json({ limit: '2mb' }));
+  const defaultJson = express.json({ limit: '2mb' });
+  app.use((req, res, next) => {
+    if (req.path === '/api/v1/imports/stage') {
+      next();
+      return;
+    }
+    defaultJson(req, res, next);
+  });
 
   // Public local health probe (contains no customer data)
   app.use('/api/health', createHealthRouter(env));

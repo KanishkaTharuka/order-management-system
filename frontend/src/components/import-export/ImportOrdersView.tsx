@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { ChangeEvent, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -18,8 +18,6 @@ import {
   ImportFieldKey,
   ImportInspectResponse,
   ImportPreviewResponse,
-  ORDER_PRIORITIES,
-  ORDER_PRIORITY_LABELS,
   OrderPriority,
 } from '@toms/shared';
 import { Button } from '@/components/ui/Button';
@@ -31,6 +29,7 @@ import {
   inspectImportFileApi,
   previewImportApi,
   saveMappingPresetApi,
+  stageImportFileApi,
 } from '@/services/apiClient';
 import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
 
@@ -74,12 +73,12 @@ export function ImportOrdersView({
   const [selectedSheet, setSelectedSheet] = useState('');
   const [mapping, setMapping] = useState<ImportColumnMapping>({});
   const [defaultProduct, setDefaultProduct] = useState('TikTok Lead Order');
-  const [batchPriority, setBatchPriority] = useState<OrderPriority>(defaultPriority);
   const [presetName, setPresetName] = useState('');
   const [previewData, setPreviewData] = useState<ImportPreviewResponse | null>(null);
   const [previewFilter, setPreviewFilter] = useState<'ALL' | 'VALID' | 'INVALID' | 'DUPLICATE'>('ALL');
   const [commitResult, setCommitResult] = useState<ImportCommitResponse | null>(null);
   const [busy, setBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const inspectFile = async (filePath: string, sheet?: string) => {
     if (!filePath.trim()) return;
@@ -102,12 +101,43 @@ export function ImportOrdersView({
     }
   };
 
-  const handleNativeBrowse = async () => {
-    if (!window.tomsAPI) return;
-    const picked = await window.tomsAPI.selectImportFile();
-    if (picked.canceled || !picked.filePath) return;
-    setManualFilePath(picked.filePath);
-    await inspectFile(picked.filePath);
+  const handleBrowseClick = async () => {
+    if (window.tomsAPI) {
+      const picked = await window.tomsAPI.selectImportFile();
+      if (picked.canceled || !picked.filePath) return;
+      setManualFilePath(picked.filePath);
+      await inspectFile(picked.filePath);
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  const handleBrowserFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setBusy(true);
+    try {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      const contentBase64 = btoa(binary);
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      const staged = await stageImportFileApi(cfg, file.name, contentBase64);
+      setManualFilePath(staged.filePath);
+      await inspectFile(staged.filePath);
+    } catch (err) {
+      onToast(
+        'error',
+        'Failed to load selected file',
+        err instanceof Error ? err.message : 'Unable to read spreadsheet.',
+      );
+      setBusy(false);
+    }
   };
 
   const handleSavePreset = async () => {
@@ -144,7 +174,7 @@ export function ImportOrdersView({
         sheetName: selectedSheet,
         mapping,
         defaultProduct,
-        defaultPriority: batchPriority,
+        defaultPriority,
       });
       setPreviewData(preview);
       setPreviewFilter('ALL');
@@ -170,7 +200,7 @@ export function ImportOrdersView({
         sheetName: selectedSheet,
         mapping,
         defaultProduct,
-        defaultPriority: batchPriority,
+        defaultPriority,
       });
       setCommitResult(result);
       setStep(4);
@@ -241,13 +271,18 @@ export function ImportOrdersView({
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".numbers,.xlsx,.xls,.csv"
+              className="hidden"
+              onChange={(e) => void handleBrowserFileSelected(e)}
+            />
             <div className="flex flex-wrap items-center gap-3">
-              {window.tomsAPI && (
-                <Button onClick={() => void handleNativeBrowse()} disabled={busy || !atlasConnected}>
-                  <FolderOpen className="h-4 w-4" />
-                  Choose Spreadsheet File...
-                </Button>
-              )}
+              <Button onClick={() => void handleBrowseClick()} disabled={busy || !atlasConnected}>
+                <FolderOpen className="h-4 w-4" />
+                Browse File...
+              </Button>
               <div className="flex flex-1 min-w-[260px] gap-2">
                 <Input
                   value={manualFilePath}
@@ -284,7 +319,7 @@ export function ImportOrdersView({
             </Button>
           </CardHeader>
           <CardContent className="space-y-5">
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <label className="text-xs font-semibold text-slate-700">Worksheet</label>
                 <Select
@@ -307,21 +342,6 @@ export function ImportOrdersView({
                   onChange={(e) => setDefaultProduct(e.target.value)}
                   className="mt-1"
                 />
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700">Default Priority</label>
-                <Select
-                  value={batchPriority}
-                  onChange={(e) => setBatchPriority(e.target.value as OrderPriority)}
-                  className="mt-1"
-                >
-                  {ORDER_PRIORITIES.map((p) => (
-                    <option key={p} value={p}>
-                      {ORDER_PRIORITY_LABELS[p]}
-                    </option>
-                  ))}
-                </Select>
               </div>
             </div>
 

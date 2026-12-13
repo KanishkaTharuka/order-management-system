@@ -3,9 +3,6 @@ import {
   APP_VERSION,
   AppSettingsState,
   DesktopRuntimeConfig,
-  ORDER_PRIORITIES,
-  ORDER_PRIORITY_LABELS,
-  OrderPriority,
 } from '@toms/shared';
 import { Database, HardDriveDownload, KeyRound, Lock, RefreshCw, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -117,29 +114,6 @@ export function SettingsView({
               <option value={5000}>Every 5 seconds</option>
               <option value={8000}>Every 8 seconds (Recommended)</option>
               <option value={10000}>Every 10 seconds</option>
-            </Select>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              Default Priority for Newly Imported Orders
-            </label>
-            <Select
-              aria-label="Default priority"
-              value={settings.defaultPriority}
-              onChange={(e) =>
-                onUpdateSettings({
-                  ...settings,
-                  defaultPriority: e.target.value as OrderPriority,
-                })
-              }
-              className="mt-1"
-            >
-              {ORDER_PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {ORDER_PRIORITY_LABELS[p]}
-                </option>
-              ))}
             </Select>
           </div>
         </CardContent>

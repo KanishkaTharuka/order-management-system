@@ -6,8 +6,6 @@ import {
   CALL_OUTCOME_LABELS,
   CALL_OUTCOMES,
   LocationEntry,
-  ORDER_PRIORITIES,
-  ORDER_PRIORITY_LABELS,
   OrderRecord,
 } from '@toms/shared';
 import {
@@ -20,7 +18,7 @@ import {
   Save,
   XCircle,
 } from 'lucide-react';
-import { PriorityBadge, StatusBadge } from '@/components/ui/Badges';
+import { StatusBadge } from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog, Dialog } from '@/components/ui/Dialog';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';
@@ -45,7 +43,6 @@ const orderEditSchema = z.object({
   city: z.string().trim().min(1, 'City / Town is required'),
   quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1'),
   orderAmount: z.coerce.number().min(0, 'Amount cannot be negative'),
-  priority: z.enum(ORDER_PRIORITIES),
   callOutcome: z.enum(CALL_OUTCOMES),
   notes: z.string().max(1000, 'Notes cannot exceed 1000 characters'),
 });
@@ -102,7 +99,6 @@ export function OrderDetailModal({
         city: order.city,
         quantity: order.quantity,
         orderAmount: order.orderAmount,
-        priority: order.priority,
         callOutcome: order.callOutcome,
         notes: order.notes,
       });
@@ -123,7 +119,6 @@ export function OrderDetailModal({
       city: order.city,
       quantity: order.quantity,
       orderAmount: order.orderAmount,
-      priority: order.priority,
       callOutcome: order.callOutcome,
       notes: order.notes,
     });
@@ -217,7 +212,6 @@ export function OrderDetailModal({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={order.status} />
-              <PriorityBadge priority={order.priority} />
               <span className="text-xs text-slate-500">Version #{order.version}</span>
             </div>
 
@@ -398,31 +392,18 @@ export function OrderDetailModal({
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="text-xs font-semibold text-slate-700">Manual Priority</label>
-                <Select {...register('priority')} className="mt-1">
-                  {ORDER_PRIORITIES.map((p) => (
-                    <option key={p} value={p}>
-                      {ORDER_PRIORITY_LABELS[p]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-700">Call Outcome</label>
-                <Select {...register('callOutcome')} className="mt-1">
-                  {CALL_OUTCOMES.map((outcome) => (
-                    <option key={outcome} value={outcome}>
-                      {CALL_OUTCOME_LABELS[outcome]}
-                    </option>
-                  ))}
-                </Select>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Note: Failed or unanswered call outcomes keep the order pending — never auto-cancelled.
-                </p>
-              </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-700">Call Outcome</label>
+              <Select {...register('callOutcome')} className="mt-1">
+                {CALL_OUTCOMES.map((outcome) => (
+                  <option key={outcome} value={outcome}>
+                    {CALL_OUTCOME_LABELS[outcome]}
+                  </option>
+                ))}
+              </Select>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Note: Failed or unanswered call outcomes keep the order pending — never auto-cancelled.
+              </p>
             </div>
 
             <div>

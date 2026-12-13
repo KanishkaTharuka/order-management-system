@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { OrderPriority, OrderRecord, OrderStatus, PinStatusResponse } from '@toms/shared';
+import { OrderRecord, OrderStatus, PinStatusResponse } from '@toms/shared';
 import { Database, Plus } from 'lucide-react';
 import { PinLockScreen } from '@/components/auth/PinLockScreen';
 import { DashboardView } from '@/components/dashboard/DashboardView';
@@ -191,23 +191,23 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     [addToast],
   );
 
-  const handlePriorityChange = useCallback(
-    async (orderId: string, priority: OrderPriority) => {
+  const handleStatusChange = useCallback(
+    async (orderId: string, status: OrderStatus) => {
       if (updatingOrderIds.includes(orderId)) return;
       const target = orders.find((o) => o.id === orderId);
       setUpdatingOrderIds((prev) => [...prev, orderId]);
       try {
-        await updateOrder(orderId, { priority }, target?.version);
+        await updateOrder(orderId, { status }, target?.version);
         addToast({
           type: 'success',
-          title: 'Priority updated',
-          description: `Order priority set to ${priority}.`,
+          title: 'Status updated',
+          description: `Order status set to ${status}.`,
         });
       } catch (err) {
         addToast({
           type: 'error',
           title: 'Update failed',
-          description: err instanceof Error ? err.message : 'Unable to update priority.',
+          description: err instanceof Error ? err.message : 'Unable to update status.',
         });
       } finally {
         setUpdatingOrderIds((prev) => prev.filter((id) => id !== orderId));
@@ -387,7 +387,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             onRetry={() => void handleRefresh()}
             onResetFilters={() => handleFiltersChange(DEFAULT_ORDER_FILTERS)}
             onSelectOrder={(order) => setSelectedOrderId(order.id)}
-            onChangePriority={(id, priority) => void handlePriorityChange(id, priority)}
+            onChangeStatus={(id, status) => void handleStatusChange(id, status)}
             onCopyPhone={(phone) => void handleCopyPhone(phone)}
             updatingOrderIds={updatingOrderIds}
           />

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { DesktopRuntimeConfig, PinStatusResponse } from '@toms/shared';
 
 contextBridge.exposeInMainWorld('tomsAPI', {
@@ -26,4 +26,5 @@ contextBridge.exposeInMainWorld('tomsAPI', {
     defaultFileName: string,
   ): Promise<{ canceled: boolean; filePath?: string }> =>
     ipcRenderer.invoke('toms:select-export-save-path', defaultFileName),
+  getPathForFile: (file: File): string => webUtils.getPathForFile(file),
 });
