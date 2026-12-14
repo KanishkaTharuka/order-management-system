@@ -13,6 +13,7 @@ const statusStyles: Record<OrderStatus, string> = {
   CONTACTING_CUSTOMER: 'bg-blue-50 text-blue-800 border-blue-200',
   CONFIRMED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   DISPATCHED: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+  RETURNED: 'bg-orange-50 text-orange-800 border-orange-200',
   CANCELLED: 'bg-rose-50 text-rose-800 border-rose-200',
 };
 
@@ -52,6 +53,18 @@ export function CallOutcomeBadge({ outcome }: { outcome: CallOutcome }) {
   return (
     <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 whitespace-nowrap">
       {CALL_OUTCOME_LABELS[outcome]}
+    </span>
+  );
+}
+
+export function ReturnConditionBadge({ condition }: { condition: 'RESELLABLE' | 'DAMAGED' }) {
+  return condition === 'DAMAGED' ? (
+    <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 whitespace-nowrap">
+      Return Loss (Damaged)
+    </span>
+  ) : (
+    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 whitespace-nowrap">
+      Resellable Return
     </span>
   );
 }

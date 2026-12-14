@@ -6,6 +6,9 @@ import {
   OrderFilterState,
   OrderSortOption,
   OrderStatus,
+  RETURN_CONDITIONS,
+  RETURN_CONDITION_LABELS,
+  ReturnCondition,
 } from '@toms/shared';
 import { Button } from '@/components/ui/Button';
 import { Input, Select } from '@/components/ui/FormControls';
@@ -74,13 +77,38 @@ export function OrderFilterToolbar({
             aria-label="Filter by status"
             value={filters.status}
             onChange={(e) =>
-              onChange({ ...filters, status: e.target.value as OrderStatus | 'ALL' })
+              onChange({
+                ...filters,
+                status: e.target.value as OrderStatus | 'ALL',
+                returnCondition:
+                  e.target.value === 'RETURNED' ? (filters.returnCondition ?? 'ALL') : 'ALL',
+              })
             }
           >
             <option value="ALL">All Statuses</option>
             {ORDER_STATUSES.map((st) => (
               <option key={st} value={st}>
                 {ORDER_STATUS_LABELS[st]}
+              </option>
+            ))}
+          </Select>
+        )}
+
+        {filters.status === 'RETURNED' && (
+          <Select
+            aria-label="Filter by return condition"
+            value={filters.returnCondition ?? 'ALL'}
+            onChange={(e) =>
+              onChange({
+                ...filters,
+                returnCondition: e.target.value as ReturnCondition | 'ALL',
+              })
+            }
+          >
+            <option value="ALL">All Return Conditions</option>
+            {RETURN_CONDITIONS.map((cond) => (
+              <option key={cond} value={cond}>
+                {cond === 'DAMAGED' ? 'Damaged (Return Loss)' : RETURN_CONDITION_LABELS[cond]}
               </option>
             ))}
           </Select>

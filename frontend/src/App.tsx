@@ -59,6 +59,10 @@ const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = 
     title: 'Dispatched Orders',
     subtitle: 'Dispatched orders with recorded stock, income, and expense entries',
   },
+  returned: {
+    title: 'Returned Orders',
+    subtitle: 'Returned COD orders with reversed sales and return courier tracking',
+  },
   cancelled: {
     title: 'Cancelled Orders',
     subtitle: 'Preserved cancelled orders and cancellation reasons',
@@ -149,6 +153,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
         return 'CONFIRMED';
       case 'dispatched':
         return 'DISPATCHED';
+      case 'returned':
+        return 'RETURNED';
       case 'cancelled':
         return 'CANCELLED';
       default:
@@ -186,6 +192,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     refreshData,
     createOrder,
     updateOrder,
+    returnOrder,
     addLocation,
     toggleLocationActive,
     addCatalogProduct,
@@ -351,6 +358,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     activeSection === 'contacting' ||
     activeSection === 'confirmed' ||
     activeSection === 'dispatched' ||
+    activeSection === 'returned' ||
     activeSection === 'cancelled';
 
   return (
@@ -683,8 +691,17 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
       <OrderDetailModal
         order={selectedOrder}
         locations={locations}
+        runtimeConfig={runtimeConfig}
         onClose={() => setSelectedOrderId(null)}
         onSave={(id, patch) => handleSaveOrder(id, patch)}
+        onReturnOrder={async (id, payload) => {
+          await returnOrder(id, payload);
+          addToast({
+            type: 'success',
+            title: 'Order marked as returned',
+            description: `Return (${payload.condition === 'RESELLABLE' ? 'Resellable' : 'Damaged'}) recorded.`,
+          });
+        }}
         onCopyPhone={(phone) => void handleCopyPhone(phone)}
       />
 

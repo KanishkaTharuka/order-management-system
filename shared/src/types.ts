@@ -3,6 +3,7 @@ import {
   OrderPriority,
   OrderSortOption,
   OrderStatus,
+  ReturnCondition,
 } from './constants';
 
 export interface HealthResponse {
@@ -51,6 +52,10 @@ export interface OrderRecord {
   lastExportBatchId?: string | null;
   financeRecorded: boolean;
   dispatchedAt?: string | null;
+  returnedAt?: string | null;
+  returnCondition?: ReturnCondition | null;
+  returnCourierFeeCents?: number | null;
+  returnNote?: string;
   version: number;
 }
 
@@ -89,6 +94,7 @@ export interface DashboardStats {
   contactingOrders: number;
   confirmedOrders: number;
   dispatchedOrders: number;
+  returnedOrders: number;
   cancelledOrders: number;
   highPriorityOrders: number;
   recentImportsCount: number;
@@ -98,6 +104,7 @@ export interface DashboardStats {
 export interface OrderFilterState {
   search: string;
   status: OrderStatus | 'ALL';
+  returnCondition?: ReturnCondition | 'ALL';
   priority: OrderPriority | 'ALL';
   province: string;
   district: string;
@@ -121,6 +128,7 @@ export interface OrderListCounts {
   contacting: number;
   confirmed: number;
   dispatched: number;
+  returned: number;
   cancelled: number;
 }
 
@@ -276,7 +284,7 @@ export interface StockPurchaseListResponse {
 }
 
 export type FinanceEntryType = 'INCOME' | 'EXPENSE';
-export type FinanceEntrySource = 'MANUAL' | 'AD_AUTO' | 'ORDER_DISPATCH';
+export type FinanceEntrySource = 'MANUAL' | 'AD_AUTO' | 'ORDER_DISPATCH' | 'ORDER_RETURN';
 
 export interface FinanceCategoryRecord {
   id: string;
@@ -297,6 +305,7 @@ export interface FinanceEntryRecord {
   note?: string;
   source: FinanceEntrySource;
   orderId?: string;
+  isReversal: boolean;
   createdAt: string;
   updatedAt: string;
 }

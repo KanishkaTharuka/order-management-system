@@ -12,6 +12,7 @@ const DEFAULT_FINANCE_CATEGORIES: SeedCategorySpec[] = [
   { type: 'EXPENSE', name: 'Product Cost', isSystem: true },
   { type: 'EXPENSE', name: 'Packaging', isSystem: true },
   { type: 'EXPENSE', name: 'Courier', isSystem: true },
+  { type: 'EXPENSE', name: 'Return Courier', isSystem: true },
   { type: 'EXPENSE', name: 'Other', isSystem: true },
   { type: 'INCOME', name: 'Order Sales', isSystem: true },
   { type: 'INCOME', name: 'Other Income', isSystem: false },

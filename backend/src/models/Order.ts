@@ -7,6 +7,8 @@ import {
   OrderPriority,
   OrderRecord,
   OrderStatus,
+  RETURN_CONDITIONS,
+  ReturnCondition,
 } from '@toms/shared';
 
 export interface OrderDocument extends Document {
@@ -35,6 +37,10 @@ export interface OrderDocument extends Document {
   exportedAt?: Date | null;
   financeRecorded: boolean;
   dispatchedAt?: Date | null;
+  returnedAt?: Date | null;
+  returnCondition?: ReturnCondition | null;
+  returnCourierFeeCents?: number | null;
+  returnNote?: string;
   version: number;
   createdAt: Date;
   updatedDate: Date;
@@ -82,6 +88,14 @@ const orderSchema = new Schema<OrderDocument>(
     exportedAt: { type: Date, default: null },
     financeRecorded: { type: Boolean, required: true, default: false },
     dispatchedAt: { type: Date, default: null },
+    returnedAt: { type: Date, default: null },
+    returnCondition: {
+      type: String,
+      enum: [...RETURN_CONDITIONS, null],
+      default: null,
+    },
+    returnCourierFeeCents: { type: Number, default: null, min: 0 },
+    returnNote: { type: String, default: '', trim: true },
     version: { type: Number, required: true, default: 1, min: 1 },
   },
   {
@@ -122,6 +136,11 @@ export function serializeOrder(doc: OrderDocument): OrderRecord {
     lastExportBatchId: doc.lastExportBatchId ? doc.lastExportBatchId.toString() : null,
     financeRecorded: Boolean(doc.financeRecorded),
     dispatchedAt: doc.dispatchedAt ? doc.dispatchedAt.toISOString() : null,
+    returnedAt: doc.returnedAt ? doc.returnedAt.toISOString() : null,
+    returnCondition: doc.returnCondition ?? null,
+    returnCourierFeeCents:
+      typeof doc.returnCourierFeeCents === 'number' ? doc.returnCourierFeeCents : null,
+    returnNote: doc.returnNote || undefined,
     version: doc.version,
   };
 }

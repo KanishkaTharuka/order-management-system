@@ -507,11 +507,21 @@ export function FinanceEntriesView({
                   </tr>
                 ) : (
                   entries.map((entry) => {
-                    const locked = entry.source === 'ORDER_DISPATCH';
+                    const locked =
+                      entry.source === 'ORDER_DISPATCH' || entry.source === 'ORDER_RETURN';
                     return (
                       <tr key={entry.id} className="hover:bg-slate-50">
                         <td className="px-4 py-2.5 text-slate-700">{entry.date}</td>
-                        <td className="px-4 py-2.5 font-medium text-slate-900">{entry.category}</td>
+                        <td className="px-4 py-2.5 font-medium text-slate-900">
+                          <div className="flex items-center gap-2">
+                            <span>{entry.category}</span>
+                            {entry.isReversal && (
+                              <span className="inline-flex rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                                Reversal
+                              </span>
+                            )}
+                          </div>
+                        </td>
                         <td className="px-4 py-2.5 text-xs text-slate-500">{entry.note || '—'}</td>
                         <td className="px-4 py-2.5">
                           <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
@@ -519,10 +529,17 @@ export function FinanceEntriesView({
                               ? 'Manual'
                               : entry.source === 'AD_AUTO'
                                 ? 'Ad Auto'
-                                : 'Order Dispatch'}
+                                : entry.source === 'ORDER_RETURN'
+                                  ? 'Order Return'
+                                  : 'Order Dispatch'}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 text-right font-medium tabular-nums text-slate-900">
+                        <td
+                          className={`px-4 py-2.5 text-right font-medium tabular-nums ${
+                            entry.isReversal ? 'text-rose-700' : 'text-slate-900'
+                          }`}
+                        >
+                          {entry.isReversal ? '-' : ''}
                           {formatCurrencyLKR(entry.amountCents / 100)}
                         </td>
                         <td className="px-4 py-2.5 text-right">

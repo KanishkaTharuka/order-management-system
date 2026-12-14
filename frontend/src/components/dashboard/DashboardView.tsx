@@ -2,6 +2,7 @@ import {
   CheckCircle2,
   Clock,
   Layers,
+  RotateCcw,
   XCircle,
 } from 'lucide-react';
 import { DashboardStats, OrderPriority, OrderRecord, OrderStatus } from '@toms/shared';
@@ -55,6 +56,13 @@ export function DashboardView({
       accent: 'text-rose-700 bg-rose-100',
       onClick: () => onNavigate('cancelled'),
     },
+    {
+      label: 'Returned Orders',
+      value: stats.returnedOrders,
+      icon: RotateCcw,
+      accent: 'text-orange-700 bg-orange-100',
+      onClick: () => onNavigate('returned'),
+    },
   ];
 
   const priorityQueue = orders
@@ -70,7 +78,7 @@ export function DashboardView({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (

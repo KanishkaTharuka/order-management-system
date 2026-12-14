@@ -8,6 +8,8 @@ import { getTodayColomboDate } from './adSpendScheduler';
 
 export const LOCKED_DISPATCH_MESSAGE =
   'Dispatched orders are locked. Return handling comes later.';
+export const LOCKED_RETURNED_MESSAGE =
+  'Returned orders are locked and cannot be edited.';
 
 export function assertOrderUpdateAllowed(
   existing: Pick<OrderDocument, 'financeRecorded' | 'status'>,
@@ -18,6 +20,10 @@ export function assertOrderUpdateAllowed(
     product?: string;
   },
 ): void {
+  if (existing.status === 'RETURNED') {
+    throw new AppError(LOCKED_RETURNED_MESSAGE, 400, 'ORDER_LOCKED');
+  }
+
   if (!existing.financeRecorded) return;
 
   if (fields.status !== undefined && fields.status !== 'DISPATCHED') {

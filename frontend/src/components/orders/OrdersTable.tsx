@@ -21,7 +21,7 @@ import {
   OrderRecord,
   OrderStatus,
 } from '@toms/shared';
-import { CallOutcomeBadge } from '@/components/ui/Badges';
+import { CallOutcomeBadge, ReturnConditionBadge } from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/FormControls';
 import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
@@ -31,6 +31,7 @@ const ROW_STATUS_CLASSES: Record<OrderStatus, string> = {
   CONTACTING_CUSTOMER: 'bg-blue-50/70 hover:bg-blue-100/70',
   CONFIRMED: 'bg-emerald-50/70 hover:bg-emerald-100/70',
   DISPATCHED: 'bg-indigo-50/70 hover:bg-indigo-100/70',
+  RETURNED: 'bg-orange-50/70 hover:bg-orange-100/70',
   CANCELLED: 'bg-rose-50/70 hover:bg-rose-100/70',
 };
 
@@ -133,6 +134,11 @@ export function OrdersTable({
             <p className="text-xs font-semibold text-slate-700">
               {formatCurrencyLKR(row.original.orderAmount)}
             </p>
+            {row.original.status === 'RETURNED' && row.original.returnCondition && (
+              <div className="mt-1">
+                <ReturnConditionBadge condition={row.original.returnCondition} />
+              </div>
+            )}
           </div>
         ),
       },
@@ -144,12 +150,16 @@ export function OrdersTable({
             aria-label={`Change status for ${row.original.orderId}`}
             value={row.original.status}
             disabled={
-              updatingOrderIds.includes(row.original.id) || row.original.financeRecorded
+              updatingOrderIds.includes(row.original.id) ||
+              row.original.financeRecorded ||
+              row.original.status === 'RETURNED'
             }
             title={
-              row.original.financeRecorded
-                ? 'Dispatched orders are locked. Return handling comes later.'
-                : undefined
+              row.original.status === 'RETURNED'
+                ? 'Returned orders are locked and cannot be edited.'
+                : row.original.financeRecorded
+                  ? 'Dispatched orders are locked. Open order details to mark as returned.'
+                  : undefined
             }
             onChange={(e) =>
               onChangeStatus(row.original.id, e.target.value as OrderStatus)

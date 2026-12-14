@@ -12,6 +12,7 @@ import {
   Megaphone,
   Package,
   PhoneCall,
+  RotateCcw,
   Settings,
   ShoppingBag,
   SlidersHorizontal,
@@ -29,6 +30,7 @@ export type NavSectionId =
   | 'contacting'
   | 'confirmed'
   | 'dispatched'
+  | 'returned'
   | 'cancelled'
   | 'products'
   | 'suppliers'
@@ -75,6 +77,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { id: 'contacting', label: 'Contacting Customer', icon: PhoneCall, badgeKey: 'contacting' },
       { id: 'confirmed', label: 'Confirmed Orders', icon: CheckCircle2, badgeKey: 'confirmed' },
       { id: 'dispatched', label: 'Dispatched Orders', icon: Truck, badgeKey: 'dispatched' },
+      { id: 'returned', label: 'Returned Orders', icon: RotateCcw, badgeKey: 'returned' },
       { id: 'cancelled', label: 'Cancelled Orders', icon: XCircle, badgeKey: 'cancelled' },
     ],
   },

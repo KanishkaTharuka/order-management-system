@@ -41,6 +41,7 @@ describe('Finance Step 3 Views (Income/Expenses, Advertising, Finance Settings)'
           category: 'Other',
           note: 'Tape',
           source: 'MANUAL',
+          isReversal: false,
           createdAt: '2026-12-14T00:00:00.000Z',
           updatedAt: '2026-12-14T00:00:00.000Z',
         },
@@ -58,6 +59,7 @@ describe('Finance Step 3 Views (Income/Expenses, Advertising, Finance Settings)'
       amountCents: 50000,
       category: 'Other',
       source: 'MANUAL',
+      isReversal: false,
       createdAt: '2026-12-14T00:00:00.000Z',
       updatedAt: '2026-12-14T00:00:00.000Z',
     });

@@ -35,6 +35,8 @@ import {
   getRuntimeConfig,
   ProductPayload,
   SupplierPayload,
+  ReturnOrderPayload,
+  returnOrderApi,
   updateLocationActiveApi,
   updateOrderApi,
   updateProductApi,
@@ -44,6 +46,7 @@ import {
 export const DEFAULT_ORDER_FILTERS: OrderFilterState = {
   search: '',
   status: 'ALL',
+  returnCondition: 'ALL',
   priority: 'ALL',
   province: '',
   district: '',
@@ -78,6 +81,7 @@ const EMPTY_STATS: DashboardStats = {
   contactingOrders: 0,
   confirmedOrders: 0,
   dispatchedOrders: 0,
+  returnedOrders: 0,
   cancelledOrders: 0,
   highPriorityOrders: 0,
   recentImportsCount: 0,
@@ -90,6 +94,7 @@ const EMPTY_COUNTS: OrderListCounts = {
   contacting: 0,
   confirmed: 0,
   dispatched: 0,
+  returned: 0,
   cancelled: 0,
 };
 
@@ -288,6 +293,20 @@ export function useTomsStore(
     [runtimeConfig, refreshData],
   );
 
+  const returnOrder = useCallback(
+    async (id: string, payload: ReturnOrderPayload) => {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      try {
+        await returnOrderApi(cfg, id, payload);
+        await refreshData(false);
+      } catch (err) {
+        await refreshData(true);
+        throw err;
+      }
+    },
+    [runtimeConfig, refreshData],
+  );
+
   const addLocation = useCallback(
     async (province: string, district: string, city: string) => {
       const cfg = runtimeConfig ?? (await getRuntimeConfig());
@@ -396,6 +415,7 @@ export function useTomsStore(
     refreshData,
     createOrder,
     updateOrder,
+    returnOrder,
     addLocation,
     toggleLocationActive,
     addCatalogProduct,

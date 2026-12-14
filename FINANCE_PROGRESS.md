@@ -22,7 +22,8 @@
 2. Suppliers + Stock Purchases - DONE
 3. Income and Expenses (categories, ads spend) - DONE
 4. DISPATCHED status + auto stock/income/expense - DONE
-5. Reports (daily/weekly/monthly) + return handling - TODO
+5. Order returns - DONE
+6. Reports (daily/weekly/monthly) - TODO
 
 ## Stack and structure
 - Monorepo (`npm` workspaces):
@@ -98,6 +99,18 @@
   - `frontend/src/components/ui/Badges.tsx`, `OrdersTable.tsx`, `OrderDetailModal.tsx`, `Sidebar.tsx`, `App.tsx`, `useTomsStore.ts`, `devSampleData.ts` — added `DISPATCHED` status, Dispatch button, and lock UI when `financeRecorded === true`
   - `frontend/src/services/apiClient.ts` & `frontend/src/components/products/ProductsView.tsx` — added unmatched order product names table
   - `frontend/src/__tests__/OrderDispatchLock.test.tsx`, `App.test.tsx`, `ProductsView.test.tsx` — frontend tests for dispatch lock and unmatched products
+- Step 5:
+  - `shared/src/constants.ts` & `shared/src/types.ts` — added `RETURNED` status, `RETURN_CONDITIONS`, `ReturnCondition`, `returnedAt`/`returnCondition`/`returnCourierFeeCents`/`returnNote`, `returned`/`returnedOrders`, `ORDER_RETURN` source, `isReversal`
+  - `backend/src/models/Order.ts` — added `returnedAt`, `returnCondition`, `returnCourierFeeCents`, `returnNote`
+  - `backend/src/models/FinanceEntry.ts` — added `ORDER_RETURN` source, `isReversal`, and partial unique index `{ source: 1, orderId: 1, category: 1, isReversal: 1 }` for `ORDER_RETURN`
+  - `backend/src/services/categorySeeder.ts` — added `Return Courier` system expense category
+  - `backend/src/services/orderDispatchFinanceService.ts` — updated `assertOrderUpdateAllowed` to lock `RETURNED` orders against all edits
+  - `backend/src/services/orderReturnFinanceService.ts` — created `returnOrderWithFinance` (single MongoDB transaction for reversal entries, conditional stock/product-cost restore, return courier expense, and `RETURNED` order lock)
+  - `backend/src/validators/orderValidators.ts` & `financeValidators.ts` — added `returnOrderSchema`, `returnCondition` list filter, and `ORDER_RETURN` source filter
+  - `backend/src/routes/orders.ts`, `dashboard.ts`, `financeEntries.ts` — added `POST /api/v1/orders/:id/return`, `RETURNED` counts, signed `filteredTotalCents` subtracting `isReversal: true` entries, and `ORDER_RETURN` entry lock
+  - `backend/src/__tests__/orderReturnFinance.test.ts` — tests for resellable/damaged return profit math, idempotency, non-dispatched guard, 0-fee skip, rollback, returned order lock, signed totals, and dashboard counts
+  - `frontend/src/services/apiClient.ts`, `hooks/useTomsStore.ts`, `components/ui/Badges.tsx`, `Sidebar.tsx`, `App.tsx`, `OrdersTable.tsx`, `OrderFilterToolbar.tsx`, `OrderDetailModal.tsx`, `DashboardView.tsx`, `FinanceEntriesView.tsx` — added `Returned Orders` view, `Return Loss (Damaged)` badge & condition filter, `Mark as Returned` button + confirmation dialog, and reversal entry display
+  - `frontend/src/__tests__/OrderDispatchLock.test.tsx`, `App.test.tsx`, `FinanceStep3Views.test.tsx` — updated and added Step 5 frontend tests
 
 ## API routes
 - Step 1:
@@ -124,6 +137,8 @@
 - Step 4:
   - `GET /api/v1/products/unmatched-order-names` — list distinct order product names with no trimmed, case-insensitive match in `ProductModel`
   - `PATCH /api/v1/orders/:id` — triggers `dispatchOrderWithFinance` on transition to `DISPATCHED`; blocks locked edits when `financeRecorded === true`
+- Step 5:
+  - `POST /api/v1/orders/:id/return` — marks a `DISPATCHED` (`financeRecorded: true`) order as `RETURNED` inside a single MongoDB transaction with `condition` (`RESELLABLE` | `DAMAGED`), `returnCourierFeeCents`, and optional `note`
 
 ## Decisions and open issues
 - Step 1:
@@ -142,3 +157,7 @@
   - Order selling amount uses `order.orderAmount` (LKR, converted to `Math.round(orderAmount * 100)` cents) and `order.quantity`.
   - Excel import (`importService.ts`) has no `status` mapping and hardcodes `status: 'PENDING'`, so imports never trigger finance entries or stock reductions.
   - No bulk status change endpoint exists in the app today; status changes happen per order via `PATCH /api/v1/orders/:id`.
+- Step 5:
+  - Reversal entries keep `amountCents > 0` with `isReversal: true` and `source: 'ORDER_RETURN'`; `GET /api/v1/finance/entries` subtracts `isReversal: true` amounts when computing `filteredTotalCents`.
+  - Damaged returns are marked directly on the order (`returnCondition: 'DAMAGED'`) and surfaced via a `Return Loss (Damaged)` badge and condition filter rather than creating a 0-amount expense entry.
+  - Once `RETURNED`, an order is permanently locked against all edits and status changes.

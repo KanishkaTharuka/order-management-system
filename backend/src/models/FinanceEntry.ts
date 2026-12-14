@@ -10,6 +10,7 @@ export interface FinanceEntryDocument extends Document {
   note?: string;
   source: FinanceEntrySource;
   orderId?: Types.ObjectId | null;
+  isReversal: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,11 +42,12 @@ const financeEntrySchema = new Schema<FinanceEntryDocument>(
     note: { type: String, default: '', trim: true },
     source: {
       type: String,
-      enum: ['MANUAL', 'AD_AUTO', 'ORDER_DISPATCH'],
+      enum: ['MANUAL', 'AD_AUTO', 'ORDER_DISPATCH', 'ORDER_RETURN'],
       required: true,
       default: 'MANUAL',
     },
     orderId: { type: Schema.Types.ObjectId, ref: 'Order', default: null },
+    isReversal: { type: Boolean, required: true, default: false },
   },
   {
     timestamps: true,
@@ -63,6 +65,10 @@ financeEntrySchema.index(
   { source: 1, orderId: 1, category: 1 },
   { unique: true, partialFilterExpression: { source: 'ORDER_DISPATCH' } },
 );
+financeEntrySchema.index(
+  { source: 1, orderId: 1, category: 1, isReversal: 1 },
+  { unique: true, partialFilterExpression: { source: 'ORDER_RETURN' } },
+);
 
 export function serializeFinanceEntry(doc: FinanceEntryDocument): FinanceEntryRecord {
   return {
@@ -74,6 +80,7 @@ export function serializeFinanceEntry(doc: FinanceEntryDocument): FinanceEntryRe
     note: doc.note || undefined,
     source: doc.source,
     orderId: doc.orderId ? doc.orderId.toString() : undefined,
+    isReversal: Boolean(doc.isReversal),
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };

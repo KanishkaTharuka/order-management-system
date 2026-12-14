@@ -8,10 +8,13 @@ import { OrderDocument, OrderModel, serializeOrder } from '../models/Order';
 import {
   assertOrderUpdateAllowed,
   dispatchOrderWithFinance,
+  LOCKED_RETURNED_MESSAGE,
 } from '../services/orderDispatchFinanceService';
+import { returnOrderWithFinance } from '../services/orderReturnFinanceService';
 import {
   createOrderSchema,
   orderListQuerySchema,
+  returnOrderSchema,
   updateOrderSchema,
 } from '../validators/orderValidators';
 
@@ -62,6 +65,9 @@ export function createOrdersRouter(): Router {
       }
 
       if (query.status !== 'ALL') filter.status = query.status;
+      if (query.returnCondition && query.returnCondition !== 'ALL') {
+        filter.returnCondition = query.returnCondition;
+      }
       if (query.priority !== 'ALL') filter.priority = query.priority;
       if (query.province) filter.province = query.province;
       if (query.district) filter.district = query.district;
@@ -128,6 +134,7 @@ export function createOrdersRouter(): Router {
         contactingCount,
         confirmedCount,
         dispatchedCount,
+        returnedCount,
         cancelledCount,
         products,
       ] = await Promise.all([
@@ -137,6 +144,7 @@ export function createOrdersRouter(): Router {
         OrderModel.countDocuments({ status: 'CONTACTING_CUSTOMER' }),
         OrderModel.countDocuments({ status: 'CONFIRMED' }),
         OrderModel.countDocuments({ status: 'DISPATCHED' }),
+        OrderModel.countDocuments({ status: 'RETURNED' }),
         OrderModel.countDocuments({ status: 'CANCELLED' }),
         OrderModel.distinct('product'),
       ]);
@@ -153,6 +161,7 @@ export function createOrdersRouter(): Router {
           contacting: contactingCount,
           confirmed: confirmedCount,
           dispatched: dispatchedCount,
+          returned: returnedCount,
           cancelled: cancelledCount,
         },
         products: products.filter(Boolean).sort(),
@@ -249,8 +258,8 @@ export function createOrdersRouter(): Router {
 
       const matchFilter: FilterQuery<OrderDocument> =
         expectedVersion !== undefined
-          ? { _id: req.params.id, version: expectedVersion }
-          : { _id: req.params.id };
+          ? { _id: req.params.id, status: { $ne: 'RETURNED' }, version: expectedVersion }
+          : { _id: req.params.id, status: { $ne: 'RETURNED' } };
 
       const updated = await OrderModel.findOneAndUpdate(
         matchFilter,
@@ -262,18 +271,50 @@ export function createOrdersRouter(): Router {
       );
 
       if (!updated) {
-        const exists = await OrderModel.exists({ _id: req.params.id });
-        if (exists) {
-          throw new AppError(
-            'This order was updated on another device. Refresh and review the latest details before saving.',
-            409,
-            'VERSION_CONFLICT',
-          );
+        if (expectedVersion !== undefined) {
+          const exists = await OrderModel.exists({ _id: req.params.id });
+          if (exists) {
+            throw new AppError(
+              'This order was updated on another device. Refresh and review the latest details before saving.',
+              409,
+              'VERSION_CONFLICT',
+            );
+          }
+        } else {
+          const isReturned = await OrderModel.exists({
+            _id: req.params.id,
+            status: 'RETURNED',
+          });
+          if (isReturned) {
+            throw new AppError(LOCKED_RETURNED_MESSAGE, 400, 'ORDER_LOCKED');
+          }
         }
         throw new AppError('Order not found.', 404, 'ORDER_NOT_FOUND');
       }
 
       res.json(serializeOrder(updated));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/return', async (req, res, next) => {
+    try {
+      if (!Types.ObjectId.isValid(req.params.id)) {
+        throw new AppError('Invalid order identifier.', 400, 'INVALID_ID');
+      }
+
+      const parsed = returnOrderSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new AppError(
+          parsed.error.issues[0]?.message ?? 'Invalid order return payload',
+          400,
+          'VALIDATION_ERROR',
+        );
+      }
+
+      const returnedOrder = await returnOrderWithFinance(req.params.id, parsed.data);
+      res.json(serializeOrder(returnedOrder));
     } catch (err) {
       next(err);
     }

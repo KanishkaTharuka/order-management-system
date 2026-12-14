@@ -4,11 +4,13 @@ import {
   ORDER_PRIORITIES,
   ORDER_SORT_OPTIONS,
   ORDER_STATUSES,
+  RETURN_CONDITIONS,
 } from '@toms/shared';
 
 export const orderListQuerySchema = z.object({
   search: z.string().trim().optional().default(''),
   status: z.enum([...ORDER_STATUSES, 'ALL']).optional().default('ALL'),
+  returnCondition: z.enum([...RETURN_CONDITIONS, 'ALL']).optional().default('ALL'),
   priority: z.enum([...ORDER_PRIORITIES, 'ALL']).optional().default('ALL'),
   province: z.string().trim().optional().default(''),
   district: z.string().trim().optional().default(''),
@@ -79,4 +81,14 @@ export const createLocationSchema = z.object({
 
 export const updateLocationSchema = z.object({
   isActive: z.boolean(),
+});
+
+export const returnOrderSchema = z.object({
+  condition: z.enum(RETURN_CONDITIONS),
+  returnCourierFeeCents: z
+    .number()
+    .int('Return courier fee must be an integer in cents')
+    .min(0, 'Return courier fee cannot be negative'),
+  note: z.string().trim().max(500, 'Note cannot exceed 500 characters').optional(),
+  expectedVersion: z.coerce.number().int().min(1).optional(),
 });

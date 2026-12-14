@@ -142,6 +142,9 @@ export function fetchOrders(
   });
   if (filters.search) params.set('search', filters.search);
   if (filters.status !== 'ALL') params.set('status', filters.status);
+  if (filters.returnCondition && filters.returnCondition !== 'ALL') {
+    params.set('returnCondition', filters.returnCondition);
+  }
   if (filters.priority !== 'ALL') params.set('priority', filters.priority);
   if (filters.province) params.set('province', filters.province);
   if (filters.district) params.set('district', filters.district);
@@ -185,6 +188,24 @@ export function updateOrderApi(
 ): Promise<OrderRecord> {
   return apiRequest<OrderRecord>(cfg, `/api/v1/orders/${id}`, {
     method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface ReturnOrderPayload {
+  condition: 'RESELLABLE' | 'DAMAGED';
+  returnCourierFeeCents: number;
+  note?: string;
+  expectedVersion?: number;
+}
+
+export function returnOrderApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+  payload: ReturnOrderPayload,
+): Promise<OrderRecord> {
+  return apiRequest<OrderRecord>(cfg, `/api/v1/orders/${id}/return`, {
+    method: 'POST',
     body: JSON.stringify(payload),
   });
 }

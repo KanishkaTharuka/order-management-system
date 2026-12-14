@@ -57,7 +57,7 @@ export const financeEntryListQuerySchema = z.object({
   type: z.enum(['INCOME', 'EXPENSE']),
   search: z.string().trim().optional(),
   category: z.string().trim().optional(),
-  source: z.enum(['MANUAL', 'AD_AUTO', 'ORDER_DISPATCH']).optional(),
+  source: z.enum(['MANUAL', 'AD_AUTO', 'ORDER_DISPATCH', 'ORDER_RETURN']).optional(),
   dateFrom: z
     .string()
     .trim()

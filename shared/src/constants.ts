@@ -7,6 +7,7 @@ export const ORDER_STATUSES = [
   'CONTACTING_CUSTOMER',
   'CONFIRMED',
   'DISPATCHED',
+  'RETURNED',
   'CANCELLED',
 ] as const;
 
@@ -17,7 +18,17 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   CONTACTING_CUSTOMER: 'Contacting Customer',
   CONFIRMED: 'Confirmed',
   DISPATCHED: 'Dispatched',
+  RETURNED: 'Returned',
   CANCELLED: 'Cancelled',
+};
+
+export const RETURN_CONDITIONS = ['RESELLABLE', 'DAMAGED'] as const;
+
+export type ReturnCondition = (typeof RETURN_CONDITIONS)[number];
+
+export const RETURN_CONDITION_LABELS: Record<ReturnCondition, string> = {
+  RESELLABLE: 'Resellable',
+  DAMAGED: 'Damaged',
 };
 
 export const ORDER_PRIORITIES = ['HIGH', 'MEDIUM', 'LOW'] as const;

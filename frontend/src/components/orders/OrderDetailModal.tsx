@@ -5,8 +5,10 @@ import { z } from 'zod';
 import {
   CALL_OUTCOME_LABELS,
   CALL_OUTCOMES,
+  DesktopRuntimeConfig,
   LocationEntry,
   OrderRecord,
+  ReturnCondition,
 } from '@toms/shared';
 import {
   AlertTriangle,
@@ -15,16 +17,22 @@ import {
   PhoneCall,
   PhoneForwarded,
   RefreshCw,
+  RotateCcw,
   Save,
   Truck,
   XCircle,
 } from 'lucide-react';
-import { StatusBadge } from '@/components/ui/Badges';
+import { ReturnConditionBadge, StatusBadge } from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog, Dialog } from '@/components/ui/Dialog';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';
 import { OrderUpdatePatch } from '@/hooks/useTomsStore';
-import { ApiError } from '@/services/apiClient';
+import {
+  ApiError,
+  fetchFinanceSettingsApi,
+  getRuntimeConfig,
+  ReturnOrderPayload,
+} from '@/services/apiClient';
 import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
 
 const orderEditSchema = z.object({
@@ -53,20 +61,30 @@ type OrderEditFormValues = z.infer<typeof orderEditSchema>;
 interface OrderDetailModalProps {
   order: OrderRecord | null;
   locations: LocationEntry[];
+  runtimeConfig?: DesktopRuntimeConfig | null;
   onClose: () => void;
   onSave: (id: string, patch: OrderUpdatePatch) => Promise<void>;
+  onReturnOrder?: (id: string, payload: ReturnOrderPayload) => Promise<void>;
   onCopyPhone: (phone: string) => void;
 }
 
 export function OrderDetailModal({
   order,
   locations,
+  runtimeConfig,
   onClose,
   onSave,
+  onReturnOrder,
   onCopyPhone,
 }: OrderDetailModalProps) {
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [cancellationReason, setCancellationReason] = useState('');
+  const [returnDialogOpen, setReturnDialogOpen] = useState(false);
+  const [returnCondition, setReturnCondition] = useState<ReturnCondition | ''>('');
+  const [returnCourierFeeLkr, setReturnCourierFeeLkr] = useState('0');
+  const [returnNote, setReturnNote] = useState('');
+  const [returnError, setReturnError] = useState<string | null>(null);
+  const [isReturning, setIsReturning] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<{ message: string; isConflict: boolean } | null>(null);
   const loadedOrderIdRef = useRef<string | null>(null);
@@ -129,7 +147,10 @@ export function OrderDetailModal({
 
   if (!order) return null;
 
-  const isDispatchLocked = Boolean(order.financeRecorded);
+  const isReturnedLocked = order.status === 'RETURNED';
+  const isDispatchLocked = Boolean(order.financeRecorded) || isReturnedLocked;
+  const canMarkReturned =
+    order.status === 'DISPATCHED' && Boolean(order.financeRecorded) && Boolean(onReturnOrder);
   const activeLocations = locations.filter((l) => l.isActive);
   const selectedProvince = watch('province');
   const selectedDistrict = watch('district');
@@ -214,6 +235,51 @@ export function OrderDetailModal({
     }
   };
 
+  const openReturnDialog = async () => {
+    setReturnCondition('');
+    setReturnNote('');
+    setReturnError(null);
+    setReturnCourierFeeLkr('0');
+    setReturnDialogOpen(true);
+    try {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      const settings = await fetchFinanceSettingsApi(cfg);
+      setReturnCourierFeeLkr((settings.shippingFeeCents / 100).toFixed(2));
+    } catch {
+      // Keep default 0 if settings cannot be fetched
+    }
+  };
+
+  const handleConfirmReturn = async () => {
+    if (!order || !onReturnOrder || isReturning) return;
+    if (!returnCondition) {
+      setReturnError('Please select a return condition (Resellable or Damaged).');
+      return;
+    }
+    const trimmedFee = returnCourierFeeLkr.trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmedFee) || Number(trimmedFee) < 0) {
+      setReturnError('Return courier fee must be 0 or greater (max 2 decimals).');
+      return;
+    }
+
+    setIsReturning(true);
+    setReturnError(null);
+    try {
+      await onReturnOrder(order.id, {
+        condition: returnCondition,
+        returnCourierFeeCents: Math.round(Number(trimmedFee) * 100),
+        note: returnNote.trim() || undefined,
+        expectedVersion: order.version,
+      });
+      setReturnDialogOpen(false);
+      onClose();
+    } catch (err) {
+      setReturnError(err instanceof Error ? err.message : 'Unable to mark order as returned.');
+    } finally {
+      setIsReturning(false);
+    }
+  };
+
   return (
     <>
       <Dialog
@@ -252,11 +318,30 @@ export function OrderDetailModal({
             </div>
           </div>
 
-          {isDispatchLocked && (
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-medium text-indigo-900">
-              Dispatched orders are locked. Return handling comes later.
+          {isReturnedLocked ? (
+            <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-xs text-orange-950 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">
+                  Returned orders are locked and cannot be edited.
+                </span>
+                {order.returnCondition && (
+                  <ReturnConditionBadge condition={order.returnCondition} />
+                )}
+              </div>
+              <p className="text-orange-800">
+                Return courier fee:{' '}
+                <span className="font-semibold">
+                  {formatCurrencyLKR((order.returnCourierFeeCents ?? 0) / 100)}
+                </span>
+                {order.returnedAt ? ` • Returned ${formatDateTime(order.returnedAt)}` : ''}
+                {order.returnNote ? ` • Note: ${order.returnNote}` : ''}
+              </p>
             </div>
-          )}
+          ) : isDispatchLocked ? (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-medium text-indigo-900">
+              Dispatched orders are locked. Use Mark as Returned if the customer returns this order.
+            </div>
+          ) : null}
 
           {saveError && (
             <div
@@ -287,6 +372,7 @@ export function OrderDetailModal({
             onSubmit={handleSubmit((values) => void submitForm(values))}
             className="space-y-4"
           >
+            <fieldset disabled={isReturnedLocked} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <label className="text-xs font-semibold text-slate-700">Customer Name</label>
@@ -456,6 +542,7 @@ export function OrderDetailModal({
                 <span className="font-semibold">Cancellation Reason:</span> {order.cancellationReason}
               </div>
             )}
+            </fieldset>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
               <div className="flex flex-wrap gap-2">
@@ -510,16 +597,30 @@ export function OrderDetailModal({
                     Cancel Order
                   </Button>
                 )}
+
+                {canMarkReturned && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isSaving || isReturning}
+                    onClick={() => void openReturnDialog()}
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Mark as Returned
+                  </Button>
+                )}
               </div>
 
               <div className="flex gap-2">
                 <Button type="button" variant="ghost" disabled={isSaving} onClick={onClose}>
                   Close
                 </Button>
-                <Button type="submit" disabled={isSaving}>
-                  <Save className="h-4 w-4" />
-                  {isSaving ? 'Saving...' : 'Save Changes'}
-                </Button>
+                {!isReturnedLocked && (
+                  <Button type="submit" disabled={isSaving}>
+                    <Save className="h-4 w-4" />
+                    {isSaving ? 'Saving...' : 'Save Changes'}
+                  </Button>
+                )}
               </div>
             </div>
           </form>
@@ -544,6 +645,82 @@ export function OrderDetailModal({
             placeholder="e.g., Customer declined order, duplicate submission..."
             className="mt-1"
           />
+        </div>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={returnDialogOpen}
+        onClose={() => setReturnDialogOpen(false)}
+        onConfirm={() => void handleConfirmReturn()}
+        title="Confirm Order Return"
+        message={`Mark order ${order.orderId} (${order.product} × ${order.quantity}) as RETURNED? This reverses the order income, updates stock/product cost if resellable, records the return courier fee, and locks the order.`}
+        confirmLabel={isReturning ? 'Recording Return...' : 'Confirm Return'}
+      >
+        <div className="space-y-3">
+          <div>
+            <p className="text-xs font-semibold text-slate-700">
+              Returned Item Condition <span className="text-red-600">*</span>
+            </p>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2.5 text-xs font-medium text-slate-800 hover:bg-slate-50">
+                <input
+                  type="radio"
+                  name="returnCondition"
+                  value="RESELLABLE"
+                  checked={returnCondition === 'RESELLABLE'}
+                  onChange={() => setReturnCondition('RESELLABLE')}
+                />
+                Resellable (Restore stock)
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2.5 text-xs font-medium text-slate-800 hover:bg-slate-50">
+                <input
+                  type="radio"
+                  name="returnCondition"
+                  value="DAMAGED"
+                  checked={returnCondition === 'DAMAGED'}
+                  onChange={() => setReturnCondition('DAMAGED')}
+                />
+                Damaged (Return loss)
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="return-courier-fee"
+              className="text-xs font-semibold text-slate-700"
+            >
+              Return Courier Fee (LKR)
+            </label>
+            <Input
+              id="return-courier-fee"
+              type="text"
+              inputMode="decimal"
+              value={returnCourierFeeLkr}
+              onChange={(e) => setReturnCourierFeeLkr(e.target.value)}
+              placeholder="e.g., 300.00 (0 if none)"
+              className="mt-1"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="return-note" className="text-xs font-semibold text-slate-700">
+              Return Note (optional)
+            </label>
+            <Input
+              id="return-note"
+              value={returnNote}
+              onChange={(e) => setReturnNote(e.target.value)}
+              placeholder="e.g., Customer unreachable, box torn..."
+              className="mt-1"
+            />
+          </div>
+
+          {returnError && (
+            <p role="alert" className="text-xs font-medium text-red-600">
+              {returnError}
+            </p>
+          )}
         </div>
       </ConfirmDialog>
     </>
