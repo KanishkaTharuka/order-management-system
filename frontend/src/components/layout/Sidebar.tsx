@@ -10,6 +10,8 @@ import {
   Package,
   PhoneCall,
   Settings,
+  ShoppingBag,
+  Truck,
   XCircle,
 } from 'lucide-react';
 import { APP_SHORT_NAME, OrderListCounts } from '@toms/shared';
@@ -24,6 +26,8 @@ export type NavSectionId =
   | 'confirmed'
   | 'cancelled'
   | 'products'
+  | 'suppliers'
+  | 'purchases'
   | 'locations'
   | 'export'
   | 'import-history'
@@ -62,6 +66,13 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { id: 'contacting', label: 'Contacting Customer', icon: PhoneCall, badgeKey: 'contacting' },
       { id: 'confirmed', label: 'Confirmed Orders', icon: CheckCircle2, badgeKey: 'confirmed' },
       { id: 'cancelled', label: 'Cancelled Orders', icon: XCircle, badgeKey: 'cancelled' },
+    ],
+  },
+  {
+    title: 'Finance',
+    items: [
+      { id: 'suppliers', label: 'Suppliers', icon: Truck },
+      { id: 'purchases', label: 'Stock Purchases', icon: ShoppingBag },
     ],
   },
   {

@@ -11,6 +11,8 @@ import {
 import { NavSectionId } from '@/components/layout/Sidebar';
 import { LocationManagementView } from '@/components/locations/LocationManagementView';
 import { ProductsView } from '@/components/products/ProductsView';
+import { StockPurchasesView } from '@/components/finance/StockPurchasesView';
+import { SuppliersView } from '@/components/finance/SuppliersView';
 import { CreateOrderModal } from '@/components/orders/CreateOrderModal';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
 import { OrderFilterToolbar } from '@/components/orders/OrderFilterToolbar';
@@ -57,6 +59,14 @@ const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = 
   products: {
     title: 'Products',
     subtitle: 'Manage product unit cost prices (LKR) and stock quantities',
+  },
+  suppliers: {
+    title: 'Suppliers',
+    subtitle: 'Manage active and archived suppliers for stock purchases',
+  },
+  purchases: {
+    title: 'Stock Purchases',
+    subtitle: 'Record stock purchases and automatically update product cost and stock',
   },
   locations: {
     title: 'Location Management',
@@ -140,6 +150,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     stats,
     locations,
     catalogProducts,
+    suppliers,
     importBatches,
     exportBatches,
     settings,
@@ -154,6 +165,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     toggleLocationActive,
     addCatalogProduct,
     updateCatalogProduct,
+    addSupplier,
+    updateSupplier,
     connectAtlasUri,
     downloadBackup,
   } = useTomsStore(
@@ -499,6 +512,56 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
               throw err;
             }
           }}
+        />
+      )}
+
+      {activeSection === 'suppliers' && (
+        <SuppliersView
+          suppliers={suppliers}
+          onCreateSupplier={async (payload) => {
+            try {
+              await addSupplier(payload);
+              addToast({
+                type: 'success',
+                title: 'Supplier added',
+                description: `${payload.name} saved.`,
+              });
+            } catch (err) {
+              addToast({
+                type: 'error',
+                title: 'Unable to add supplier',
+                description: err instanceof Error ? err.message : 'Request failed.',
+              });
+              throw err;
+            }
+          }}
+          onUpdateSupplier={async (id, patch) => {
+            try {
+              await updateSupplier(id, patch);
+              addToast({
+                type: 'success',
+                title: 'Supplier updated',
+                description: 'Supplier details saved.',
+              });
+            } catch (err) {
+              addToast({
+                type: 'error',
+                title: 'Unable to update supplier',
+                description: err instanceof Error ? err.message : 'Request failed.',
+              });
+              throw err;
+            }
+          }}
+        />
+      )}
+
+      {activeSection === 'purchases' && (
+        <StockPurchasesView
+          runtimeConfig={runtimeConfig}
+          products={catalogProducts}
+          suppliers={suppliers}
+          onPurchaseCreated={() => refreshData(false)}
+          onToast={(type, title, description) => addToast({ type, title, description })}
         />
       )}
 

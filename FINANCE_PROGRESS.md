@@ -19,7 +19,7 @@
 
 ## Steps
 1. Product cost and stock - DONE
-2. Suppliers + Stock Purchases - TODO
+2. Suppliers + Stock Purchases - DONE
 3. Income and Expenses (categories, ads spend) - TODO
 4. DISPATCHED status + auto stock/income/expense - TODO
 5. Reports (daily/weekly/monthly) + return handling - TODO
@@ -46,15 +46,44 @@
   - `frontend/src/App.tsx` — wired `ProductsView` to the `products` section
   - `frontend/src/__tests__/ProductsView.test.tsx` — component tests for product list, validation, create, and edit
   - `frontend/src/__tests__/App.test.tsx` — mocked `fetchProductsApi` in existing App test suite
+- Step 2:
+  - `shared/src/types.ts` — added `SupplierRecord`, `PurchasePaymentStatus`, `StockPurchaseRecord`, `StockPurchaseListResponse`
+  - `backend/src/models/Supplier.ts` — created `SupplierModel` (`name`, `phone`, `notes`, `isActive`) and `serializeSupplier`
+  - `backend/src/models/StockPurchase.ts` — created `StockPurchaseModel` (`productId`, `supplierId`, `quantity`, `unitPriceCents`, `transportCostCents`, `totalCostCents`, `purchaseDate`, `paymentStatus`, `notes`) and `serializeStockPurchase`
+  - `backend/src/validators/supplierValidators.ts` — created Zod schemas (`createSupplierSchema`, `updateSupplierSchema`)
+  - `backend/src/validators/stockPurchaseValidators.ts` — created Zod schemas (`createStockPurchaseSchema`, `updateStockPurchaseSchema`, `stockPurchaseListQuerySchema`)
+  - `backend/src/routes/suppliers.ts` — created `/api/v1/suppliers` router (`GET`, `POST`, `PATCH`)
+  - `backend/src/routes/purchases.ts` — created `/api/v1/purchases` router (`GET`, `POST` with MongoDB transaction updating product stock & cost, `PATCH` restricted to `paymentStatus` & `notes`)
+  - `backend/src/app.ts` — registered `/api/v1/suppliers` and `/api/v1/purchases`
+  - `backend/src/__tests__/suppliersAndPurchases.test.ts` — backend unit and route tests for suppliers and purchases
+  - `frontend/src/services/apiClient.ts` — added supplier and stock purchase API functions
+  - `frontend/src/hooks/useTomsStore.ts` — added `suppliers`, `addSupplier`, `updateSupplier`
+  - `frontend/src/components/finance/SuppliersView.tsx` — created Suppliers page (list, search, active/archived filter, create/edit, archive/restore)
+  - `frontend/src/components/finance/StockPurchasesView.tsx` — created Stock Purchases page (create form with live total/unit cost preview, search, filters, sort, pagination, edit `paymentStatus`/`notes` modal)
+  - `frontend/src/components/layout/Sidebar.tsx` — added `Finance` group with `Suppliers` and `Stock Purchases`
+  - `frontend/src/App.tsx` — wired `SuppliersView` and `StockPurchasesView`
+  - `frontend/src/__tests__/SuppliersAndPurchasesView.test.tsx` — component tests for SuppliersView and StockPurchasesView
+  - `frontend/src/__tests__/App.test.tsx` — mocked `fetchSuppliersApi` in existing App test suite
 
 ## API routes
 - Step 1:
   - `GET /api/v1/products` — list all products sorted by name
   - `POST /api/v1/products` — create a product (`name`, `costPriceCents` int >= 0, `stockQuantity` int >= 0)
   - `PATCH /api/v1/products/:id` — update product (`name`, `costPriceCents`, `stockQuantity`)
+- Step 2:
+  - `GET /api/v1/suppliers` — list suppliers (optional `?activeOnly=true`)
+  - `POST /api/v1/suppliers` — create supplier (`name`, optional `phone`, `notes`)
+  - `PATCH /api/v1/suppliers/:id` — update supplier or archive/restore (`isActive`)
+  - `GET /api/v1/purchases` — paginated stock purchases with `search`, `supplierId`, `productId`, `dateFrom`, `dateTo`, `sortBy`, `page`, `limit`
+  - `POST /api/v1/purchases` — create purchase inside a MongoDB transaction; increments `Product.stockQuantity` and sets `Product.costPriceCents = Math.round(unitPriceCents + transportCostCents / quantity)`
+  - `PATCH /api/v1/purchases/:id` — update only `paymentStatus` and `notes` (no delete route)
 
 ## Decisions and open issues
 - Step 1:
   - No standalone `Product` model existed previously (`Order.product` is a plain `string`), so a dedicated `products` collection and `Products` page were added without altering `Order` behavior or Excel import/export flows.
   - `costPriceCents` is stored strictly as a non-negative integer (LKR cents); the UI accepts LKR decimal input (up to 2 decimal places) and converts to integer cents via `Math.round(Number(val) * 100)`.
   - In `useTomsStore`, the catalog list is named `catalogProducts` to avoid colliding with the existing `products: string[]` order-filter list.
+- Step 2:
+  - `POST /api/v1/purchases` uses `mongoose.startSession()` + `withTransaction()` (requires a MongoDB Atlas replica set, which Atlas provides by default).
+  - Archived suppliers (`isActive: false`) are excluded from the purchase form dropdown and rejected on the backend with `400 ARCHIVED_SUPPLIER`.
+  - Purchases do not create expense entries yet; Step 3 will define how expenses are recorded.
