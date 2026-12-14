@@ -1,4 +1,6 @@
 import {
+  ArrowDownCircle,
+  ArrowUpCircle,
   CheckCircle2,
   Clock,
   Download,
@@ -7,10 +9,12 @@ import {
   LayoutDashboard,
   ListOrdered,
   MapPin,
+  Megaphone,
   Package,
   PhoneCall,
   Settings,
   ShoppingBag,
+  SlidersHorizontal,
   Truck,
   XCircle,
 } from 'lucide-react';
@@ -28,6 +32,10 @@ export type NavSectionId =
   | 'products'
   | 'suppliers'
   | 'purchases'
+  | 'income'
+  | 'expenses'
+  | 'advertising'
+  | 'finance-settings'
   | 'locations'
   | 'export'
   | 'import-history'
@@ -71,8 +79,12 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Finance',
     items: [
+      { id: 'income', label: 'Income', icon: ArrowUpCircle },
+      { id: 'expenses', label: 'Expenses', icon: ArrowDownCircle },
+      { id: 'advertising', label: 'Advertising', icon: Megaphone },
       { id: 'suppliers', label: 'Suppliers', icon: Truck },
       { id: 'purchases', label: 'Stock Purchases', icon: ShoppingBag },
+      { id: 'finance-settings', label: 'Finance Settings', icon: SlidersHorizontal },
     ],
   },
   {

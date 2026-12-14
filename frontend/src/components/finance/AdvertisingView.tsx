@@ -1,0 +1,431 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Megaphone, Pencil, Save, Trash2 } from 'lucide-react';
+import { AdSpendRuleRecord, DesktopRuntimeConfig, FinanceEntryRecord } from '@toms/shared';
+import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Dialog } from '@/components/ui/Dialog';
+import { Input, Textarea } from '@/components/ui/FormControls';
+import {
+  deleteFinanceEntryApi,
+  fetchAdSpendRuleApi,
+  fetchFinanceEntriesApi,
+  getRuntimeConfig,
+  saveAdSpendRuleApi,
+  updateFinanceEntryApi,
+} from '@/services/apiClient';
+import { formatCurrencyLKR } from '@/utils/formatters';
+
+function getTodayColombo(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
+}
+
+function countDaysInclusive(fromDate: string, toDate: string): number {
+  const [y1, m1, d1] = fromDate.split('-').map(Number);
+  const [y2, m2, d2] = toDate.split('-').map(Number);
+  const t1 = Date.UTC(y1, m1 - 1, d1);
+  const t2 = Date.UTC(y2, m2 - 1, d2);
+  if (t2 < t1) return 0;
+  return Math.floor((t2 - t1) / (24 * 60 * 60 * 1000)) + 1;
+}
+
+const adRuleFormSchema = z.object({
+  dailyAmountLkr: z
+    .string()
+    .trim()
+    .min(1, 'Daily amount is required')
+    .refine((val) => /^\d+(\.\d{1,2})?$/.test(val) && Number(val) >= 0, {
+      message: 'Amount must be >= 0 (max 2 decimals)',
+    }),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Start date is required'),
+  isActive: z.boolean(),
+  note: z.string().trim().max(500).optional(),
+});
+
+type AdRuleFormValues = z.infer<typeof adRuleFormSchema>;
+
+const adEntryEditSchema = z.object({
+  amountLkr: z
+    .string()
+    .trim()
+    .min(1, 'Amount is required')
+    .refine((val) => /^\d+(\.\d{1,2})?$/.test(val) && Number(val) > 0, {
+      message: 'Amount must be > 0 (max 2 decimals)',
+    }),
+  note: z.string().trim().max(500).optional(),
+});
+
+type AdEntryEditValues = z.infer<typeof adEntryEditSchema>;
+
+interface AdvertisingViewProps {
+  runtimeConfig: DesktopRuntimeConfig | null;
+  onToast: (type: 'success' | 'error' | 'info', title: string, description: string) => void;
+}
+
+export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps) {
+  const [rule, setRule] = useState<AdSpendRuleRecord | null>(null);
+  const [entries, setEntries] = useState<FinanceEntryRecord[]>([]);
+  const [totalCents, setTotalCents] = useState(0);
+  const [pendingPastValues, setPendingPastValues] = useState<{
+    values: AdRuleFormValues;
+    daysCount: number;
+  } | null>(null);
+  const [editingEntry, setEditingEntry] = useState<FinanceEntryRecord | null>(null);
+  const [deletingEntry, setDeletingEntry] = useState<FinanceEntryRecord | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<AdRuleFormValues>({
+    resolver: zodResolver(adRuleFormSchema),
+    defaultValues: {
+      dailyAmountLkr: '0.00',
+      startDate: getTodayColombo(),
+      isActive: false,
+      note: '',
+    },
+  });
+
+  const {
+    register: registerEdit,
+    handleSubmit: handleEditSubmit,
+    reset: resetEdit,
+    formState: { errors: editErrors, isSubmitting: isEditing },
+  } = useForm<AdEntryEditValues>({
+    resolver: zodResolver(adEntryEditSchema),
+    defaultValues: { amountLkr: '', note: '' },
+  });
+
+  const loadData = useCallback(async () => {
+    try {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      const [ruleRes, entriesRes] = await Promise.all([
+        fetchAdSpendRuleApi(cfg),
+        fetchFinanceEntriesApi(cfg, {
+          type: 'EXPENSE',
+          source: 'AD_AUTO',
+          sortBy: 'NEWEST',
+          page: 1,
+          limit: 100,
+        }),
+      ]);
+      setRule(ruleRes);
+      reset({
+        dailyAmountLkr: (ruleRes.dailyAmountCents / 100).toFixed(2),
+        startDate: ruleRes.startDate,
+        isActive: ruleRes.isActive,
+        note: ruleRes.note ?? '',
+      });
+      setEntries(entriesRes.items);
+      setTotalCents(entriesRes.filteredTotalCents);
+    } catch (err) {
+      onToast(
+        'error',
+        'Failed to load advertising data',
+        err instanceof Error ? err.message : 'Unable to fetch ad spend rule.',
+      );
+    }
+  }, [runtimeConfig, reset, onToast]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const commitRuleSave = async (values: AdRuleFormValues) => {
+    try {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      const saved = await saveAdSpendRuleApi(cfg, {
+        dailyAmountCents: Math.round(Number(values.dailyAmountLkr) * 100),
+        startDate: values.startDate,
+        isActive: values.isActive,
+        note: values.note?.trim() ?? '',
+      });
+      setPendingPastValues(null);
+      await loadData();
+      onToast(
+        'success',
+        'Ad spend rule saved',
+        saved.createdCount && saved.createdCount > 0
+          ? `Created ${saved.createdCount} daily ad expense entry(ies).`
+          : 'Daily ad spend settings updated.',
+      );
+    } catch (err) {
+      onToast(
+        'error',
+        'Save failed',
+        err instanceof Error ? err.message : 'Unable to save ad spend rule.',
+      );
+    }
+  };
+
+  const onRuleSubmit = async (values: AdRuleFormValues) => {
+    const today = getTodayColombo();
+    const dailyCents = Math.round(Number(values.dailyAmountLkr) * 100);
+    const isStartInPast = values.startDate < today;
+    const startChangedOrNew = !rule || values.startDate !== rule.startDate || rule.lastGeneratedDate === null;
+
+    if (values.isActive && dailyCents > 0 && isStartInPast && startChangedOrNew) {
+      const daysCount = countDaysInclusive(values.startDate, today);
+      setPendingPastValues({ values, daysCount });
+      return;
+    }
+
+    await commitRuleSave(values);
+  };
+
+  const onEditEntrySubmit = async (values: AdEntryEditValues) => {
+    if (!editingEntry) return;
+    try {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      await updateFinanceEntryApi(cfg, editingEntry.id, {
+        amountCents: Math.round(Number(values.amountLkr) * 100),
+        note: values.note?.trim() ?? '',
+      });
+      setEditingEntry(null);
+      await loadData();
+      onToast('success', 'Ad entry updated', 'Changes saved.');
+    } catch (err) {
+      onToast(
+        'error',
+        'Update failed',
+        err instanceof Error ? err.message : 'Unable to update ad entry.',
+      );
+    }
+  };
+
+  const confirmDeleteEntry = async () => {
+    if (!deletingEntry) return;
+    try {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      await deleteFinanceEntryApi(cfg, deletingEntry.id);
+      setDeletingEntry(null);
+      await loadData();
+      onToast('success', 'Ad entry deleted', 'It will not be re-created automatically.');
+    } catch (err) {
+      onToast(
+        'error',
+        'Delete failed',
+        err instanceof Error ? err.message : 'Unable to delete ad entry.',
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Megaphone className="h-4 w-4 text-blue-600" />
+            <h2 className="text-base font-semibold text-slate-900">Daily Ad Spend Rule</h2>
+          </div>
+          <p className="text-xs text-slate-500">
+            Automatically records one daily Ads expense entry in Asia/Colombo. Changing the amount only
+            affects future days; pausing skips days without backfilling.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit(onRuleSubmit)} className="grid gap-4 sm:grid-cols-4">
+            <div>
+              <label htmlFor="ad-daily-amount" className="mb-1 block text-xs font-medium text-slate-600">
+                Daily Amount (LKR)
+              </label>
+              <Input id="ad-daily-amount" {...register('dailyAmountLkr')} inputMode="decimal" />
+              {errors.dailyAmountLkr && (
+                <p className="mt-1 text-xs text-red-600">{errors.dailyAmountLkr.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="ad-start-date" className="mb-1 block text-xs font-medium text-slate-600">
+                Start Date
+              </label>
+              <Input id="ad-start-date" type="date" {...register('startDate')} />
+              {errors.startDate && (
+                <p className="mt-1 text-xs text-red-600">{errors.startDate.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="ad-note" className="mb-1 block text-xs font-medium text-slate-600">
+                Note (optional)
+              </label>
+              <Input id="ad-note" {...register('note')} placeholder="e.g., TikTok daily ads" />
+            </div>
+
+            <div className="flex flex-col justify-between gap-2">
+              <label className="flex items-center gap-2 pt-5 text-sm font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  {...register('isActive')}
+                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                />
+                Active (Auto-generate daily)
+              </label>
+
+              <Button type="submit" disabled={isSubmitting}>
+                <Save className="h-4 w-4" />
+                {isSubmitting ? 'Saving...' : 'Save Rule'}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-slate-900">
+            Generated Ad Spend Entries ({entries.length})
+          </h2>
+          <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+            Total: {formatCurrencyLKR(totalCents / 100)}
+          </span>
+        </CardHeader>
+        <CardContent className="p-0">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <tr>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Note</th>
+                <th className="px-4 py-3 text-right">Amount (LKR)</th>
+                <th className="px-4 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {entries.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-slate-500">
+                    No automatic ad spend entries yet.
+                  </td>
+                </tr>
+              ) : (
+                entries.map((entry) => (
+                  <tr key={entry.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-2.5 text-slate-700">{entry.date}</td>
+                    <td className="px-4 py-2.5 text-xs text-slate-500">{entry.note || '—'}</td>
+                    <td className="px-4 py-2.5 text-right font-medium tabular-nums text-slate-900">
+                      {formatCurrencyLKR(entry.amountCents / 100)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setEditingEntry(entry);
+                            resetEdit({
+                              amountLkr: (entry.amountCents / 100).toFixed(2),
+                              note: entry.note ?? '',
+                            });
+                          }}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDeletingEntry(entry)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                          Delete
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={Boolean(pendingPastValues)}
+        onClose={() => setPendingPastValues(null)}
+        title="Confirm Past Start Date"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Choosing this past start date will create{' '}
+            <span className="font-semibold text-slate-900">
+              {pendingPastValues?.daysCount}
+            </span>{' '}
+            daily ad expense {pendingPastValues?.daysCount === 1 ? 'entry' : 'entries'} up to today.
+            Continue?
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setPendingPastValues(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => {
+                if (pendingPastValues) void commitRuleSave(pendingPastValues.values);
+              }}
+            >
+              Confirm &amp; Create
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(editingEntry)}
+        onClose={() => setEditingEntry(null)}
+        title="Edit Ad Entry"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleEditSubmit(onEditEntrySubmit)} className="space-y-4">
+          <div>
+            <label htmlFor="edit-ad-amount" className="mb-1 block text-xs font-medium text-slate-600">
+              Amount (LKR)
+            </label>
+            <Input id="edit-ad-amount" {...registerEdit('amountLkr')} inputMode="decimal" />
+            {editErrors.amountLkr && (
+              <p className="mt-1 text-xs text-red-600">{editErrors.amountLkr.message}</p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="edit-ad-note" className="mb-1 block text-xs font-medium text-slate-600">
+              Note
+            </label>
+            <Textarea id="edit-ad-note" {...registerEdit('note')} />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setEditingEntry(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isEditing}>
+              {isEditing ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </form>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deletingEntry)}
+        onClose={() => setDeletingEntry(null)}
+        title="Delete Ad Entry"
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">
+            Delete the ad entry for {deletingEntry?.date}? It will not be re-created automatically.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setDeletingEntry(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => void confirmDeleteEntry()}>
+              Delete
+            </Button>
+          </div>
+        </div>
+      </Dialog>
+    </div>
+  );
+}

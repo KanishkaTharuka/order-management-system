@@ -1,4 +1,5 @@
 import {
+  AdSpendRuleRecord,
   DashboardStats,
   DEFAULT_BACKEND_HOST,
   DEFAULT_BACKEND_PORT,
@@ -6,6 +7,12 @@ import {
   ExportBatchRecord,
   ExportGenerateRequest,
   ExportGenerateResponse,
+  FinanceCategoryRecord,
+  FinanceEntryListResponse,
+  FinanceEntryRecord,
+  FinanceEntrySource,
+  FinanceEntryType,
+  FinanceSettingsRecord,
   HealthResponse,
   ImportBatchRecord,
   ImportColumnMapping,
@@ -447,5 +454,130 @@ export function updateStockPurchaseApi(
   return apiRequest<StockPurchaseRecord>(cfg, `/api/v1/purchases/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(patch),
+  });
+}
+
+export function fetchFinanceCategoriesApi(
+  cfg: DesktopRuntimeConfig,
+  type?: FinanceEntryType,
+): Promise<FinanceCategoryRecord[]> {
+  const qs = type ? `?type=${type}` : '';
+  return apiRequest<FinanceCategoryRecord[]>(cfg, `/api/v1/finance/categories${qs}`);
+}
+
+export function createFinanceCategoryApi(
+  cfg: DesktopRuntimeConfig,
+  payload: { type: FinanceEntryType; name: string },
+): Promise<FinanceCategoryRecord> {
+  return apiRequest<FinanceCategoryRecord>(cfg, '/api/v1/finance/categories', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateFinanceCategoryApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+  patch: { name?: string; isActive?: boolean },
+): Promise<FinanceCategoryRecord> {
+  return apiRequest<FinanceCategoryRecord>(cfg, `/api/v1/finance/categories/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+export interface FinanceEntryQuery {
+  type: FinanceEntryType;
+  search?: string;
+  category?: string;
+  source?: FinanceEntrySource;
+  dateFrom?: string;
+  dateTo?: string;
+  sortBy?: 'NEWEST' | 'OLDEST' | 'HIGHEST_AMOUNT';
+  page?: number;
+  limit?: number;
+}
+
+export function fetchFinanceEntriesApi(
+  cfg: DesktopRuntimeConfig,
+  query: FinanceEntryQuery,
+): Promise<FinanceEntryListResponse> {
+  const params = new URLSearchParams();
+  params.set('type', query.type);
+  if (query.search) params.set('search', query.search);
+  if (query.category) params.set('category', query.category);
+  if (query.source) params.set('source', query.source);
+  if (query.dateFrom) params.set('dateFrom', query.dateFrom);
+  if (query.dateTo) params.set('dateTo', query.dateTo);
+  if (query.sortBy) params.set('sortBy', query.sortBy);
+  if (query.page) params.set('page', String(query.page));
+  if (query.limit) params.set('limit', String(query.limit));
+  return apiRequest<FinanceEntryListResponse>(
+    cfg,
+    `/api/v1/finance/entries?${params.toString()}`,
+  );
+}
+
+export function createFinanceEntryApi(
+  cfg: DesktopRuntimeConfig,
+  payload: { type: FinanceEntryType; date: string; amountCents: number; category: string; note?: string },
+): Promise<FinanceEntryRecord> {
+  return apiRequest<FinanceEntryRecord>(cfg, '/api/v1/finance/entries', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateFinanceEntryApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+  patch: { date?: string; amountCents?: number; category?: string; note?: string },
+): Promise<FinanceEntryRecord> {
+  return apiRequest<FinanceEntryRecord>(cfg, `/api/v1/finance/entries/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+export function deleteFinanceEntryApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return apiRequest<{ deleted: boolean; id: string }>(cfg, `/api/v1/finance/entries/${id}`, {
+    method: 'DELETE',
+  });
+}
+
+export function fetchAdSpendRuleApi(cfg: DesktopRuntimeConfig): Promise<AdSpendRuleRecord> {
+  return apiRequest<AdSpendRuleRecord>(cfg, '/api/v1/finance/ads/rule');
+}
+
+export function saveAdSpendRuleApi(
+  cfg: DesktopRuntimeConfig,
+  payload: { dailyAmountCents: number; startDate: string; isActive: boolean; note?: string },
+): Promise<AdSpendRuleRecord & { createdCount?: number }> {
+  return apiRequest<AdSpendRuleRecord & { createdCount?: number }>(
+    cfg,
+    '/api/v1/finance/ads/rule',
+    {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function fetchFinanceSettingsApi(
+  cfg: DesktopRuntimeConfig,
+): Promise<FinanceSettingsRecord> {
+  return apiRequest<FinanceSettingsRecord>(cfg, '/api/v1/finance/settings');
+}
+
+export function saveFinanceSettingsApi(
+  cfg: DesktopRuntimeConfig,
+  payload: { packagingCostCents: number; shippingFeeCents: number },
+): Promise<FinanceSettingsRecord> {
+  return apiRequest<FinanceSettingsRecord>(cfg, '/api/v1/finance/settings', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
   });
 }

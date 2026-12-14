@@ -7,6 +7,10 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { createBackupRouter } from './routes/backup';
 import { createDashboardRouter } from './routes/dashboard';
 import { createExportsRouter } from './routes/exports';
+import { createFinanceAdsRouter } from './routes/financeAds';
+import { createFinanceCategoriesRouter } from './routes/financeCategories';
+import { createFinanceEntriesRouter } from './routes/financeEntries';
+import { createFinanceSettingsRouter } from './routes/financeSettings';
 import { createHealthRouter } from './routes/health';
 import { createImportsRouter } from './routes/imports';
 import { createLocationsRouter } from './routes/locations';
@@ -60,6 +64,10 @@ export function createApp(env: BackendEnv): Express {
   app.use('/api/v1/products', createProductsRouter());
   app.use('/api/v1/suppliers', createSuppliersRouter());
   app.use('/api/v1/purchases', createPurchasesRouter());
+  app.use('/api/v1/finance/categories', createFinanceCategoriesRouter());
+  app.use('/api/v1/finance/entries', createFinanceEntriesRouter());
+  app.use('/api/v1/finance/ads', createFinanceAdsRouter());
+  app.use('/api/v1/finance/settings', createFinanceSettingsRouter());
   app.use('/api/v1/backup', createBackupRouter());
 
   app.use(notFoundHandler);

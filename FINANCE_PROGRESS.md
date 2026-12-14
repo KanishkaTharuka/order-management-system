@@ -20,7 +20,7 @@
 ## Steps
 1. Product cost and stock - DONE
 2. Suppliers + Stock Purchases - DONE
-3. Income and Expenses (categories, ads spend) - TODO
+3. Income and Expenses (categories, ads spend) - DONE
 4. DISPATCHED status + auto stock/income/expense - TODO
 5. Reports (daily/weekly/monthly) + return handling - TODO
 
@@ -64,6 +64,28 @@
   - `frontend/src/App.tsx` — wired `SuppliersView` and `StockPurchasesView`
   - `frontend/src/__tests__/SuppliersAndPurchasesView.test.tsx` — component tests for SuppliersView and StockPurchasesView
   - `frontend/src/__tests__/App.test.tsx` — mocked `fetchSuppliersApi` in existing App test suite
+- Step 3:
+  - `shared/src/types.ts` — added `FinanceEntryType`, `FinanceEntrySource`, `FinanceCategoryRecord`, `FinanceEntryRecord`, `FinanceEntryListResponse`, `AdSpendRuleRecord`, `FinanceSettingsRecord`
+  - `backend/src/models/FinanceCategory.ts` — created `FinanceCategoryModel` (unique per type, `isSystem`, `isActive`)
+  - `backend/src/models/FinanceEntry.ts` — created `FinanceEntryModel` (`type`, `date` `"YYYY-MM-DD"`, `amountCents`, `category`, `note`, `source`, `orderId`, partial unique index for `AD_AUTO`)
+  - `backend/src/models/AdSpendRule.ts` — created `AdSpendRuleModel` (single rule `key: 'DEFAULT'`)
+  - `backend/src/models/FinanceSettings.ts` — created `FinanceSettingsModel` (`packagingCostCents`, `shippingFeeCents`)
+  - `backend/src/services/categorySeeder.ts` — seeds system categories (`Ads`, `Packaging`, `Courier`, `Other`, `Order Sales`) and `Other Income`
+  - `backend/src/services/adSpendScheduler.ts` — catch-up & 30-minute `setInterval` scheduler for `AD_AUTO` entries in `Asia/Colombo`
+  - `backend/src/validators/financeValidators.ts` — Zod schemas for categories, entries, ad rule, and finance settings
+  - `backend/src/routes/financeCategories.ts` — `/api/v1/finance/categories` (`GET`, `POST`, `PATCH`)
+  - `backend/src/routes/financeEntries.ts` — `/api/v1/finance/entries` (`GET`, `POST`, `PATCH`, `DELETE`)
+  - `backend/src/routes/financeAds.ts` — `/api/v1/finance/ads` (`GET /rule`, `PUT /rule`)
+  - `backend/src/routes/financeSettings.ts` — `/api/v1/finance/settings` (`GET`, `PUT`)
+  - `backend/src/app.ts` — registered `/api/v1/finance/*` routers
+  - `backend/src/server.ts` — wired `startAdSpendScheduler()` on startup and cleanup on shutdown
+  - `backend/src/__tests__/financeStep3.test.ts` — tests for category protection, entry CRUD/locking, ad scheduler catch-up/idempotency/pause, and settings
+  - `frontend/src/services/apiClient.ts` — added finance categories, entries, ads, and settings API functions
+  - `frontend/src/components/finance/FinanceEntriesView.tsx` — shared Income/Expenses view with category manager, filters, filtered total, create/edit/delete
+  - `frontend/src/components/finance/AdvertisingView.tsx` — daily ad spend rule form (with past-date confirmation) and auto entries list
+  - `frontend/src/components/finance/FinanceSettingsView.tsx` — packaging cost and shipping fee settings page
+  - `frontend/src/components/layout/Sidebar.tsx` & `frontend/src/App.tsx` — added `Income`, `Expenses`, `Advertising`, `Finance Settings`
+  - `frontend/src/__tests__/FinanceStep3Views.test.tsx` — component tests for Step 3 views
 
 ## API routes
 - Step 1:
@@ -77,6 +99,16 @@
   - `GET /api/v1/purchases` — paginated stock purchases with `search`, `supplierId`, `productId`, `dateFrom`, `dateTo`, `sortBy`, `page`, `limit`
   - `POST /api/v1/purchases` — create purchase inside a MongoDB transaction; increments `Product.stockQuantity` and sets `Product.costPriceCents = Math.round(unitPriceCents + transportCostCents / quantity)`
   - `PATCH /api/v1/purchases/:id` — update only `paymentStatus` and `notes` (no delete route)
+- Step 3:
+  - `GET /api/v1/finance/categories` — list categories (seeds defaults on first call; optional `?type=`, `?activeOnly=true`)
+  - `POST /api/v1/finance/categories` — create custom category
+  - `PATCH /api/v1/finance/categories/:id` — rename/archive custom category (`403` for system categories)
+  - `GET /api/v1/finance/entries` — paginated list (`type`, `search`, `category`, `source`, `dateFrom`, `dateTo`, `sortBy`, `page`, `limit`) + `filteredTotalCents`
+  - `POST /api/v1/finance/entries` — create `MANUAL` entry (validates active category)
+  - `PATCH /api/v1/finance/entries/:id` — edit `MANUAL` or `AD_AUTO` (amount/note only); `403` for `ORDER_DISPATCH`
+  - `DELETE /api/v1/finance/entries/:id` — delete `MANUAL` or `AD_AUTO`; `403` for `ORDER_DISPATCH`
+  - `GET /api/v1/finance/ads/rule` & `PUT /api/v1/finance/ads/rule` — read/update daily ad spend rule and run catch-up
+  - `GET /api/v1/finance/settings` & `PUT /api/v1/finance/settings` — read/update `packagingCostCents` and `shippingFeeCents`
 
 ## Decisions and open issues
 - Step 1:
@@ -87,3 +119,7 @@
   - `POST /api/v1/purchases` uses `mongoose.startSession()` + `withTransaction()` (requires a MongoDB Atlas replica set, which Atlas provides by default).
   - Archived suppliers (`isActive: false`) are excluded from the purchase form dropdown and rejected on the backend with `400 ARCHIVED_SUPPLIER`.
   - Purchases do not create expense entries yet; Step 3 will define how expenses are recorded.
+- Step 3:
+  - Dates on `FinanceEntry` and `AdSpendRule` are stored as `"YYYY-MM-DD"` strings in `Asia/Colombo` to avoid timezone shifts.
+  - `lastGeneratedDate` on `AdSpendRule` is the source of truth for catch-up; deleted `AD_AUTO` entries are not re-created, and resuming from pause sets `lastGeneratedDate` to yesterday so paused days are not backfilled.
+  - Partial unique index `{ source: 1, date: 1 }` (`source: 'AD_AUTO'`) + in-process lock prevent duplicate ad entries on concurrent or repeated runs.

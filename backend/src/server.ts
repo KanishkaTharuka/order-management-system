@@ -3,6 +3,7 @@ import { AddressInfo } from 'net';
 import { createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './config/database';
 import { BackendEnv, loadEnv } from './config/env';
+import { startAdSpendScheduler } from './services/adSpendScheduler';
 
 export interface StartedBackend {
   server: http.Server;
@@ -20,6 +21,7 @@ export async function startServer(customEnv?: BackendEnv): Promise<StartedBacken
   }
 
   const app = createApp(env);
+  const stopAdScheduler = env.NODE_ENV === 'test' ? () => {} : startAdSpendScheduler();
 
   return new Promise((resolve, reject) => {
     const server = app.listen(env.BACKEND_PORT, env.BACKEND_HOST, () => {
@@ -33,6 +35,7 @@ export async function startServer(customEnv?: BackendEnv): Promise<StartedBacken
         port: boundPort,
         host: env.BACKEND_HOST,
         close: async () => {
+          stopAdScheduler();
           await new Promise<void>((resClose, rejClose) => {
             server.close((err) => {
               if (err) rejClose(err);

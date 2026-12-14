@@ -271,5 +271,57 @@ export interface StockPurchaseListResponse {
   totalPages: number;
 }
 
+export type FinanceEntryType = 'INCOME' | 'EXPENSE';
+export type FinanceEntrySource = 'MANUAL' | 'AD_AUTO' | 'ORDER_DISPATCH';
+
+export interface FinanceCategoryRecord {
+  id: string;
+  type: FinanceEntryType;
+  name: string;
+  isSystem: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinanceEntryRecord {
+  id: string;
+  type: FinanceEntryType;
+  date: string;
+  amountCents: number;
+  category: string;
+  note?: string;
+  source: FinanceEntrySource;
+  orderId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FinanceEntryListResponse {
+  items: FinanceEntryRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  filteredTotalCents: number;
+}
+
+export interface AdSpendRuleRecord {
+  id: string;
+  dailyAmountCents: number;
+  startDate: string;
+  isActive: boolean;
+  lastGeneratedDate: string | null;
+  note?: string;
+  updatedAt: string;
+}
+
+export interface FinanceSettingsRecord {
+  id: string;
+  packagingCostCents: number;
+  shippingFeeCents: number;
+  updatedAt: string;
+}
+
 
 

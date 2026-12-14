@@ -1,0 +1,80 @@
+import mongoose, { Document, Model, Schema, Types } from 'mongoose';
+import { FinanceEntryRecord, FinanceEntrySource, FinanceEntryType } from '@toms/shared';
+
+export interface FinanceEntryDocument extends Document {
+  _id: Types.ObjectId;
+  type: FinanceEntryType;
+  date: string;
+  amountCents: number;
+  category: string;
+  note?: string;
+  source: FinanceEntrySource;
+  orderId?: Types.ObjectId | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const financeEntrySchema = new Schema<FinanceEntryDocument>(
+  {
+    type: {
+      type: String,
+      enum: ['INCOME', 'EXPENSE'],
+      required: true,
+    },
+    // Stored as "YYYY-MM-DD" in Asia/Colombo to avoid timezone shift bugs
+    date: {
+      type: String,
+      required: true,
+      trim: true,
+      match: [/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format'],
+    },
+    amountCents: {
+      type: Number,
+      required: true,
+      min: 1,
+      validate: {
+        validator: (value: number) => Number.isInteger(value) && value > 0,
+        message: 'Amount must be a positive integer in cents.',
+      },
+    },
+    category: { type: String, required: true, trim: true },
+    note: { type: String, default: '', trim: true },
+    source: {
+      type: String,
+      enum: ['MANUAL', 'AD_AUTO', 'ORDER_DISPATCH'],
+      required: true,
+      default: 'MANUAL',
+    },
+    orderId: { type: Schema.Types.ObjectId, ref: 'Order', default: null },
+  },
+  {
+    timestamps: true,
+    collection: 'finance_entries',
+  },
+);
+
+financeEntrySchema.index({ type: 1, date: -1, createdAt: -1 });
+financeEntrySchema.index({ type: 1, category: 1, date: -1 });
+financeEntrySchema.index(
+  { source: 1, date: 1 },
+  { unique: true, partialFilterExpression: { source: 'AD_AUTO' } },
+);
+
+export function serializeFinanceEntry(doc: FinanceEntryDocument): FinanceEntryRecord {
+  return {
+    id: doc._id.toString(),
+    type: doc.type,
+    date: doc.date,
+    amountCents: doc.amountCents,
+    category: doc.category,
+    note: doc.note || undefined,
+    source: doc.source,
+    orderId: doc.orderId ? doc.orderId.toString() : undefined,
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+export const FinanceEntryModel: Model<FinanceEntryDocument> =
+  mongoose.models.FinanceEntry ||
+  mongoose.model<FinanceEntryDocument>('FinanceEntry', financeEntrySchema);

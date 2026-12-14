@@ -11,6 +11,9 @@ import {
 import { NavSectionId } from '@/components/layout/Sidebar';
 import { LocationManagementView } from '@/components/locations/LocationManagementView';
 import { ProductsView } from '@/components/products/ProductsView';
+import { AdvertisingView } from '@/components/finance/AdvertisingView';
+import { FinanceEntriesView } from '@/components/finance/FinanceEntriesView';
+import { FinanceSettingsView } from '@/components/finance/FinanceSettingsView';
 import { StockPurchasesView } from '@/components/finance/StockPurchasesView';
 import { SuppliersView } from '@/components/finance/SuppliersView';
 import { CreateOrderModal } from '@/components/orders/CreateOrderModal';
@@ -67,6 +70,22 @@ const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = 
   purchases: {
     title: 'Stock Purchases',
     subtitle: 'Record stock purchases and automatically update product cost and stock',
+  },
+  income: {
+    title: 'Income',
+    subtitle: 'Record and filter manual income entries and manage income categories',
+  },
+  expenses: {
+    title: 'Expenses',
+    subtitle: 'Record and filter expense entries and manage expense categories',
+  },
+  advertising: {
+    title: 'Advertising',
+    subtitle: 'Configure daily auto-generated ad spend in Asia/Colombo',
+  },
+  'finance-settings': {
+    title: 'Finance Settings',
+    subtitle: 'Configure default per-order packaging and shipping/courier costs',
   },
   locations: {
     title: 'Location Management',
@@ -561,6 +580,38 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
           products={catalogProducts}
           suppliers={suppliers}
           onPurchaseCreated={() => refreshData(false)}
+          onToast={(type, title, description) => addToast({ type, title, description })}
+        />
+      )}
+
+      {activeSection === 'income' && (
+        <FinanceEntriesView
+          key="INCOME"
+          type="INCOME"
+          runtimeConfig={runtimeConfig}
+          onToast={(type, title, description) => addToast({ type, title, description })}
+        />
+      )}
+
+      {activeSection === 'expenses' && (
+        <FinanceEntriesView
+          key="EXPENSE"
+          type="EXPENSE"
+          runtimeConfig={runtimeConfig}
+          onToast={(type, title, description) => addToast({ type, title, description })}
+        />
+      )}
+
+      {activeSection === 'advertising' && (
+        <AdvertisingView
+          runtimeConfig={runtimeConfig}
+          onToast={(type, title, description) => addToast({ type, title, description })}
+        />
+      )}
+
+      {activeSection === 'finance-settings' && (
+        <FinanceSettingsView
+          runtimeConfig={runtimeConfig}
           onToast={(type, title, description) => addToast({ type, title, description })}
         />
       )}
