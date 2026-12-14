@@ -30,6 +30,7 @@ const ROW_STATUS_CLASSES: Record<OrderStatus, string> = {
   PENDING: 'bg-amber-50/70 hover:bg-amber-100/70',
   CONTACTING_CUSTOMER: 'bg-blue-50/70 hover:bg-blue-100/70',
   CONFIRMED: 'bg-emerald-50/70 hover:bg-emerald-100/70',
+  DISPATCHED: 'bg-indigo-50/70 hover:bg-indigo-100/70',
   CANCELLED: 'bg-rose-50/70 hover:bg-rose-100/70',
 };
 
@@ -142,7 +143,14 @@ export function OrdersTable({
           <Select
             aria-label={`Change status for ${row.original.orderId}`}
             value={row.original.status}
-            disabled={updatingOrderIds.includes(row.original.id)}
+            disabled={
+              updatingOrderIds.includes(row.original.id) || row.original.financeRecorded
+            }
+            title={
+              row.original.financeRecorded
+                ? 'Dispatched orders are locked. Return handling comes later.'
+                : undefined
+            }
             onChange={(e) =>
               onChangeStatus(row.original.id, e.target.value as OrderStatus)
             }

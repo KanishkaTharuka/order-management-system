@@ -1,14 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Package, Pencil, Plus, Search } from 'lucide-react';
-import { ProductRecord } from '@toms/shared';
+import { AlertCircle, Package, Pencil, Plus, Search } from 'lucide-react';
+import { DesktopRuntimeConfig, ProductRecord, UnmatchedOrderProduct } from '@toms/shared';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/FormControls';
-import { ProductPayload } from '@/services/apiClient';
+import {
+  fetchUnmatchedOrderProductsApi,
+  getRuntimeConfig,
+  ProductPayload,
+} from '@/services/apiClient';
 import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
 
 const productFormSchema = z.object({
@@ -44,20 +48,39 @@ function toProductPayload(values: ProductFormValues): ProductPayload {
 }
 
 interface ProductsViewProps {
+  runtimeConfig?: DesktopRuntimeConfig | null;
   products: ProductRecord[];
   onCreateProduct: (payload: ProductPayload) => Promise<void>;
   onUpdateProduct: (id: string, patch: Partial<ProductPayload>) => Promise<void>;
 }
 
 export function ProductsView({
+  runtimeConfig = null,
   products,
   onCreateProduct,
   onUpdateProduct,
 }: ProductsViewProps) {
   const [search, setSearch] = useState('');
+  const [unmatched, setUnmatched] = useState<UnmatchedOrderProduct[]>([]);
   const [editingProduct, setEditingProduct] = useState<ProductRecord | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const cfg = runtimeConfig ?? (await getRuntimeConfig());
+        const rows = await fetchUnmatchedOrderProductsApi(cfg);
+        if (active) setUnmatched(rows);
+      } catch {
+        // Ignore if offline or not configured
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [runtimeConfig, products]);
 
   const visibleProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -263,6 +286,42 @@ export function ProductsView({
           </div>
         </CardContent>
       </Card>
+
+      {unmatched.length > 0 && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-amber-600" />
+              <h2 className="text-base font-semibold text-slate-900">
+                Order product names not found in Products ({unmatched.length})
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500">
+              Create matching products above before dispatching orders with these names.
+            </p>
+          </CardHeader>
+          <CardContent className="p-0">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+                <tr>
+                  <th className="px-4 py-2.5">Order Product Name</th>
+                  <th className="px-4 py-2.5 text-right">Orders</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {unmatched.map((item) => (
+                  <tr key={item.name} className="hover:bg-slate-50">
+                    <td className="px-4 py-2 font-medium text-slate-900">{item.name}</td>
+                    <td className="px-4 py-2 text-right tabular-nums text-slate-700">
+                      {item.orderCount}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
 
       <Dialog
         open={Boolean(editingProduct)}

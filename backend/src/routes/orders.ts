@@ -6,6 +6,10 @@ import { AppError } from '../middleware/errorHandler';
 import { requireDatabase } from '../middleware/requireDatabase';
 import { OrderDocument, OrderModel, serializeOrder } from '../models/Order';
 import {
+  assertOrderUpdateAllowed,
+  dispatchOrderWithFinance,
+} from '../services/orderDispatchFinanceService';
+import {
   createOrderSchema,
   orderListQuerySchema,
   updateOrderSchema,
@@ -123,6 +127,7 @@ export function createOrdersRouter(): Router {
         pendingCount,
         contactingCount,
         confirmedCount,
+        dispatchedCount,
         cancelledCount,
         products,
       ] = await Promise.all([
@@ -131,6 +136,7 @@ export function createOrdersRouter(): Router {
         OrderModel.countDocuments({ status: 'PENDING' }),
         OrderModel.countDocuments({ status: 'CONTACTING_CUSTOMER' }),
         OrderModel.countDocuments({ status: 'CONFIRMED' }),
+        OrderModel.countDocuments({ status: 'DISPATCHED' }),
         OrderModel.countDocuments({ status: 'CANCELLED' }),
         OrderModel.distinct('product'),
       ]);
@@ -146,6 +152,7 @@ export function createOrdersRouter(): Router {
           pending: pendingCount,
           contacting: contactingCount,
           confirmed: confirmedCount,
+          dispatched: dispatchedCount,
           cancelled: cancelledCount,
         },
         products: products.filter(Boolean).sort(),
@@ -207,6 +214,31 @@ export function createOrdersRouter(): Router {
       }
 
       const { expectedVersion, ...fields } = parsed.data;
+
+      if (fields.status === 'DISPATCHED') {
+        const dispatchedOrder = await dispatchOrderWithFinance(
+          req.params.id,
+          fields,
+          expectedVersion,
+        );
+        res.json(serializeOrder(dispatchedOrder));
+        return;
+      }
+
+      const touchesLockedField =
+        fields.status !== undefined ||
+        fields.quantity !== undefined ||
+        fields.orderAmount !== undefined ||
+        fields.product !== undefined;
+
+      if (touchesLockedField) {
+        const existing = await OrderModel.findById(req.params.id);
+        if (!existing) {
+          throw new AppError('Order not found.', 404, 'ORDER_NOT_FOUND');
+        }
+        assertOrderUpdateAllowed(existing, fields);
+      }
+
       const updateSet: Record<string, unknown> = { ...fields };
 
       if (fields.status === 'CANCELLED') {

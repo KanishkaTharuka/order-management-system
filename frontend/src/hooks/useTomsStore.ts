@@ -77,6 +77,7 @@ const EMPTY_STATS: DashboardStats = {
   pendingOrders: 0,
   contactingOrders: 0,
   confirmedOrders: 0,
+  dispatchedOrders: 0,
   cancelledOrders: 0,
   highPriorityOrders: 0,
   recentImportsCount: 0,
@@ -88,6 +89,7 @@ const EMPTY_COUNTS: OrderListCounts = {
   pending: 0,
   contacting: 0,
   confirmed: 0,
+  dispatched: 0,
   cancelled: 0,
 };
 

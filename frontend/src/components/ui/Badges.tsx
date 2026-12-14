@@ -12,6 +12,7 @@ const statusStyles: Record<OrderStatus, string> = {
   PENDING: 'bg-amber-50 text-amber-800 border-amber-200',
   CONTACTING_CUSTOMER: 'bg-blue-50 text-blue-800 border-blue-200',
   CONFIRMED: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  DISPATCHED: 'bg-indigo-50 text-indigo-800 border-indigo-200',
   CANCELLED: 'bg-rose-50 text-rose-800 border-rose-200',
 };
 

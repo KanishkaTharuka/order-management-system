@@ -59,6 +59,10 @@ financeEntrySchema.index(
   { source: 1, date: 1 },
   { unique: true, partialFilterExpression: { source: 'AD_AUTO' } },
 );
+financeEntrySchema.index(
+  { source: 1, orderId: 1, category: 1 },
+  { unique: true, partialFilterExpression: { source: 'ORDER_DISPATCH' } },
+);
 
 export function serializeFinanceEntry(doc: FinanceEntryDocument): FinanceEntryRecord {
   return {

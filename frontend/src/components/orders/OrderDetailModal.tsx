@@ -16,6 +16,7 @@ import {
   PhoneForwarded,
   RefreshCw,
   Save,
+  Truck,
   XCircle,
 } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/Badges';
@@ -128,6 +129,7 @@ export function OrderDetailModal({
 
   if (!order) return null;
 
+  const isDispatchLocked = Boolean(order.financeRecorded);
   const activeLocations = locations.filter((l) => l.isActive);
   const selectedProvince = watch('province');
   const selectedDistrict = watch('district');
@@ -158,10 +160,23 @@ export function OrderDetailModal({
     setIsSaving(true);
     setSaveError(null);
     try {
-      await onSave(order.id, {
-        ...values,
-        status: nextStatus ?? order.status,
-      });
+      const payload = isDispatchLocked
+        ? {
+            customerName: values.customerName,
+            phoneNumber: values.phoneNumber,
+            secondaryPhoneNumber: values.secondaryPhoneNumber,
+            address: values.address,
+            province: values.province,
+            district: values.district,
+            city: values.city,
+            callOutcome: values.callOutcome,
+            notes: values.notes,
+          }
+        : {
+            ...values,
+            status: nextStatus ?? order.status,
+          };
+      await onSave(order.id, payload);
       onClose();
     } catch (err) {
       const isConflict = err instanceof ApiError && err.status === 409;
@@ -236,6 +251,12 @@ export function OrderDetailModal({
               </a>
             </div>
           </div>
+
+          {isDispatchLocked && (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-medium text-indigo-900">
+              Dispatched orders are locked. Return handling comes later.
+            </div>
+          )}
 
           {saveError && (
             <div
@@ -376,7 +397,13 @@ export function OrderDetailModal({
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-700">Quantity</label>
-                <Input type="number" min={1} {...register('quantity')} className="mt-1" />
+                <Input
+                  type="number"
+                  min={1}
+                  disabled={isDispatchLocked}
+                  {...register('quantity')}
+                  className="mt-1"
+                />
                 {errors.quantity && (
                   <p className="mt-1 text-xs text-red-600">{errors.quantity.message}</p>
                 )}
@@ -385,7 +412,13 @@ export function OrderDetailModal({
                 <label className="text-xs font-semibold text-slate-700">
                   Order Amount (LKR) — {formatCurrencyLKR(order.orderAmount)}
                 </label>
-                <Input type="number" step="0.01" {...register('orderAmount')} className="mt-1" />
+                <Input
+                  type="number"
+                  step="0.01"
+                  disabled={isDispatchLocked}
+                  {...register('orderAmount')}
+                  className="mt-1"
+                />
                 {errors.orderAmount && (
                   <p className="mt-1 text-xs text-red-600">{errors.orderAmount.message}</p>
                 )}
@@ -426,7 +459,9 @@ export function OrderDetailModal({
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
               <div className="flex flex-wrap gap-2">
-                {order.status !== 'CONTACTING_CUSTOMER' && order.status !== 'CONFIRMED' && (
+                {!isDispatchLocked &&
+                  order.status !== 'CONTACTING_CUSTOMER' &&
+                  order.status !== 'CONFIRMED' && (
                   <Button
                     type="button"
                     variant="outline"
@@ -440,7 +475,7 @@ export function OrderDetailModal({
                   </Button>
                 )}
 
-                {order.status !== 'CONFIRMED' && (
+                {!isDispatchLocked && order.status !== 'CONFIRMED' && (
                   <Button
                     type="button"
                     variant="success"
@@ -452,7 +487,19 @@ export function OrderDetailModal({
                   </Button>
                 )}
 
-                {order.status !== 'CANCELLED' && (
+                {!isDispatchLocked && order.status !== 'DISPATCHED' && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    disabled={isSaving}
+                    onClick={handleSubmit((values) => void submitForm(values, 'DISPATCHED'))}
+                  >
+                    <Truck className="h-4 w-4" />
+                    Dispatch Order
+                  </Button>
+                )}
+
+                {!isDispatchLocked && order.status !== 'CANCELLED' && (
                   <Button
                     type="button"
                     variant="destructive"

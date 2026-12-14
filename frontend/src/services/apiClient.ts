@@ -30,6 +30,7 @@ import {
   StockPurchaseListResponse,
   StockPurchaseRecord,
   SupplierRecord,
+  UnmatchedOrderProduct,
 } from '@toms/shared';
 
 const FALLBACK_DEV_TOKEN =
@@ -340,6 +341,12 @@ export interface ProductPayload {
 
 export function fetchProductsApi(cfg: DesktopRuntimeConfig): Promise<ProductRecord[]> {
   return apiRequest<ProductRecord[]>(cfg, '/api/v1/products');
+}
+
+export function fetchUnmatchedOrderProductsApi(
+  cfg: DesktopRuntimeConfig,
+): Promise<UnmatchedOrderProduct[]> {
+  return apiRequest<UnmatchedOrderProduct[]>(cfg, '/api/v1/products/unmatched-order-names');
 }
 
 export function createProductApi(

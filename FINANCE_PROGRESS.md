@@ -21,7 +21,7 @@
 1. Product cost and stock - DONE
 2. Suppliers + Stock Purchases - DONE
 3. Income and Expenses (categories, ads spend) - DONE
-4. DISPATCHED status + auto stock/income/expense - TODO
+4. DISPATCHED status + auto stock/income/expense - DONE
 5. Reports (daily/weekly/monthly) + return handling - TODO
 
 ## Stack and structure
@@ -86,6 +86,18 @@
   - `frontend/src/components/finance/FinanceSettingsView.tsx` — packaging cost and shipping fee settings page
   - `frontend/src/components/layout/Sidebar.tsx` & `frontend/src/App.tsx` — added `Income`, `Expenses`, `Advertising`, `Finance Settings`
   - `frontend/src/__tests__/FinanceStep3Views.test.tsx` — component tests for Step 3 views
+- Step 4:
+  - `shared/src/constants.ts` & `shared/src/types.ts` — added `DISPATCHED` status, `financeRecorded`, `dispatchedAt`, `dispatched`/`dispatchedOrders`, `UnmatchedOrderProduct`
+  - `backend/src/services/categorySeeder.ts` — added `Product Cost` system expense category
+  - `backend/src/models/FinanceEntry.ts` — added partial unique index `{ source: 1, orderId: 1, category: 1 }` for `ORDER_DISPATCH`
+  - `backend/src/models/Order.ts` — added `financeRecorded` and `dispatchedAt` fields
+  - `backend/src/services/orderDispatchFinanceService.ts` — created `dispatchOrderWithFinance` (single MongoDB transaction for stock reduction + income/expense creation + order lock) and `assertOrderUpdateAllowed`
+  - `backend/src/routes/orders.ts` & `backend/src/routes/dashboard.ts` — added `DISPATCHED` counts and wired `dispatchOrderWithFinance` + lock checks
+  - `backend/src/routes/products.ts` — added `GET /api/v1/products/unmatched-order-names`
+  - `backend/src/__tests__/orderDispatchFinance.test.ts` — tests for dispatch math, idempotency, product/stock checks, zero-cost skipping, rollback, locked orders, and unmatched product names
+  - `frontend/src/components/ui/Badges.tsx`, `OrdersTable.tsx`, `OrderDetailModal.tsx`, `Sidebar.tsx`, `App.tsx`, `useTomsStore.ts`, `devSampleData.ts` — added `DISPATCHED` status, Dispatch button, and lock UI when `financeRecorded === true`
+  - `frontend/src/services/apiClient.ts` & `frontend/src/components/products/ProductsView.tsx` — added unmatched order product names table
+  - `frontend/src/__tests__/OrderDispatchLock.test.tsx`, `App.test.tsx`, `ProductsView.test.tsx` — frontend tests for dispatch lock and unmatched products
 
 ## API routes
 - Step 1:
@@ -109,6 +121,9 @@
   - `DELETE /api/v1/finance/entries/:id` — delete `MANUAL` or `AD_AUTO`; `403` for `ORDER_DISPATCH`
   - `GET /api/v1/finance/ads/rule` & `PUT /api/v1/finance/ads/rule` — read/update daily ad spend rule and run catch-up
   - `GET /api/v1/finance/settings` & `PUT /api/v1/finance/settings` — read/update `packagingCostCents` and `shippingFeeCents`
+- Step 4:
+  - `GET /api/v1/products/unmatched-order-names` — list distinct order product names with no trimmed, case-insensitive match in `ProductModel`
+  - `PATCH /api/v1/orders/:id` — triggers `dispatchOrderWithFinance` on transition to `DISPATCHED`; blocks locked edits when `financeRecorded === true`
 
 ## Decisions and open issues
 - Step 1:
@@ -123,3 +138,7 @@
   - Dates on `FinanceEntry` and `AdSpendRule` are stored as `"YYYY-MM-DD"` strings in `Asia/Colombo` to avoid timezone shifts.
   - `lastGeneratedDate` on `AdSpendRule` is the source of truth for catch-up; deleted `AD_AUTO` entries are not re-created, and resuming from pause sets `lastGeneratedDate` to yesterday so paused days are not backfilled.
   - Partial unique index `{ source: 1, date: 1 }` (`source: 'AD_AUTO'`) + in-process lock prevent duplicate ad entries on concurrent or repeated runs.
+- Step 4:
+  - Order selling amount uses `order.orderAmount` (LKR, converted to `Math.round(orderAmount * 100)` cents) and `order.quantity`.
+  - Excel import (`importService.ts`) has no `status` mapping and hardcodes `status: 'PENDING'`, so imports never trigger finance entries or stock reductions.
+  - No bulk status change endpoint exists in the app today; status changes happen per order via `PATCH /api/v1/orders/:id`.

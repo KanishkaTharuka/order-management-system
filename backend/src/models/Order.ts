@@ -33,6 +33,8 @@ export interface OrderDocument extends Document {
   importedDate: Date;
   lastExportBatchId?: Types.ObjectId | null;
   exportedAt?: Date | null;
+  financeRecorded: boolean;
+  dispatchedAt?: Date | null;
   version: number;
   createdAt: Date;
   updatedDate: Date;
@@ -78,6 +80,8 @@ const orderSchema = new Schema<OrderDocument>(
     importedDate: { type: Date, required: true, default: Date.now },
     lastExportBatchId: { type: Schema.Types.ObjectId, ref: 'ExportBatch', default: null },
     exportedAt: { type: Date, default: null },
+    financeRecorded: { type: Boolean, required: true, default: false },
+    dispatchedAt: { type: Date, default: null },
     version: { type: Number, required: true, default: 1, min: 1 },
   },
   {
@@ -116,6 +120,8 @@ export function serializeOrder(doc: OrderDocument): OrderRecord {
     updatedDate: doc.updatedDate.toISOString(),
     exportedAt: doc.exportedAt ? doc.exportedAt.toISOString() : null,
     lastExportBatchId: doc.lastExportBatchId ? doc.lastExportBatchId.toString() : null,
+    financeRecorded: Boolean(doc.financeRecorded),
+    dispatchedAt: doc.dispatchedAt ? doc.dispatchedAt.toISOString() : null,
     version: doc.version,
   };
 }

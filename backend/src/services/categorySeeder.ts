@@ -9,6 +9,7 @@ interface SeedCategorySpec {
 
 const DEFAULT_FINANCE_CATEGORIES: SeedCategorySpec[] = [
   { type: 'EXPENSE', name: 'Ads', isSystem: true },
+  { type: 'EXPENSE', name: 'Product Cost', isSystem: true },
   { type: 'EXPENSE', name: 'Packaging', isSystem: true },
   { type: 'EXPENSE', name: 'Courier', isSystem: true },
   { type: 'EXPENSE', name: 'Other', isSystem: true },

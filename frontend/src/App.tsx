@@ -55,6 +55,10 @@ const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = 
     title: 'Confirmed Orders',
     subtitle: 'Verified orders ready for Excel export and dispatch',
   },
+  dispatched: {
+    title: 'Dispatched Orders',
+    subtitle: 'Dispatched orders with recorded stock, income, and expense entries',
+  },
   cancelled: {
     title: 'Cancelled Orders',
     subtitle: 'Preserved cancelled orders and cancellation reasons',
@@ -143,6 +147,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
         return 'CONTACTING_CUSTOMER';
       case 'confirmed':
         return 'CONFIRMED';
+      case 'dispatched':
+        return 'DISPATCHED';
       case 'cancelled':
         return 'CANCELLED';
       default:
@@ -344,6 +350,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     activeSection === 'pending' ||
     activeSection === 'contacting' ||
     activeSection === 'confirmed' ||
+    activeSection === 'dispatched' ||
     activeSection === 'cancelled';
 
   return (
@@ -496,6 +503,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
 
       {activeSection === 'products' && (
         <ProductsView
+          runtimeConfig={runtimeConfig}
           products={catalogProducts}
           onCreateProduct={async (payload) => {
             try {

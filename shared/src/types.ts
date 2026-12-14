@@ -49,6 +49,8 @@ export interface OrderRecord {
   updatedDate: string;
   exportedAt: string | null;
   lastExportBatchId?: string | null;
+  financeRecorded: boolean;
+  dispatchedAt?: string | null;
   version: number;
 }
 
@@ -86,6 +88,7 @@ export interface DashboardStats {
   pendingOrders: number;
   contactingOrders: number;
   confirmedOrders: number;
+  dispatchedOrders: number;
   cancelledOrders: number;
   highPriorityOrders: number;
   recentImportsCount: number;
@@ -117,6 +120,7 @@ export interface OrderListCounts {
   pending: number;
   contacting: number;
   confirmed: number;
+  dispatched: number;
   cancelled: number;
 }
 
@@ -321,6 +325,11 @@ export interface FinanceSettingsRecord {
   packagingCostCents: number;
   shippingFeeCents: number;
   updatedAt: string;
+}
+
+export interface UnmatchedOrderProduct {
+  name: string;
+  orderCount: number;
 }
 
 

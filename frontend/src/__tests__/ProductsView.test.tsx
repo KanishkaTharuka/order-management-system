@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductRecord } from '@toms/shared';
 import { ProductsView } from '@/components/products/ProductsView';
+import * as apiClient from '@/services/apiClient';
 
 const sampleProducts: ProductRecord[] = [
   {
@@ -16,6 +17,18 @@ const sampleProducts: ProductRecord[] = [
 ];
 
 describe('ProductsView', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(apiClient, 'getRuntimeConfig').mockResolvedValue({
+      backendUrl: 'http://127.0.0.1:43110',
+      apiToken: 'test-token',
+      platform: 'win32',
+      appVersion: '0.1.0',
+      isPackaged: false,
+    });
+    vi.spyOn(apiClient, 'fetchUnmatchedOrderProductsApi').mockResolvedValue([]);
+  });
+
   it('displays products with LKR cost price and stock quantity', () => {
     render(
       <ProductsView

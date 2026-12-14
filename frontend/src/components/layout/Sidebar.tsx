@@ -28,6 +28,7 @@ export type NavSectionId =
   | 'pending'
   | 'contacting'
   | 'confirmed'
+  | 'dispatched'
   | 'cancelled'
   | 'products'
   | 'suppliers'
@@ -73,6 +74,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { id: 'pending', label: 'Pending Orders', icon: Clock, badgeKey: 'pending' },
       { id: 'contacting', label: 'Contacting Customer', icon: PhoneCall, badgeKey: 'contacting' },
       { id: 'confirmed', label: 'Confirmed Orders', icon: CheckCircle2, badgeKey: 'confirmed' },
+      { id: 'dispatched', label: 'Dispatched Orders', icon: Truck, badgeKey: 'dispatched' },
       { id: 'cancelled', label: 'Cancelled Orders', icon: XCircle, badgeKey: 'cancelled' },
     ],
   },

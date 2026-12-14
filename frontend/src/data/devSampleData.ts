@@ -30,6 +30,7 @@ export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
     importedDate: '2026-12-11T08:30:00.000Z',
     updatedDate: '2026-12-11T10:15:00.000Z',
     exportedAt: null,
+    financeRecorded: false,
     version: 2,
   },
   {
@@ -51,6 +52,7 @@ export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
     importedDate: '2026-12-11T08:30:00.000Z',
     updatedDate: '2026-12-11T08:30:00.000Z',
     exportedAt: null,
+    financeRecorded: false,
     version: 1,
   },
   {
@@ -72,6 +74,7 @@ export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
     importedDate: '2026-12-10T14:20:00.000Z',
     updatedDate: '2026-12-11T11:05:00.000Z',
     exportedAt: null,
+    financeRecorded: false,
     version: 3,
   },
   {
@@ -93,6 +96,7 @@ export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
     importedDate: '2026-12-10T09:10:00.000Z',
     updatedDate: '2026-12-11T09:45:00.000Z',
     exportedAt: null,
+    financeRecorded: false,
     version: 2,
   },
   {
@@ -115,6 +119,7 @@ export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
     updatedDate: '2026-12-10T12:30:00.000Z',
     exportedAt: '2026-12-10T17:00:00.000Z',
     lastExportBatchId: 'exp-001',
+    financeRecorded: false,
     version: 4,
   },
   {
@@ -138,6 +143,7 @@ export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
     importedDate: '2026-12-09T11:00:00.000Z',
     updatedDate: '2026-12-10T15:10:00.000Z',
     exportedAt: null,
+    financeRecorded: false,
     version: 2,
   },
   {
@@ -159,6 +165,7 @@ export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
     importedDate: '2026-12-11T09:00:00.000Z',
     updatedDate: '2026-12-11T12:00:00.000Z',
     exportedAt: null,
+    financeRecorded: false,
     version: 2,
   },
   {
@@ -180,6 +187,7 @@ export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
     importedDate: '2026-12-11T07:45:00.000Z',
     updatedDate: '2026-12-11T13:20:00.000Z',
     exportedAt: null,
+    financeRecorded: false,
     version: 3,
   },
 ];

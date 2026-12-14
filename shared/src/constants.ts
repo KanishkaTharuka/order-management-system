@@ -6,6 +6,7 @@ export const ORDER_STATUSES = [
   'PENDING',
   'CONTACTING_CUSTOMER',
   'CONFIRMED',
+  'DISPATCHED',
   'CANCELLED',
 ] as const;
 
@@ -15,6 +16,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: 'Pending',
   CONTACTING_CUSTOMER: 'Contacting Customer',
   CONFIRMED: 'Confirmed',
+  DISPATCHED: 'Dispatched',
   CANCELLED: 'Cancelled',
 };
 

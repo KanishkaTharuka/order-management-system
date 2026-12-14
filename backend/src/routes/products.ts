@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Types } from 'mongoose';
 import { AppError } from '../middleware/errorHandler';
 import { requireDatabase } from '../middleware/requireDatabase';
+import { OrderModel } from '../models/Order';
 import { ProductModel, serializeProduct } from '../models/Product';
 import { createProductSchema, updateProductSchema } from '../validators/productValidators';
 
@@ -13,6 +14,40 @@ export function createProductsRouter(): Router {
     try {
       const products = await ProductModel.find().sort({ name: 1 });
       res.json(products.map(serializeProduct));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/unmatched-order-names', async (_req, res, next) => {
+    try {
+      const [products, orderAgg] = await Promise.all([
+        ProductModel.find({}, { name: 1 }).lean(),
+        OrderModel.aggregate<{ _id: string; orderCount: number }>([
+          { $group: { _id: '$product', orderCount: { $sum: 1 } } },
+        ]),
+      ]);
+
+      const knownNames = new Set(products.map((p) => p.name.trim().toLowerCase()));
+      const merged = new Map<string, { name: string; orderCount: number }>();
+
+      for (const row of orderAgg) {
+        const trimmed = (row._id ?? '').trim();
+        if (!trimmed) continue;
+        const lower = trimmed.toLowerCase();
+        if (knownNames.has(lower)) continue;
+        const existing = merged.get(lower);
+        if (existing) {
+          existing.orderCount += row.orderCount;
+        } else {
+          merged.set(lower, { name: trimmed, orderCount: row.orderCount });
+        }
+      }
+
+      const result = Array.from(merged.values()).sort(
+        (a, b) => b.orderCount - a.orderCount || a.name.localeCompare(b.name),
+      );
+      res.json(result);
     } catch (err) {
       next(err);
     }
