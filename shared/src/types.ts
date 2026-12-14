@@ -225,5 +225,51 @@ export interface ExportGenerateResponse {
   exportedOrderCount: number;
 }
 
+export interface ProductRecord {
+  id: string;
+  name: string;
+  costPriceCents: number;
+  stockQuantity: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SupplierRecord {
+  id: string;
+  name: string;
+  phone?: string;
+  notes?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PurchasePaymentStatus = 'PAID' | 'UNPAID';
+
+export interface StockPurchaseRecord {
+  id: string;
+  productId: string;
+  productName: string;
+  supplierId: string;
+  supplierName: string;
+  quantity: number;
+  unitPriceCents: number;
+  transportCostCents: number;
+  totalCostCents: number;
+  purchaseDate: string;
+  paymentStatus: PurchasePaymentStatus;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StockPurchaseListResponse {
+  items: StockPurchaseRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 
 

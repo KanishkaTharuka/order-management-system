@@ -18,6 +18,11 @@ import {
   OrderListResponse,
   OrderPriority,
   OrderRecord,
+  ProductRecord,
+  PurchasePaymentStatus,
+  StockPurchaseListResponse,
+  StockPurchaseRecord,
+  SupplierRecord,
 } from '@toms/shared';
 
 const FALLBACK_DEV_TOKEN =
@@ -317,5 +322,130 @@ export function confirmExportBatchApi(
 ): Promise<ExportBatchRecord> {
   return apiRequest<ExportBatchRecord>(cfg, `/api/v1/exports/${batchId}/confirm`, {
     method: 'POST',
+  });
+}
+
+export interface ProductPayload {
+  name: string;
+  costPriceCents: number;
+  stockQuantity: number;
+}
+
+export function fetchProductsApi(cfg: DesktopRuntimeConfig): Promise<ProductRecord[]> {
+  return apiRequest<ProductRecord[]>(cfg, '/api/v1/products');
+}
+
+export function createProductApi(
+  cfg: DesktopRuntimeConfig,
+  payload: ProductPayload,
+): Promise<ProductRecord> {
+  return apiRequest<ProductRecord>(cfg, '/api/v1/products', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateProductApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+  patch: Partial<ProductPayload>,
+): Promise<ProductRecord> {
+  return apiRequest<ProductRecord>(cfg, `/api/v1/products/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+export interface SupplierPayload {
+  name: string;
+  phone?: string;
+  notes?: string;
+}
+
+export function fetchSuppliersApi(cfg: DesktopRuntimeConfig): Promise<SupplierRecord[]> {
+  return apiRequest<SupplierRecord[]>(cfg, '/api/v1/suppliers');
+}
+
+export function createSupplierApi(
+  cfg: DesktopRuntimeConfig,
+  payload: SupplierPayload,
+): Promise<SupplierRecord> {
+  return apiRequest<SupplierRecord>(cfg, '/api/v1/suppliers', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateSupplierApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+  patch: Partial<SupplierPayload> & { isActive?: boolean },
+): Promise<SupplierRecord> {
+  return apiRequest<SupplierRecord>(cfg, `/api/v1/suppliers/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+export interface StockPurchasePayload {
+  productId: string;
+  supplierId: string;
+  quantity: number;
+  unitPriceCents: number;
+  transportCostCents: number;
+  purchaseDate?: string;
+  paymentStatus: PurchasePaymentStatus;
+  notes?: string;
+}
+
+export interface StockPurchaseQuery {
+  search?: string;
+  supplierId?: string;
+  productId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  sortBy?: 'NEWEST' | 'OLDEST' | 'HIGHEST_TOTAL';
+  page?: number;
+  limit?: number;
+}
+
+export function fetchStockPurchasesApi(
+  cfg: DesktopRuntimeConfig,
+  query: StockPurchaseQuery = {},
+): Promise<StockPurchaseListResponse> {
+  const params = new URLSearchParams();
+  if (query.search) params.set('search', query.search);
+  if (query.supplierId) params.set('supplierId', query.supplierId);
+  if (query.productId) params.set('productId', query.productId);
+  if (query.dateFrom) params.set('dateFrom', query.dateFrom);
+  if (query.dateTo) params.set('dateTo', query.dateTo);
+  if (query.sortBy) params.set('sortBy', query.sortBy);
+  if (query.page) params.set('page', String(query.page));
+  if (query.limit) params.set('limit', String(query.limit));
+  const qs = params.toString();
+  return apiRequest<StockPurchaseListResponse>(
+    cfg,
+    `/api/v1/purchases${qs ? `?${qs}` : ''}`,
+  );
+}
+
+export function createStockPurchaseApi(
+  cfg: DesktopRuntimeConfig,
+  payload: StockPurchasePayload,
+): Promise<StockPurchaseRecord> {
+  return apiRequest<StockPurchaseRecord>(cfg, '/api/v1/purchases', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateStockPurchaseApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+  patch: { paymentStatus?: PurchasePaymentStatus; notes?: string },
+): Promise<StockPurchaseRecord> {
+  return apiRequest<StockPurchaseRecord>(cfg, `/api/v1/purchases/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
   });
 }

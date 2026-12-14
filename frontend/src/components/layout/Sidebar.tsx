@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   ListOrdered,
   MapPin,
+  Package,
   PhoneCall,
   Settings,
   XCircle,
@@ -22,6 +23,7 @@ export type NavSectionId =
   | 'contacting'
   | 'confirmed'
   | 'cancelled'
+  | 'products'
   | 'locations'
   | 'export'
   | 'import-history'
@@ -65,6 +67,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Administration',
     items: [
+      { id: 'products', label: 'Products', icon: Package },
       { id: 'locations', label: 'Locations', icon: MapPin },
       { id: 'import-history', label: 'Import History', icon: History },
       { id: 'settings', label: 'Settings', icon: Settings },

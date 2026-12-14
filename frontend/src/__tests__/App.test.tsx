@@ -77,6 +77,7 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
     });
 
     vi.spyOn(apiClient, 'fetchLocations').mockResolvedValue(DEV_SAMPLE_LOCATIONS);
+    vi.spyOn(apiClient, 'fetchProductsApi').mockResolvedValue([]);
     vi.spyOn(apiClient, 'fetchImportHistoryApi').mockResolvedValue([]);
     vi.spyOn(apiClient, 'fetchExportHistoryApi').mockResolvedValue([]);
 

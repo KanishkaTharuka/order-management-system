@@ -11,6 +11,9 @@ import { createHealthRouter } from './routes/health';
 import { createImportsRouter } from './routes/imports';
 import { createLocationsRouter } from './routes/locations';
 import { createOrdersRouter } from './routes/orders';
+import { createProductsRouter } from './routes/products';
+import { createPurchasesRouter } from './routes/purchases';
+import { createSuppliersRouter } from './routes/suppliers';
 import { createSystemRouter } from './routes/system';
 
 export function createApp(env: BackendEnv): Express {
@@ -54,6 +57,9 @@ export function createApp(env: BackendEnv): Express {
   app.use('/api/v1/imports', createImportsRouter());
   app.use('/api/v1/exports', createExportsRouter());
   app.use('/api/v1/locations', createLocationsRouter());
+  app.use('/api/v1/products', createProductsRouter());
+  app.use('/api/v1/suppliers', createSuppliersRouter());
+  app.use('/api/v1/purchases', createPurchasesRouter());
   app.use('/api/v1/backup', createBackupRouter());
 
   app.use(notFoundHandler);

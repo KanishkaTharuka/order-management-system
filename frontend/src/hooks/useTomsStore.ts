@@ -13,12 +13,16 @@ import {
   OrderPriority,
   OrderRecord,
   OrderStatus,
+  ProductRecord,
+  SupplierRecord,
 } from '@toms/shared';
 import {
   connectDatabaseUriApi,
   createLocationApi,
   createOrderApi,
   CreateOrderPayload,
+  createProductApi,
+  createSupplierApi,
   exportBackupApi,
   fetchDashboardStats,
   fetchExportHistoryApi,
@@ -26,9 +30,15 @@ import {
   fetchImportHistoryApi,
   fetchLocations,
   fetchOrders,
+  fetchProductsApi,
+  fetchSuppliersApi,
   getRuntimeConfig,
+  ProductPayload,
+  SupplierPayload,
   updateLocationActiveApi,
   updateOrderApi,
+  updateProductApi,
+  updateSupplierApi,
 } from '@/services/apiClient';
 
 export const DEFAULT_ORDER_FILTERS: OrderFilterState = {
@@ -140,6 +150,8 @@ export function useTomsStore(
   const [products, setProducts] = useState<string[]>([]);
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS);
   const [locations, setLocations] = useState<LocationEntry[]>([]);
+  const [catalogProducts, setCatalogProducts] = useState<ProductRecord[]>([]);
+  const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
   const [importBatches, setImportBatches] = useState<ImportBatchRecord[]>([]);
   const [exportBatches, setExportBatches] = useState<ExportBatchRecord[]>([]);
 
@@ -185,14 +197,23 @@ export function useTomsStore(
           return;
         }
 
-        const [ordersRes, statsRes, locationsRes, importHistoryRes, exportHistoryRes] =
-          await Promise.all([
-            fetchOrders(cfg, effectiveFilters, page, pageSize),
-            fetchDashboardStats(cfg),
-            fetchLocations(cfg),
-            fetchImportHistoryApi(cfg),
-            fetchExportHistoryApi(cfg),
-          ]);
+        const [
+          ordersRes,
+          statsRes,
+          locationsRes,
+          catalogProductsRes,
+          suppliersRes,
+          importHistoryRes,
+          exportHistoryRes,
+        ] = await Promise.all([
+          fetchOrders(cfg, effectiveFilters, page, pageSize),
+          fetchDashboardStats(cfg),
+          fetchLocations(cfg),
+          fetchProductsApi(cfg),
+          fetchSuppliersApi(cfg),
+          fetchImportHistoryApi(cfg),
+          fetchExportHistoryApi(cfg),
+        ]);
 
         if (requestSeq !== refreshSeqRef.current) return;
 
@@ -203,6 +224,8 @@ export function useTomsStore(
         setProducts(ordersRes.products);
         setStats(statsRes);
         setLocations(locationsRes);
+        setCatalogProducts(catalogProductsRes);
+        setSuppliers(suppliersRes);
         setImportBatches(importHistoryRes);
         setExportBatches(exportHistoryRes);
         setError(null);
@@ -283,6 +306,42 @@ export function useTomsStore(
     [locations, runtimeConfig, refreshData],
   );
 
+  const addCatalogProduct = useCallback(
+    async (payload: ProductPayload) => {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      await createProductApi(cfg, payload);
+      await refreshData(false);
+    },
+    [runtimeConfig, refreshData],
+  );
+
+  const updateCatalogProduct = useCallback(
+    async (id: string, patch: Partial<ProductPayload>) => {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      await updateProductApi(cfg, id, patch);
+      await refreshData(false);
+    },
+    [runtimeConfig, refreshData],
+  );
+
+  const addSupplier = useCallback(
+    async (payload: SupplierPayload) => {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      await createSupplierApi(cfg, payload);
+      await refreshData(false);
+    },
+    [runtimeConfig, refreshData],
+  );
+
+  const updateSupplier = useCallback(
+    async (id: string, patch: Partial<SupplierPayload> & { isActive?: boolean }) => {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      await updateSupplierApi(cfg, id, patch);
+      await refreshData(false);
+    },
+    [runtimeConfig, refreshData],
+  );
+
   const connectAtlasUri = useCallback(
     async (uri: string) => {
       const cfg = runtimeConfig ?? (await getRuntimeConfig());
@@ -323,6 +382,8 @@ export function useTomsStore(
     products,
     stats,
     locations,
+    catalogProducts,
+    suppliers,
     importBatches,
     exportBatches,
     settings,
@@ -335,6 +396,10 @@ export function useTomsStore(
     updateOrder,
     addLocation,
     toggleLocationActive,
+    addCatalogProduct,
+    updateCatalogProduct,
+    addSupplier,
+    updateSupplier,
     connectAtlasUri,
     downloadBackup,
   };

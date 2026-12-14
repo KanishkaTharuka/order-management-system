@@ -10,6 +10,7 @@ import {
 } from '@/components/import-export/ImportOrdersView';
 import { NavSectionId } from '@/components/layout/Sidebar';
 import { LocationManagementView } from '@/components/locations/LocationManagementView';
+import { ProductsView } from '@/components/products/ProductsView';
 import { CreateOrderModal } from '@/components/orders/CreateOrderModal';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
 import { OrderFilterToolbar } from '@/components/orders/OrderFilterToolbar';
@@ -52,6 +53,10 @@ const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = 
   cancelled: {
     title: 'Cancelled Orders',
     subtitle: 'Preserved cancelled orders and cancellation reasons',
+  },
+  products: {
+    title: 'Products',
+    subtitle: 'Manage product unit cost prices (LKR) and stock quantities',
   },
   locations: {
     title: 'Location Management',
@@ -134,6 +139,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     products,
     stats,
     locations,
+    catalogProducts,
     importBatches,
     exportBatches,
     settings,
@@ -146,6 +152,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     updateOrder,
     addLocation,
     toggleLocationActive,
+    addCatalogProduct,
+    updateCatalogProduct,
     connectAtlasUri,
     downloadBackup,
   } = useTomsStore(
@@ -451,6 +459,46 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
           onToast={(type, title, description) =>
             addToast({ type, title, description })
           }
+        />
+      )}
+
+      {activeSection === 'products' && (
+        <ProductsView
+          products={catalogProducts}
+          onCreateProduct={async (payload) => {
+            try {
+              await addCatalogProduct(payload);
+              addToast({
+                type: 'success',
+                title: 'Product added',
+                description: `${payload.name} saved to catalog.`,
+              });
+            } catch (err) {
+              addToast({
+                type: 'error',
+                title: 'Unable to add product',
+                description: err instanceof Error ? err.message : 'Request failed.',
+              });
+              throw err;
+            }
+          }}
+          onUpdateProduct={async (id, patch) => {
+            try {
+              await updateCatalogProduct(id, patch);
+              addToast({
+                type: 'success',
+                title: 'Product updated',
+                description: 'Product cost and stock saved.',
+              });
+            } catch (err) {
+              addToast({
+                type: 'error',
+                title: 'Unable to update product',
+                description: err instanceof Error ? err.message : 'Request failed.',
+              });
+              throw err;
+            }
+          }}
         />
       )}
 
