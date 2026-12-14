@@ -1,6 +1,7 @@
 import {
   ArrowDownCircle,
   ArrowUpCircle,
+  BarChart3,
   CheckCircle2,
   Clock,
   Download,
@@ -38,6 +39,7 @@ export type NavSectionId =
   | 'income'
   | 'expenses'
   | 'advertising'
+  | 'reports'
   | 'finance-settings'
   | 'locations'
   | 'export'
@@ -87,6 +89,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { id: 'income', label: 'Income', icon: ArrowUpCircle },
       { id: 'expenses', label: 'Expenses', icon: ArrowDownCircle },
       { id: 'advertising', label: 'Advertising', icon: Megaphone },
+      { id: 'reports', label: 'Reports', icon: BarChart3 },
       { id: 'suppliers', label: 'Suppliers', icon: Truck },
       { id: 'purchases', label: 'Stock Purchases', icon: ShoppingBag },
       { id: 'finance-settings', label: 'Finance Settings', icon: SlidersHorizontal },

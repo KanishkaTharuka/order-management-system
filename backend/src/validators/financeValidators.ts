@@ -93,3 +93,31 @@ export const upsertFinanceSettingsSchema = z.object({
     .int('Shipping fee must be an integer in cents')
     .min(0, 'Shipping fee must be >= 0'),
 });
+
+function isValidCalendarDate(dateStr: string): boolean {
+  if (!dateStringRegex.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+export const financeReportQuerySchema = z
+  .object({
+    dateFrom: z
+      .string({ required_error: 'dateFrom is required' })
+      .trim()
+      .refine(isValidCalendarDate, { message: 'dateFrom must be a valid YYYY-MM-DD date' }),
+    dateTo: z
+      .string({ required_error: 'dateTo is required' })
+      .trim()
+      .refine(isValidCalendarDate, { message: 'dateTo must be a valid YYYY-MM-DD date' }),
+    groupBy: z.enum(['day', 'week', 'month']).default('day'),
+  })
+  .refine((data) => data.dateFrom <= data.dateTo, {
+    message: 'dateFrom must be less than or equal to dateTo',
+    path: ['dateFrom'],
+  });

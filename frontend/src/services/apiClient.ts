@@ -12,6 +12,7 @@ import {
   FinanceEntryRecord,
   FinanceEntrySource,
   FinanceEntryType,
+  FinanceReportSummary,
   FinanceSettingsRecord,
   HealthResponse,
   ImportBatchRecord,
@@ -27,6 +28,7 @@ import {
   OrderRecord,
   ProductRecord,
   PurchasePaymentStatus,
+  ReportGroupBy,
   StockPurchaseListResponse,
   StockPurchaseRecord,
   SupplierRecord,
@@ -608,4 +610,18 @@ export function saveFinanceSettingsApi(
     method: 'PUT',
     body: JSON.stringify(payload),
   });
+}
+
+export function fetchFinanceReportSummaryApi(
+  cfg: DesktopRuntimeConfig,
+  query: { dateFrom: string; dateTo: string; groupBy?: ReportGroupBy },
+): Promise<FinanceReportSummary> {
+  const params = new URLSearchParams();
+  params.set('dateFrom', query.dateFrom);
+  params.set('dateTo', query.dateTo);
+  if (query.groupBy) params.set('groupBy', query.groupBy);
+  return apiRequest<FinanceReportSummary>(
+    cfg,
+    `/api/v1/finance/reports/summary?${params.toString()}`,
+  );
 }

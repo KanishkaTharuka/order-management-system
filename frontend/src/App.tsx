@@ -14,6 +14,7 @@ import { ProductsView } from '@/components/products/ProductsView';
 import { AdvertisingView } from '@/components/finance/AdvertisingView';
 import { FinanceEntriesView } from '@/components/finance/FinanceEntriesView';
 import { FinanceSettingsView } from '@/components/finance/FinanceSettingsView';
+import { ReportsView } from '@/components/finance/ReportsView';
 import { StockPurchasesView } from '@/components/finance/StockPurchasesView';
 import { SuppliersView } from '@/components/finance/SuppliersView';
 import { CreateOrderModal } from '@/components/orders/CreateOrderModal';
@@ -90,6 +91,10 @@ const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = 
   advertising: {
     title: 'Advertising',
     subtitle: 'Configure daily auto-generated ad spend in Asia/Colombo',
+  },
+  reports: {
+    title: 'Finance Reports',
+    subtitle: 'Daily, weekly, and monthly profit, category totals, return loss, and stock value',
   },
   'finance-settings': {
     title: 'Finance Settings',
@@ -396,6 +401,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
         <DashboardView
           stats={stats}
           orders={orders}
+          runtimeConfig={runtimeConfig}
+          atlasConnected={atlasConnected}
           onNavigate={handleSelectSection}
           onQuickFilter={({ status = 'ALL', priority = 'ALL' }) => {
             setFilters({ ...DEFAULT_ORDER_FILTERS, status, priority });
@@ -623,6 +630,10 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
           runtimeConfig={runtimeConfig}
           onToast={(type, title, description) => addToast({ type, title, description })}
         />
+      )}
+
+      {activeSection === 'reports' && (
+        <ReportsView runtimeConfig={runtimeConfig} atlasConnected={atlasConnected} />
       )}
 
       {activeSection === 'finance-settings' && (

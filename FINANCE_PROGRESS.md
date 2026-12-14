@@ -6,14 +6,18 @@
 - Currency LKR. Timezone Asia/Colombo. Money stored as integer cents, never float.
 
 ## Fixed business rules
-- Product cost price is set in one place on the product.
+- Product cost price is set in one place on the product and updated to the latest purchase cost (`Math.round(unitPriceCents + transportCostCents / quantity)`) whenever a stock purchase is recorded.
 - Packaging cost: one default value in Finance Settings, same for every order.
 - Courier cost = customer shipping fee: one default value in Finance Settings, same for every order.
-- When an order becomes DISPATCHED (once only): reduce stock, add income, add expenses automatically.
-  - Income = item selling amounts + shipping fee
-  - Expenses = product cost x qty + packaging + courier cost
-  - Profit = item selling amounts - product cost - packaging
-- financeRecorded flag on the order prevents duplicate entries.
+- When an order becomes DISPATCHED (once only): reduce stock, add income, and add expenses automatically using `Product Cost` (latest purchase cost x qty), `Packaging`, and `Courier`.
+  - Income = `Order Sales` (item selling amounts) + `Courier` (shipping fee)
+  - Expenses = `Product Cost` (product cost x qty) + `Packaging` + `Courier`
+  - Profit = `Order Sales` - `Product Cost` - `Packaging` (courier in and out cancels out)
+- When a DISPATCHED order is marked RETURNED (once only, see Step 5):
+  - Reverses `Order Sales` and `Courier` income, reverses `Courier` expense, and records `Return Courier` expense (if > 0).
+  - If `RESELLABLE`: restores product stock and reverses `Product Cost` expense.
+  - If `DAMAGED`: keeps stock reduced and keeps `Product Cost` expense (counted as Return Loss).
+- financeRecorded flag on the order prevents duplicate dispatch entries; RETURNED orders are permanently locked.
 - Existing orders are not backfilled.
 - Order management code is changed as little as possible; finance logic lives in separate finance files.
 
@@ -23,7 +27,7 @@
 3. Income and Expenses (categories, ads spend) - DONE
 4. DISPATCHED status + auto stock/income/expense - DONE
 5. Order returns - DONE
-6. Reports (daily/weekly/monthly) - TODO
+6. Reports (daily/weekly/monthly) - DONE
 
 ## Stack and structure
 - Monorepo (`npm` workspaces):
@@ -111,6 +115,18 @@
   - `backend/src/__tests__/orderReturnFinance.test.ts` — tests for resellable/damaged return profit math, idempotency, non-dispatched guard, 0-fee skip, rollback, returned order lock, signed totals, and dashboard counts
   - `frontend/src/services/apiClient.ts`, `hooks/useTomsStore.ts`, `components/ui/Badges.tsx`, `Sidebar.tsx`, `App.tsx`, `OrdersTable.tsx`, `OrderFilterToolbar.tsx`, `OrderDetailModal.tsx`, `DashboardView.tsx`, `FinanceEntriesView.tsx` — added `Returned Orders` view, `Return Loss (Damaged)` badge & condition filter, `Mark as Returned` button + confirmation dialog, and reversal entry display
   - `frontend/src/__tests__/OrderDispatchLock.test.tsx`, `App.test.tsx`, `FinanceStep3Views.test.tsx` — updated and added Step 5 frontend tests
+- Step 6:
+  - `shared/src/types.ts` — added `ReportGroupBy`, `ReportCategoryTotal`, `ReportTimeSeriesBucket`, `FinanceReportSummary`
+  - `backend/src/validators/financeValidators.ts` — added `financeReportQuerySchema` (validating calendar `YYYY-MM-DD`, `dateFrom <= dateTo`, `groupBy`)
+  - `backend/src/services/financeReportService.ts` — created `getFinanceReportSummary` using MongoDB aggregations in integer cents and `Asia/Colombo` timezone
+  - `backend/src/routes/financeReports.ts` & `backend/src/app.ts` — added and mounted `GET /api/v1/finance/reports/summary`
+  - `backend/src/__tests__/financeReports.test.ts` — tests for profit/return-loss math, ads vs stock purchases, `Asia/Colombo` boundaries, zero-filled buckets, and query validation
+  - `frontend/src/utils/colomboDates.ts` — `Asia/Colombo` date helpers and preset range calculators
+  - `frontend/src/services/apiClient.ts` — added `fetchFinanceReportSummaryApi`
+  - `frontend/src/components/finance/ReportsView.tsx` — created Reports page (presets, grouping toggle, summary cards, category tables, time series table + bar chart, CSV export)
+  - `frontend/src/components/dashboard/DashboardView.tsx` — added `Today's Profit`, `This Month's Profit`, and `Stock Value` finance cards
+  - `frontend/src/components/layout/Sidebar.tsx` & `frontend/src/App.tsx` — added `Reports` under Finance
+  - `frontend/src/__tests__/ReportsView.test.tsx` — tests for `ReportsView` and `DashboardView` finance cards
 
 ## API routes
 - Step 1:
@@ -139,6 +155,8 @@
   - `PATCH /api/v1/orders/:id` — triggers `dispatchOrderWithFinance` on transition to `DISPATCHED`; blocks locked edits when `financeRecorded === true`
 - Step 5:
   - `POST /api/v1/orders/:id/return` — marks a `DISPATCHED` (`financeRecorded: true`) order as `RETURNED` inside a single MongoDB transaction with `condition` (`RESELLABLE` | `DAMAGED`), `returnCourierFeeCents`, and optional `note`
+- Step 6:
+  - `GET /api/v1/finance/reports/summary` — read-only report summary (`dateFrom`, `dateTo`, optional `groupBy=day|week|month`) returning totals, category breakdowns, order/return counts, return loss, stock purchases (info only), current stock value, and zero-filled time series
 
 ## Decisions and open issues
 - Step 1:
@@ -161,3 +179,7 @@
   - Reversal entries keep `amountCents > 0` with `isReversal: true` and `source: 'ORDER_RETURN'`; `GET /api/v1/finance/entries` subtracts `isReversal: true` amounts when computing `filteredTotalCents`.
   - Damaged returns are marked directly on the order (`returnCondition: 'DAMAGED'`) and surfaced via a `Return Loss (Damaged)` badge and condition filter rather than creating a 0-amount expense entry.
   - Once `RETURNED`, an order is permanently locked against all edits and status changes.
+- Step 6:
+  - Reports are strictly read-only MongoDB aggregations in integer cents using `Asia/Colombo` dates; stock purchases are shown as information only and excluded from expenses/profit.
+  - Time series buckets (`day`, ISO Monday-start `week`, `month`) are zero-filled on the server so charts and tables always show continuous periods.
+  - Profit bar chart on the Reports page uses lightweight Tailwind bars with zero new chart dependencies.

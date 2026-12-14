@@ -1,20 +1,40 @@
+import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
   Layers,
+  Package,
   RotateCcw,
+  TrendingUp,
+  Wallet,
   XCircle,
 } from 'lucide-react';
-import { DashboardStats, OrderPriority, OrderRecord, OrderStatus } from '@toms/shared';
+import {
+  DashboardStats,
+  DesktopRuntimeConfig,
+  OrderPriority,
+  OrderRecord,
+  OrderStatus,
+} from '@toms/shared';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { StatusBadge } from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
+import { fetchFinanceReportSummaryApi } from '@/services/apiClient';
+import { getColomboPresetRange, getColomboTodayDate } from '@/utils/colomboDates';
 import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
 import { NavSectionId } from '@/components/layout/Sidebar';
+
+interface DashboardFinanceCards {
+  todayProfitCents: number;
+  monthProfitCents: number;
+  stockValueCents: number;
+}
 
 interface DashboardViewProps {
   stats: DashboardStats;
   orders: OrderRecord[];
+  runtimeConfig?: DesktopRuntimeConfig | null;
+  atlasConnected?: boolean;
   onNavigate: (section: NavSectionId) => void;
   onQuickFilter: (opts: { status?: OrderStatus | 'ALL'; priority?: OrderPriority | 'ALL' }) => void;
   onSelectOrder: (order: OrderRecord) => void;
@@ -23,10 +43,42 @@ interface DashboardViewProps {
 export function DashboardView({
   stats,
   orders,
+  runtimeConfig,
+  atlasConnected = false,
   onNavigate,
   onQuickFilter,
   onSelectOrder,
 }: DashboardViewProps) {
+  const [financeCards, setFinanceCards] = useState<DashboardFinanceCards | null>(null);
+
+  useEffect(() => {
+    if (!runtimeConfig || !atlasConnected) return;
+    let cancelled = false;
+    const today = getColomboTodayDate();
+    const monthRange = getColomboPresetRange('this_month');
+
+    fetchFinanceReportSummaryApi(runtimeConfig, {
+      dateFrom: monthRange.dateFrom,
+      dateTo: monthRange.dateTo,
+      groupBy: 'day',
+    })
+      .then((summary) => {
+        if (cancelled) return;
+        const todayBucket = summary.timeSeries.find((b) => b.period === today);
+        setFinanceCards({
+          todayProfitCents: todayBucket?.profitCents ?? 0,
+          monthProfitCents: summary.totals.profitCents,
+          stockValueCents: summary.currentStockValueCents,
+        });
+      })
+      .catch(() => {
+        // Non-blocking: dashboard order cards still render if finance summary is unavailable
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [atlasConnected, runtimeConfig]);
   const statCards = [
     {
       label: 'Total Orders',
@@ -96,6 +148,57 @@ export function DashboardView({
                   </div>
                   <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${card.accent}`}>
                     <Icon className="h-5 w-5" />
+                  </div>
+                </CardContent>
+              </Card>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          {
+            label: "Today's Profit",
+            value: financeCards ? formatCurrencyLKR(financeCards.todayProfitCents / 100) : '—',
+            icon: TrendingUp,
+            accent:
+              financeCards && financeCards.todayProfitCents < 0
+                ? 'text-rose-700 bg-rose-100'
+                : 'text-emerald-700 bg-emerald-100',
+          },
+          {
+            label: "This Month's Profit",
+            value: financeCards ? formatCurrencyLKR(financeCards.monthProfitCents / 100) : '—',
+            icon: Wallet,
+            accent:
+              financeCards && financeCards.monthProfitCents < 0
+                ? 'text-rose-700 bg-rose-100'
+                : 'text-blue-700 bg-blue-100',
+          },
+          {
+            label: 'Stock Value',
+            value: financeCards ? formatCurrencyLKR(financeCards.stockValueCents / 100) : '—',
+            icon: Package,
+            accent: 'text-slate-700 bg-slate-100',
+          },
+        ].map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.label}
+              type="button"
+              onClick={() => onNavigate('reports')}
+              className="text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl"
+            >
+              <Card className="h-full hover:border-blue-300">
+                <CardContent className="flex items-center justify-between p-4">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">{card.label}</p>
+                    <p className="mt-1 text-lg font-bold text-slate-900">{card.value}</p>
+                  </div>
+                  <div className={`flex h-9 w-9 items-center justify-center rounded-lg ${card.accent}`}>
+                    <Icon className="h-4 w-4" />
                   </div>
                 </CardContent>
               </Card>

@@ -341,5 +341,56 @@ export interface UnmatchedOrderProduct {
   orderCount: number;
 }
 
+export type ReportGroupBy = 'day' | 'week' | 'month';
+
+export interface ReportCategoryTotal {
+  category: string;
+  amountCents: number;
+}
+
+export interface ReportTimeSeriesBucket {
+  period: string;
+  label: string;
+  incomeCents: number;
+  expensesCents: number;
+  profitCents: number;
+}
+
+export interface FinanceReportSummary {
+  dateFrom: string;
+  dateTo: string;
+  groupBy: ReportGroupBy;
+  totals: {
+    incomeCents: number;
+    expensesCents: number;
+    profitCents: number;
+  };
+  incomeByCategory: ReportCategoryTotal[];
+  expensesByCategory: ReportCategoryTotal[];
+  counts: {
+    dispatchedOrders: number;
+    returnedOrders: number;
+    returnedResellableOrders: number;
+    returnedDamagedOrders: number;
+  };
+  returnLoss: {
+    damagedProductCostCents: number;
+    returnCourierCents: number;
+    totalCents: number;
+  };
+  highlights: {
+    adsTotalCents: number;
+    packagingTotalCents: number;
+    productCostTotalCents: number;
+  };
+  stockPurchases: {
+    totalCents: number;
+    unpaidTotalCents: number;
+  };
+  currentStockValueCents: number;
+  timeSeries: ReportTimeSeriesBucket[];
+}
+
+
 
 
