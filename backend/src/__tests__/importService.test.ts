@@ -1,8 +1,9 @@
+import crypto from 'crypto';
 import path from 'path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LocationModel } from '../models/Location';
-import { OrderModel } from '../models/Order';
-import { generateImportPreview } from '../services/importService';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { closeSqliteDatabase, getDb, initSqliteDatabase } from '../db/client';
+import { locations, orders } from '../db/schema';
+import { commitImport, generateImportPreview } from '../services/importService';
 import { parseSpreadsheetFile, suggestColumnMapping } from '../services/spreadsheetParser';
 
 const SAMPLE_NUMBERS_PATH = path.resolve(
@@ -10,9 +11,13 @@ const SAMPLE_NUMBERS_PATH = path.resolve(
   '../../../docs/samples/lead_generation_0_2026-12-09 2.numbers',
 );
 
-describe('Spreadsheet Parser & Import Validation (Phase 5)', () => {
+describe('Spreadsheet Parser & Import Validation (SQLite)', () => {
+  beforeEach(() => {
+    initSqliteDatabase(':memory:');
+  });
+
   afterEach(() => {
-    vi.restoreAllMocks();
+    closeSqliteDatabase();
   });
 
   it('parses the real TikTok lead_generation .numbers sample file and suggests column mappings', () => {
@@ -34,27 +39,34 @@ describe('Spreadsheet Parser & Import Validation (Phase 5)', () => {
     expect(suggested.address).toBe('Address');
   });
 
-  it('validates rows, infers Sri Lanka locations from address, and detects existing duplicates', async () => {
-    vi.spyOn(LocationModel, 'find').mockReturnValue({
-      lean: vi.fn().mockResolvedValue([
-        {
-          province: 'Western Province',
-          district: 'Gampaha',
-          city: 'Kadawatha',
-          isActive: true,
-        },
-      ]),
-    } as never);
+  it('validates rows, infers Sri Lanka locations from address, detects duplicates, and commits to SQLite', async () => {
+    const db = getDb();
+    db.insert(locations)
+      .values({
+        id: crypto.randomUUID(),
+        province: 'Western Province',
+        district: 'Gampaha',
+        city: 'Kadawatha',
+        isActive: true,
+      })
+      .run();
 
-    // Mark first lead_id in sample file as already existing in MongoDB Atlas
-    vi.spyOn(OrderModel, 'find').mockReturnValue({
-      lean: vi.fn().mockResolvedValue([
-        {
-          orderId: '7717163008702660871',
-          dedupeKey: 'existing-key',
-        },
-      ]),
-    } as never);
+    db.insert(orders)
+      .values({
+        id: crypto.randomUUID(),
+        orderId: '7717163008702660871',
+        dedupeKey: 'existing-key',
+        customerName: 'Existing',
+        phoneNumber: '0770000000',
+        address: 'Existing address',
+        province: 'Western Province',
+        district: 'Gampaha',
+        city: 'Kadawatha',
+        product: 'TikTok Campaign Product',
+        quantity: 1,
+        orderAmountCents: 0,
+      })
+      .run();
 
     const parsed = parseSpreadsheetFile(SAMPLE_NUMBERS_PATH);
     const mapping = suggestColumnMapping(parsed.headers);
@@ -72,9 +84,19 @@ describe('Spreadsheet Parser & Import Validation (Phase 5)', () => {
     const firstRow = preview.rows[0];
     expect(firstRow.orderId).toBe('7717163008702660871');
     expect(firstRow.status).toBe('DUPLICATE');
-    expect(firstRow.duplicateReason).toBe('Already exists in MongoDB Atlas');
+    expect(firstRow.duplicateReason).toBe('Already exists in database');
     expect(firstRow.district).toBe('Gampaha');
     expect(firstRow.city).toBe('Kadawatha');
     expect(firstRow.secondaryPhoneNumber).toBe('+94 71 878 7192');
+
+    const commitRes = await commitImport({
+      filePath: SAMPLE_NUMBERS_PATH,
+      sheetName: 'lead_generation',
+      mapping,
+      defaultProduct: 'TikTok Campaign Product',
+    });
+
+    expect(commitRes.importedCount).toBe(preview.validCount);
+    expect(commitRes.skippedDuplicateCount).toBe(preview.duplicateCount);
   });
 });

@@ -28,3 +28,9 @@ Thumbs.db
 *.numbers
 !docs/samples/**
 docs/samples/**
+
+# Local SQLite database files
+backend/data/
+*.db
+*.db-wal
+*.db-shm

@@ -5,10 +5,13 @@ import path from 'path';
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { ORDER_PRIORITIES } from '@toms/shared';
+import {
+  listImportHistorySqlite,
+  listMappingPresetsSqlite,
+  upsertMappingPresetSqlite,
+} from '../db/repositories/importsRepo';
 import { AppError } from '../middleware/errorHandler';
-import { requireDatabase } from '../middleware/requireDatabase';
-import { ImportBatchModel } from '../models/ImportBatch';
-import { MappingPresetModel } from '../models/MappingPreset';
+import { requireSqlite } from '../middleware/requireDatabase';
 import { commitImport, generateImportPreview } from '../services/importService';
 import { parseSpreadsheetFile, suggestColumnMapping } from '../services/spreadsheetParser';
 
@@ -43,7 +46,7 @@ const presetSchema = z.object({
 
 export function createImportsRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
   router.post('/stage', express.json({ limit: '20mb' }), (req, res, next) => {
     try {
@@ -89,7 +92,7 @@ export function createImportsRouter(): Router {
 
       const sheetData = parseSpreadsheetFile(parsed.data.filePath, parsed.data.sheetName);
       const suggestedMapping = suggestColumnMapping(sheetData.headers);
-      const presets = await MappingPresetModel.find().sort({ updatedAt: -1 }).lean();
+      const presets = listMappingPresetsSqlite();
 
       res.json({
         filePath: parsed.data.filePath,
@@ -99,12 +102,7 @@ export function createImportsRouter(): Router {
         headers: sheetData.headers,
         totalRows: sheetData.rows.length,
         suggestedMapping,
-        presets: presets.map((p) => ({
-          id: p._id.toString(),
-          name: p.name,
-          sheetName: p.sheetName,
-          mapping: p.mapping,
-        })),
+        presets,
       });
     } catch (err) {
       next(err);
@@ -139,51 +137,23 @@ export function createImportsRouter(): Router {
     }
   });
 
-  router.get('/history', async (_req, res, next) => {
+  router.get('/history', (_req, res, next) => {
     try {
-      const batches = await ImportBatchModel.find().sort({ importedAt: -1 }).limit(100).lean();
-      res.json(
-        batches.map((b) => ({
-          id: b._id.toString(),
-          importedAt: b.importedAt.toISOString(),
-          sourceFilename: b.sourceFilename,
-          sheetName: b.sheetName,
-          totalRows: b.totalRows,
-          importedCount: b.importedCount,
-          failedCount: b.failedCount,
-          duplicateCount: b.duplicateCount,
-          status: b.status,
-        })),
-      );
+      res.json(listImportHistorySqlite(100));
     } catch (err) {
       next(err);
     }
   });
 
-  router.post('/presets', async (req, res, next) => {
+  router.post('/presets', (req, res, next) => {
     try {
       const parsed = presetSchema.safeParse(req.body);
       if (!parsed.success) {
         throw new AppError(parsed.error.issues[0]?.message ?? 'Invalid preset', 400, 'VALIDATION_ERROR');
       }
 
-      const saved = await MappingPresetModel.findOneAndUpdate(
-        { name: parsed.data.name },
-        {
-          $set: {
-            sheetName: parsed.data.sheetName,
-            mapping: parsed.data.mapping,
-          },
-        },
-        { new: true, upsert: true, runValidators: true },
-      );
-
-      res.status(201).json({
-        id: saved._id.toString(),
-        name: saved.name,
-        sheetName: saved.sheetName,
-        mapping: saved.mapping,
-      });
+      const saved = upsertMappingPresetSqlite(parsed.data);
+      res.status(201).json(saved);
     } catch (err) {
       next(err);
     }

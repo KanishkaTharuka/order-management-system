@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import {
+  listEligibleOrdersForExportSqlite,
+  listExportHistorySqlite,
+} from '../db/repositories/exportsRepo';
 import { AppError } from '../middleware/errorHandler';
-import { requireDatabase } from '../middleware/requireDatabase';
-import { ExportBatchModel } from '../models/ExportBatch';
-import { OrderModel, serializeOrder } from '../models/Order';
+import { requireSqlite } from '../middleware/requireDatabase';
 import {
   confirmExportBatchProcessed,
   generateConfirmedExport,
@@ -18,35 +20,23 @@ const generateExportSchema = z.object({
 
 export function createExportsRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
-  router.get('/eligible', async (req, res, next) => {
+  router.get('/eligible', (req, res, next) => {
     try {
       const includeExported = req.query.includePreviouslyExported === 'true';
-      const query = includeExported
-        ? { status: 'CONFIRMED' }
-        : { status: 'CONFIRMED', exportedAt: null };
-
-      const orders = await OrderModel.find(query).sort({ importedDate: -1 });
-      res.json(orders.map(serializeOrder));
+      const orders = listEligibleOrdersForExportSqlite({
+        includePreviouslyExported: includeExported,
+      });
+      res.json(orders);
     } catch (err) {
       next(err);
     }
   });
 
-  router.get('/history', async (_req, res, next) => {
+  router.get('/history', (_req, res, next) => {
     try {
-      const batches = await ExportBatchModel.find().sort({ exportedAt: -1 }).limit(100).lean();
-      res.json(
-        batches.map((b) => ({
-          id: b._id.toString(),
-          exportedAt: b.exportedAt.toISOString(),
-          fileName: b.fileName,
-          orderCount: b.orderCount,
-          processingStatus: b.processingStatus,
-          confirmedAt: b.confirmedAt ? b.confirmedAt.toISOString() : null,
-        })),
-      );
+      res.json(listExportHistorySqlite(100));
     } catch (err) {
       next(err);
     }

@@ -6,9 +6,11 @@ import {
   ImportPreviewRow,
   OrderPriority,
 } from '@toms/shared';
-import { ImportBatchModel } from '../models/ImportBatch';
-import { LocationModel } from '../models/Location';
-import { OrderModel } from '../models/Order';
+import {
+  commitImportBatchSqlite,
+  listActiveLocationsSqlite,
+  listExistingOrderDedupeInfoSqlite,
+} from '../db/repositories/importsRepo';
 import { parseSpreadsheetFile } from './spreadsheetParser';
 
 export interface ImportOptionsInput {
@@ -41,12 +43,9 @@ export async function generateImportPreview(
 ): Promise<ImportPreviewResponse> {
   const parsed = parseSpreadsheetFile(opts.filePath, opts.sheetName);
 
-  const activeLocations = await LocationModel.find({ isActive: true }).lean();
+  const activeLocations = listActiveLocationsSqlite();
 
-  const existingOrders = await OrderModel.find(
-    {},
-    { orderId: 1, dedupeKey: 1 },
-  ).lean();
+  const existingOrders = listExistingOrderDedupeInfoSqlite();
   const existingOrderIds = new Set(existingOrders.map((o) => o.orderId.trim().toLowerCase()));
   const existingDedupeKeys = new Set(existingOrders.map((o) => o.dedupeKey));
 
@@ -144,7 +143,7 @@ export async function generateImportPreview(
       const lowerOrderId = orderId.toLowerCase();
       if (existingOrderIds.has(lowerOrderId) || existingDedupeKeys.has(dedupeKey)) {
         status = 'DUPLICATE';
-        duplicateReason = 'Already exists in MongoDB Atlas';
+        duplicateReason = 'Already exists in database';
       } else if (seenOrderIdsInFile.has(lowerOrderId) || seenDedupeInFile.has(dedupeKey)) {
         status = 'DUPLICATE';
         duplicateReason = 'Duplicate row within this file';
@@ -203,64 +202,21 @@ export async function commitImport(
         ? 'PARTIAL'
         : 'COMPLETED';
 
-  const batch = await ImportBatchModel.create({
-    importedAt: new Date(),
+  const batch = commitImportBatchSqlite({
     sourceFilename: preview.fileName,
     sheetName: preview.sheetName,
-    columnMappingUsed: opts.mapping,
+    mapping: opts.mapping,
     totalRows: preview.totalRows,
-    importedCount: validRows.length,
-    failedCount: invalidRows.length,
-    duplicateCount: duplicateRows.length,
+    validRows,
+    invalidRows,
+    duplicateRows,
     skippedCount: preview.emptyRowsSkipped,
     status: batchStatus,
-    errorSamples: invalidRows.slice(0, 25).map((r) => ({
-      rowNumber: r.rowNumber,
-      reason: r.errors.join('; '),
-    })),
+    defaultPriority: opts.defaultPriority ?? 'MEDIUM',
   });
 
-  if (validRows.length > 0) {
-    const priority = opts.defaultPriority ?? 'MEDIUM';
-    const importedDate = new Date();
-
-    await OrderModel.insertMany(
-      validRows.map((row) => ({
-        orderId: row.orderId,
-        dedupeKey: row.dedupeKey,
-        customerName: row.customerName,
-        phoneNumber: row.phoneNumber,
-        secondaryPhoneNumber: row.secondaryPhoneNumber ?? '',
-        address: row.address,
-        province: row.province,
-        district: row.district,
-        city: row.city,
-        product: row.product,
-        quantity: row.quantity,
-        orderAmount: row.orderAmount,
-        status: 'PENDING',
-        priority,
-        callOutcome: 'NONE',
-        notes: row.notes,
-        importBatchId: batch._id,
-        importedDate,
-        version: 1,
-      })),
-    );
-  }
-
   return {
-    batch: {
-      id: batch._id.toString(),
-      importedAt: batch.importedAt.toISOString(),
-      sourceFilename: batch.sourceFilename,
-      sheetName: batch.sheetName,
-      totalRows: batch.totalRows,
-      importedCount: batch.importedCount,
-      failedCount: batch.failedCount,
-      duplicateCount: batch.duplicateCount,
-      status: batch.status,
-    },
+    batch,
     importedCount: validRows.length,
     skippedInvalidCount: invalidRows.length,
     skippedDuplicateCount: duplicateRows.length,

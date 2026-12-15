@@ -199,3 +199,16 @@
   - Orders imported without price (`orderAmount === 0`) resolve `product.sellingPriceCents * quantity` on dispatch and write `orderAmount` back to the order in the same transaction; dispatch is blocked if both are `0`.
   - `AD_AUTO` partial unique index migrated safely from `{ source, date }` to `{ source, date, campaignId }` via `ensureAdAutoIndexMigration()`, allowing daily-rule (`campaignId: null`) and campaign entries on the same day while preventing duplicates within each source.
   - Campaign budgets split `totalBudgetCents` across `days` in integer cents, assign `totalBudgetCents % days` to the final day, and auto-deactivate after the last day.
+
+## SQLite Phase B (DB Foundation & Seeders)
+- Installed `better-sqlite3`, `drizzle-orm`, `@types/better-sqlite3`, and `drizzle-kit` in `@toms/backend`.
+- Created `backend/drizzle.config.ts`, `backend/src/db/schema.ts` (14 SQLite tables with `TEXT` UUID primary keys, `COLLATE NOCASE` unique indexes, non-unique `orders.dedupe_key`, `ON DELETE RESTRICT` on `finance_entries.order_id`, and 4 partial unique indexes on `finance_entries`), and initial migration `backend/src/db/migrations/0000_ancient_shape.sql`.
+- Created `backend/src/db/client.ts` (`initSqliteDatabase`, `getDb`, `closeSqliteDatabase`, `createInMemoryTestDb`) with `WAL`, `foreign_keys = ON`, `busy_timeout = 5000`, and automatic Drizzle migrations; added `TOMS_DB_PATH` to `backend/src/config/env.ts` and wired `initSqliteDatabase` in `backend/src/server.ts`.
+- Added SQLite seeders (`seedDefaultFinanceCategoriesSqlite`, `seedLocationsIfEmptySqlite`) alongside existing Mongoose seeders; all existing routes/services remain on Mongoose until Phases C–E.
+- Added `backend/src/__tests__/sqliteFoundation.test.ts` (in-memory SQLite migration, constraints, and seeder tests).
+
+## SQLite Phase C (Orders, Locations, Import/Export, Dashboard, Backup)
+- Added `requireSqlite` middleware and SQLite repositories: `backend/src/db/repositories/ordersRepo.ts`, `locationsRepo.ts`, `importsRepo.ts`, `exportsRepo.ts`.
+- Migrated `orders.ts`, `locations.ts`, `imports.ts`, `exports.ts`, `dashboard.ts`, `backup.ts`, `importService.ts`, and `exportService.ts` from Mongoose to SQLite (preserving `updatedDate`, `version` optimistic locking, `orderAmount` rupees conversion, pagination/filters/priority sorting, and transactional import/export batches).
+- Per Option A, `PATCH /api/v1/orders/:id` (`status: 'DISPATCHED'`) and `POST /api/v1/orders/:id/return` return `503 DISPATCH_RETURN_MIGRATION_PENDING` until Phase E; `orderDispatchFinance.test.ts` and `orderReturnFinance.test.ts` are temporarily skipped (`TODO Phase E`).
+- Converted `ordersAndModels.test.ts`, `importService.test.ts`, and `exportService.test.ts` to in-memory SQLite (`initSqliteDatabase(':memory:')`).

@@ -1,4 +1,8 @@
+import crypto from 'crypto';
+import { and, eq } from 'drizzle-orm';
 import { FinanceEntryType } from '@toms/shared';
+import type { AppDb } from '../db/client';
+import { financeCategories } from '../db/schema';
 import { FinanceCategoryModel } from '../models/FinanceCategory';
 
 interface SeedCategorySpec {
@@ -39,4 +43,42 @@ export async function ensureDefaultFinanceCategories(): Promise<void> {
       );
     }
   }
+}
+
+export function seedDefaultFinanceCategoriesSqlite(db: AppDb): void {
+  db.transaction((tx) => {
+    const now = new Date().toISOString();
+    for (const spec of DEFAULT_FINANCE_CATEGORIES) {
+      // finance_categories.name has COLLATE NOCASE on the unique index, so eq() matches case-insensitively
+      const existing = tx
+        .select()
+        .from(financeCategories)
+        .where(
+          and(
+            eq(financeCategories.type, spec.type),
+            eq(financeCategories.name, spec.name),
+          ),
+        )
+        .get();
+
+      if (!existing) {
+        tx.insert(financeCategories)
+          .values({
+            id: crypto.randomUUID(),
+            type: spec.type,
+            name: spec.name,
+            isSystem: spec.isSystem,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .run();
+      } else if (spec.isSystem && (!existing.isSystem || !existing.isActive)) {
+        tx.update(financeCategories)
+          .set({ isSystem: true, isActive: true, updatedAt: now })
+          .where(eq(financeCategories.id, existing.id))
+          .run();
+      }
+    }
+  });
 }

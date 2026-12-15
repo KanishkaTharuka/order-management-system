@@ -1,9 +1,10 @@
+import crypto from 'crypto';
 import ExcelJS from 'exceljs';
-import { Types } from 'mongoose';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { OrderRecord } from '@toms/shared';
-import { ExportBatchModel } from '../models/ExportBatch';
-import { OrderModel } from '../models/Order';
+import { closeSqliteDatabase, getDb, initSqliteDatabase } from '../db/client';
+import { orders } from '../db/schema';
 import {
   buildConfirmedOrdersWorkbook,
   confirmExportBatchProcessed,
@@ -11,7 +12,7 @@ import {
 } from '../services/exportService';
 
 const sampleConfirmedOrder: OrderRecord = {
-  id: new Types.ObjectId().toString(),
+  id: crypto.randomUUID(),
   orderId: '7717163008702660871',
   customerName: 'Anoma Daranagama',
   phoneNumber: '0714328727',
@@ -33,9 +34,13 @@ const sampleConfirmedOrder: OrderRecord = {
   version: 2,
 };
 
-describe('ExcelJS Export & Batch Tracking (Phase 7)', () => {
+describe('ExcelJS Export & Batch Tracking (SQLite)', () => {
+  beforeEach(() => {
+    initSqliteDatabase(':memory:');
+  });
+
   afterEach(() => {
-    vi.restoreAllMocks();
+    closeSqliteDatabase();
   });
 
   it('generates valid Standard TOMS .xlsx workbook preserving phone strings', async () => {
@@ -87,70 +92,80 @@ describe('ExcelJS Export & Batch Tracking (Phase 7)', () => {
     ]);
   });
 
-  it('queries strictly CONFIRMED orders and creates GENERATED batch without auto-marking exported', async () => {
-    const doc = new OrderModel({
-      ...sampleConfirmedOrder,
-      _id: new Types.ObjectId(sampleConfirmedOrder.id),
-      dedupeKey: 'dk1',
-      importedDate: new Date(sampleConfirmedOrder.importedDate),
-      updatedDate: new Date(sampleConfirmedOrder.updatedDate),
-    });
+  it('queries strictly CONFIRMED orders, creates GENERATED batch without marking exported, and marks exportedAt on confirm', async () => {
+    const db = getDb();
+    db.insert(orders)
+      .values({
+        id: sampleConfirmedOrder.id,
+        orderId: sampleConfirmedOrder.orderId,
+        dedupeKey: 'dk1',
+        customerName: sampleConfirmedOrder.customerName,
+        phoneNumber: sampleConfirmedOrder.phoneNumber,
+        secondaryPhoneNumber: sampleConfirmedOrder.secondaryPhoneNumber ?? '',
+        address: sampleConfirmedOrder.address,
+        province: sampleConfirmedOrder.province,
+        district: sampleConfirmedOrder.district,
+        city: sampleConfirmedOrder.city,
+        product: sampleConfirmedOrder.product,
+        quantity: sampleConfirmedOrder.quantity,
+        orderAmountCents: Math.round(sampleConfirmedOrder.orderAmount * 100),
+        status: 'CONFIRMED',
+        priority: sampleConfirmedOrder.priority,
+        callOutcome: sampleConfirmedOrder.callOutcome,
+        notes: sampleConfirmedOrder.notes,
+        importedDate: sampleConfirmedOrder.importedDate,
+        updatedDate: sampleConfirmedOrder.updatedDate,
+        exportedAt: null,
+        version: 2,
+      })
+      .run();
 
-    const findSpy = vi.spyOn(OrderModel, 'find').mockReturnValue({
-      sort: vi.fn().mockResolvedValue([doc]),
-    } as never);
-
-    const batchId = new Types.ObjectId();
-    vi.spyOn(ExportBatchModel, 'create').mockResolvedValue({
-      _id: batchId,
-      exportedAt: new Date('2026-12-12T12:00:00.000Z'),
-      fileName: 'TOMS_Confirmed_Orders_2026-12-12.xlsx',
-      orderIds: [doc._id],
-      orderCount: 1,
-      processingStatus: 'GENERATED',
-      confirmedAt: null,
-    } as never);
-
-    const updateSpy = vi.spyOn(OrderModel, 'updateMany');
+    // Non-confirmed order must be excluded
+    db.insert(orders)
+      .values({
+        id: crypto.randomUUID(),
+        orderId: 'PENDING-1',
+        dedupeKey: 'dk2',
+        customerName: 'Pending User',
+        phoneNumber: '0771111111',
+        address: '1 Road',
+        province: 'Western Province',
+        district: 'Colombo',
+        city: 'Colombo',
+        product: 'Serum',
+        quantity: 1,
+        orderAmountCents: 100000,
+        status: 'PENDING',
+      })
+      .run();
 
     const res = await generateConfirmedExport({ format: 'STANDARD_TOMS' });
-
-    expect(findSpy).toHaveBeenCalledWith({ status: 'CONFIRMED', exportedAt: null });
     expect(res.batch.processingStatus).toBe('GENERATED');
     expect(res.exportedOrderCount).toBe(1);
     expect(res.fileBase64).toBeDefined();
-    expect(updateSpy).not.toHaveBeenCalled();
-  });
 
-  it('marks orders exportedAt only when export batch is explicitly confirmed', async () => {
-    const batchId = new Types.ObjectId();
-    const orderId = new Types.ObjectId();
-    const saveMock = vi.fn().mockResolvedValue(undefined);
+    const beforeConfirm = db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, sampleConfirmedOrder.id))
+      .get();
+    expect(beforeConfirm?.exportedAt).toBeNull();
 
-    vi.spyOn(ExportBatchModel, 'findById').mockResolvedValue({
-      _id: batchId,
-      exportedAt: new Date('2026-12-12T12:00:00.000Z'),
-      fileName: 'TOMS_Confirmed_Orders_2026-12-12.xlsx',
-      orderIds: [orderId],
-      orderCount: 1,
-      processingStatus: 'GENERATED',
-      confirmedAt: null,
-      save: saveMock,
-    } as never);
-
-    const updateManySpy = vi
-      .spyOn(OrderModel, 'updateMany')
-      .mockResolvedValue({ modifiedCount: 1 } as never);
-
-    const confirmed = await confirmExportBatchProcessed(batchId.toString());
-
+    const confirmed = await confirmExportBatchProcessed(res.batch.id);
     expect(confirmed.processingStatus).toBe('CONFIRMED_PROCESSED');
-    expect(saveMock).toHaveBeenCalledTimes(1);
-    expect(updateManySpy).toHaveBeenCalledWith(
-      { _id: { $in: [orderId] }, status: 'CONFIRMED' },
-      expect.objectContaining({
-        $set: expect.objectContaining({ lastExportBatchId: batchId }),
-      }),
-    );
+    expect(confirmed.confirmedAt).not.toBeNull();
+
+    const afterConfirm = db
+      .select()
+      .from(orders)
+      .where(eq(orders.id, sampleConfirmedOrder.id))
+      .get();
+    expect(afterConfirm?.exportedAt).not.toBeNull();
+    expect(afterConfirm?.lastExportBatchId).toBe(res.batch.id);
+    expect(afterConfirm?.version).toBe(3);
+
+    // Calling confirm twice is idempotent
+    const confirmedAgain = await confirmExportBatchProcessed(res.batch.id);
+    expect(confirmedAgain.processingStatus).toBe('CONFIRMED_PROCESSED');
   });
 });

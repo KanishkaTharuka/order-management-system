@@ -1,16 +1,19 @@
 import fs from 'fs';
 import path from 'path';
 import ExcelJS from 'exceljs';
-import { FilterQuery, Types } from 'mongoose';
 import {
   ExportFormatType,
   ExportGenerateRequest,
   ExportGenerateResponse,
   OrderRecord,
 } from '@toms/shared';
+import {
+  confirmExportBatchProcessedSqlite,
+  createExportBatchSqlite,
+  listEligibleOrdersForExportSqlite,
+} from '../db/repositories/exportsRepo';
+import { isValidUuid } from '../db/repositories/ordersRepo';
 import { AppError } from '../middleware/errorHandler';
-import { ExportBatchModel } from '../models/ExportBatch';
-import { OrderDocument, OrderModel, serializeOrder } from '../models/Order';
 
 interface ColumnSpec {
   header: string;
@@ -143,22 +146,19 @@ export async function generateConfirmedExport(
   req: ExportGenerateRequest,
 ): Promise<ExportGenerateResponse> {
   // Strict rule: ONLY CONFIRMED orders may ever be exported
-  const query: FilterQuery<OrderDocument> = { status: 'CONFIRMED' };
-
+  let validIds: string[] | undefined;
   if (req.orderIds && req.orderIds.length > 0) {
-    const validIds = req.orderIds.filter((id) => Types.ObjectId.isValid(id));
+    validIds = req.orderIds.filter((id) => isValidUuid(id));
     if (validIds.length === 0) {
       throw new AppError('No valid order IDs selected for export.', 400, 'VALIDATION_ERROR');
     }
-    query._id = { $in: validIds };
   }
 
-  if (!req.includePreviouslyExported) {
-    query.exportedAt = null;
-  }
-
-  const docs = await OrderModel.find(query).sort({ importedDate: -1 });
-  if (docs.length === 0) {
+  const orders = listEligibleOrdersForExportSqlite({
+    orderIds: validIds,
+    includePreviouslyExported: Boolean(req.includePreviouslyExported),
+  });
+  if (orders.length === 0) {
     throw new AppError(
       'No eligible confirmed orders found for export.',
       400,
@@ -166,18 +166,17 @@ export async function generateConfirmedExport(
     );
   }
 
-  const orders = docs.map(serializeOrder);
-  const exportedAt = new Date();
+  const exportedAt = new Date().toISOString();
   const defaultFileName =
     req.format === 'COURIER_UPLOAD'
-      ? `TOMS_Courier_Upload_${exportedAt.toISOString().slice(0, 10)}.xlsx`
-      : `TOMS_Confirmed_Orders_${exportedAt.toISOString().slice(0, 10)}.xlsx`;
+      ? `TOMS_Courier_Upload_${exportedAt.slice(0, 10)}.xlsx`
+      : `TOMS_Confirmed_Orders_${exportedAt.slice(0, 10)}.xlsx`;
 
   const fileName = req.targetPath ? path.basename(req.targetPath) : defaultFileName;
   const buffer = await buildConfirmedOrdersWorkbook(
     orders,
     req.format,
-    exportedAt.toISOString(),
+    exportedAt,
   );
 
   if (req.targetPath) {
@@ -186,74 +185,25 @@ export async function generateConfirmedExport(
   }
 
   // Record batch as GENERATED without marking orders exported until user confirms processing
-  const batch = await ExportBatchModel.create({
+  const batch = createExportBatchSqlite({
     exportedAt,
     fileName,
-    orderIds: docs.map((d) => d._id),
-    orderCount: docs.length,
-    processingStatus: 'GENERATED',
-    confirmedAt: null,
+    orderIds: orders.map((o) => o.id),
   });
 
   return {
-    batch: {
-      id: batch._id.toString(),
-      exportedAt: batch.exportedAt.toISOString(),
-      fileName: batch.fileName,
-      orderCount: batch.orderCount,
-      processingStatus: batch.processingStatus,
-      confirmedAt: null,
-    },
+    batch,
     fileName,
     savedPath: req.targetPath,
     fileBase64: req.targetPath ? undefined : buffer.toString('base64'),
-    exportedOrderCount: docs.length,
+    exportedOrderCount: orders.length,
   };
 }
 
 export async function confirmExportBatchProcessed(batchId: string) {
-  if (!Types.ObjectId.isValid(batchId)) {
+  if (!isValidUuid(batchId)) {
     throw new AppError('Invalid export batch ID.', 400, 'INVALID_ID');
   }
 
-  const batch = await ExportBatchModel.findById(batchId);
-  if (!batch) {
-    throw new AppError('Export batch not found.', 404, 'BATCH_NOT_FOUND');
-  }
-
-  if (batch.processingStatus === 'CONFIRMED_PROCESSED') {
-    return {
-      id: batch._id.toString(),
-      exportedAt: batch.exportedAt.toISOString(),
-      fileName: batch.fileName,
-      orderCount: batch.orderCount,
-      processingStatus: batch.processingStatus,
-      confirmedAt: batch.confirmedAt ? batch.confirmedAt.toISOString() : null,
-    };
-  }
-
-  const confirmedAt = new Date();
-  batch.processingStatus = 'CONFIRMED_PROCESSED';
-  batch.confirmedAt = confirmedAt;
-  await batch.save();
-
-  await OrderModel.updateMany(
-    { _id: { $in: batch.orderIds }, status: 'CONFIRMED' },
-    {
-      $set: {
-        exportedAt: confirmedAt,
-        lastExportBatchId: batch._id,
-      },
-      $inc: { version: 1 },
-    },
-  );
-
-  return {
-    id: batch._id.toString(),
-    exportedAt: batch.exportedAt.toISOString(),
-    fileName: batch.fileName,
-    orderCount: batch.orderCount,
-    processingStatus: batch.processingStatus,
-    confirmedAt: confirmedAt.toISOString(),
-  };
+  return confirmExportBatchProcessedSqlite(batchId);
 }

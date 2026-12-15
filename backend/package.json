@@ -5,14 +5,17 @@
   "main": "./dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "tsc && node -e \"const fs=require('fs');if(fs.existsSync('src/db/migrations')){fs.cpSync('src/db/migrations','dist/db/migrations',{recursive:true});}\"",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@toms/shared": "*",
+    "better-sqlite3": "^13.2.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
+    "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "helmet": "^8.1.0",
@@ -21,10 +24,12 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.1",
     "@types/node": "^22.13.10",
     "@types/supertest": "^6.0.2",
+    "drizzle-kit": "^0.31.11",
     "supertest": "^7.0.0",
     "tsx": "^4.19.3",
     "vitest": "^3.0.9"

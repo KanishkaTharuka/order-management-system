@@ -19,6 +19,10 @@ const envSchema = z.object({
     .string()
     .default('http://localhost:5173,http://127.0.0.1:5173'),
   MONGODB_URI: z.string().optional(),
+  TOMS_DB_PATH: z
+    .string()
+    .min(1)
+    .default(path.resolve(__dirname, '../../data/toms.db')),
 });
 
 export type BackendEnv = z.infer<typeof envSchema>;

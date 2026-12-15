@@ -168,8 +168,8 @@ Side effects and non-effects:
   expense simply remains. (There is no 0-amount "loss" entry.)
 - **Packaging is never reversed. The outbound `Courier` expense is
   never reversed.** Only the combined income (which contains the
-  shipping fee) is reversed via entry 1. See "Questions / Possible
-  issues" — `FINANCE_PROGRESS.md` describes this step differently.
+  shipping fee) is reversed via entry 1.
+  **Owner decision:** On RETURN, the outbound `Courier` and `Packaging` expenses are intentionally NOT reversed because these costs are not recoverable. This is correct behavior, not a bug, and must be preserved in the migration.
 - Order update (same transaction, filtered on
   `status: DISPATCHED` + `financeRecorded: true`):
   `status: RETURNED`, `returnedAt: now`, `returnCondition`,

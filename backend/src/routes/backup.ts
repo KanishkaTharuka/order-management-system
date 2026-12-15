@@ -1,30 +1,23 @@
 import { Router } from 'express';
-import { requireDatabase } from '../middleware/requireDatabase';
-import { ExportBatchModel } from '../models/ExportBatch';
-import { ImportBatchModel } from '../models/ImportBatch';
-import { LocationModel, serializeLocation } from '../models/Location';
-import { OrderModel, serializeOrder } from '../models/Order';
+import { listAllExportBatchesForBackupSqlite } from '../db/repositories/exportsRepo';
+import { listAllImportBatchesForBackupSqlite } from '../db/repositories/importsRepo';
+import { listLocationsSqlite } from '../db/repositories/locationsRepo';
+import { listAllOrdersForBackupSqlite } from '../db/repositories/ordersRepo';
+import { requireSqlite } from '../middleware/requireDatabase';
 
 export function createBackupRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
-  router.get('/export', async (_req, res, next) => {
+  router.get('/export', (_req, res, next) => {
     try {
-      const [orders, locations, importBatches, exportBatches] = await Promise.all([
-        OrderModel.find().sort({ importedDate: -1 }),
-        LocationModel.find().sort({ province: 1, district: 1, city: 1 }),
-        ImportBatchModel.find().sort({ importedAt: -1 }).lean(),
-        ExportBatchModel.find().sort({ exportedAt: -1 }).lean(),
-      ]);
-
       res.json({
         exportedAt: new Date().toISOString(),
         schemaVersion: 1,
-        orders: orders.map(serializeOrder),
-        locations: locations.map(serializeLocation),
-        importBatches,
-        exportBatches,
+        orders: listAllOrdersForBackupSqlite(),
+        locations: listLocationsSqlite(),
+        importBatches: listAllImportBatchesForBackupSqlite(),
+        exportBatches: listAllExportBatchesForBackupSqlite(),
       });
     } catch (err) {
       next(err);
