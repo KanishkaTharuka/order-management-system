@@ -1,6 +1,5 @@
 import mongoose from 'mongoose';
 import { ensureAdAutoIndexMigration } from '../models/FinanceEntry';
-import { seedLocationsIfEmpty } from '../services/locationSeeder';
 
 let currentConfiguredUri: string | null = null;
 let lastConnectionError: string | null = null;
@@ -98,7 +97,6 @@ export async function connectDatabase(uri?: string): Promise<boolean> {
     });
     lastConnectionError = null;
     console.log('[TOMS DB] Connected to MongoDB Atlas.');
-    await seedLocationsIfEmpty();
     await ensureAdAutoIndexMigration();
     return true;
   } catch (err) {

@@ -1,25 +1,28 @@
 import { Router } from 'express';
-import { SortOrder, Types } from 'mongoose';
+import { FinanceEntryType } from '@toms/shared';
+import {
+  createFinanceEntrySqlite,
+  deleteFinanceEntrySqlite,
+  ensureFinanceCategoriesSqlite,
+  findFinanceCategoryByNameNocaseSqlite,
+  getFinanceEntryByIdSqlite,
+  listFinanceEntriesSqlite,
+  updateFinanceEntrySqlite,
+} from '../db/repositories/financeRepo';
+import { isValidUuid } from '../db/repositories/ordersRepo';
 import { AppError } from '../middleware/errorHandler';
-import { requireDatabase } from '../middleware/requireDatabase';
-import { FinanceCategoryModel } from '../models/FinanceCategory';
-import { FinanceEntryModel, serializeFinanceEntry } from '../models/FinanceEntry';
-import { ensureDefaultFinanceCategories } from '../services/categorySeeder';
+import { requireSqlite } from '../middleware/requireDatabase';
 import {
   createFinanceEntrySchema,
   financeEntryListQuerySchema,
   updateFinanceEntrySchema,
 } from '../validators/financeValidators';
 
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 export function createFinanceEntriesRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
-  router.get('/', async (req, res, next) => {
+  router.get('/', (req, res, next) => {
     try {
       const parsed = financeEntryListQuerySchema.safeParse(req.query);
       if (!parsed.success) {
@@ -30,67 +33,15 @@ export function createFinanceEntriesRouter(): Router {
         );
       }
 
-      const { type, search, category, source, dateFrom, dateTo, sortBy, page, limit } = parsed.data;
-      const filter: Record<string, unknown> = { type };
-
-      if (category) {
-        filter.category = category;
-      }
-      if (source) {
-        filter.source = source;
-      }
-      if (dateFrom || dateTo) {
-        const range: Record<string, string> = {};
-        if (dateFrom) range.$gte = dateFrom;
-        if (dateTo) range.$lte = dateTo;
-        filter.date = range;
-      }
-      if (search) {
-        const rx = new RegExp(escapeRegex(search), 'i');
-        filter.$or = [{ category: rx }, { note: rx }];
-      }
-
-      const sortMap: Record<typeof sortBy, Record<string, SortOrder>> = {
-        NEWEST: { date: -1, createdAt: -1 },
-        OLDEST: { date: 1, createdAt: 1 },
-        HIGHEST_AMOUNT: { amountCents: -1, date: -1 },
-      };
-
-      const skip = (page - 1) * limit;
-      const [items, total, agg] = await Promise.all([
-        FinanceEntryModel.find(filter).sort(sortMap[sortBy]).skip(skip).limit(limit),
-        FinanceEntryModel.countDocuments(filter),
-        FinanceEntryModel.aggregate<{ total: number }>([
-          { $match: filter },
-          {
-            $group: {
-              _id: null,
-              total: {
-                $sum: {
-                  $cond: ['$isReversal', { $multiply: ['$amountCents', -1] }, '$amountCents'],
-                },
-              },
-            },
-          },
-        ]),
-      ]);
-
-      res.json({
-        items: items.map(serializeFinanceEntry),
-        total,
-        page,
-        limit,
-        totalPages: Math.max(1, Math.ceil(total / limit)),
-        filteredTotalCents: agg[0]?.total ?? 0,
-      });
+      res.json(listFinanceEntriesSqlite(parsed.data));
     } catch (err) {
       next(err);
     }
   });
 
-  router.post('/', async (req, res, next) => {
+  router.post('/', (req, res, next) => {
     try {
-      await ensureDefaultFinanceCategories();
+      ensureFinanceCategoriesSqlite();
       const parsed = createFinanceEntrySchema.safeParse(req.body);
       if (!parsed.success) {
         throw new AppError(
@@ -100,11 +51,11 @@ export function createFinanceEntriesRouter(): Router {
         );
       }
 
-      const cat = await FinanceCategoryModel.findOne({
-        type: parsed.data.type,
-        name: parsed.data.category,
-        isActive: true,
-      }).collation({ locale: 'en', strength: 2 });
+      const cat = findFinanceCategoryByNameNocaseSqlite(
+        parsed.data.type,
+        parsed.data.category,
+        { activeOnly: true },
+      );
 
       if (!cat) {
         throw new AppError(
@@ -114,22 +65,20 @@ export function createFinanceEntriesRouter(): Router {
         );
       }
 
-      const created = await FinanceEntryModel.create({
+      const created = createFinanceEntrySqlite({
         ...parsed.data,
         category: cat.name,
-        note: parsed.data.note ?? '',
-        source: 'MANUAL',
       });
 
-      res.status(201).json(serializeFinanceEntry(created));
+      res.status(201).json(created);
     } catch (err) {
       next(err);
     }
   });
 
-  router.patch('/:id', async (req, res, next) => {
+  router.patch('/:id', (req, res, next) => {
     try {
-      if (!Types.ObjectId.isValid(req.params.id)) {
+      if (!isValidUuid(req.params.id)) {
         throw new AppError('Invalid entry identifier.', 400, 'INVALID_ID');
       }
 
@@ -142,7 +91,7 @@ export function createFinanceEntriesRouter(): Router {
         );
       }
 
-      const existing = await FinanceEntryModel.findById(req.params.id);
+      const existing = getFinanceEntryByIdSqlite(req.params.id);
       if (!existing) {
         throw new AppError('Finance entry not found.', 404, 'ENTRY_NOT_FOUND');
       }
@@ -165,13 +114,13 @@ export function createFinanceEntriesRouter(): Router {
         }
       }
 
-      const updateFields: Record<string, unknown> = { ...parsed.data };
+      const updateFields = { ...parsed.data };
       if (parsed.data.category !== undefined) {
-        const cat = await FinanceCategoryModel.findOne({
-          type: existing.type,
-          name: parsed.data.category,
-          isActive: true,
-        }).collation({ locale: 'en', strength: 2 });
+        const cat = findFinanceCategoryByNameNocaseSqlite(
+          existing.type as FinanceEntryType,
+          parsed.data.category,
+          { activeOnly: true },
+        );
 
         if (!cat) {
           throw new AppError(
@@ -183,25 +132,20 @@ export function createFinanceEntriesRouter(): Router {
         updateFields.category = cat.name;
       }
 
-      const updated = await FinanceEntryModel.findByIdAndUpdate(
-        existing._id,
-        { $set: updateFields },
-        { new: true, runValidators: true },
-      );
-
-      res.json(serializeFinanceEntry(updated!));
+      const updated = updateFinanceEntrySqlite(existing.id, updateFields);
+      res.json(updated);
     } catch (err) {
       next(err);
     }
   });
 
-  router.delete('/:id', async (req, res, next) => {
+  router.delete('/:id', (req, res, next) => {
     try {
-      if (!Types.ObjectId.isValid(req.params.id)) {
+      if (!isValidUuid(req.params.id)) {
         throw new AppError('Invalid entry identifier.', 400, 'INVALID_ID');
       }
 
-      const existing = await FinanceEntryModel.findById(req.params.id);
+      const existing = getFinanceEntryByIdSqlite(req.params.id);
       if (!existing) {
         throw new AppError('Finance entry not found.', 404, 'ENTRY_NOT_FOUND');
       }
@@ -214,8 +158,8 @@ export function createFinanceEntriesRouter(): Router {
         );
       }
 
-      await FinanceEntryModel.findByIdAndDelete(existing._id);
-      res.json({ deleted: true, id: existing._id.toString() });
+      deleteFinanceEntrySqlite(existing.id);
+      res.json({ deleted: true, id: existing.id });
     } catch (err) {
       next(err);
     }

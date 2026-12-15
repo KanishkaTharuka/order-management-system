@@ -1,16 +1,16 @@
-import { Types } from 'mongoose';
 import { z } from 'zod';
+import { isValidUuid } from '../db/repositories/ordersRepo';
 
-const objectIdString = (label: string) =>
-  z.string().trim().refine((val) => Types.ObjectId.isValid(val), {
+const uuidString = (label: string) =>
+  z.string().trim().refine((val) => isValidUuid(val), {
     message: `Invalid ${label} identifier.`,
   });
 
 const dateStringRegex = /^\d{4}-\d{2}-\d{2}$/;
 
 export const createStockPurchaseSchema = z.object({
-  productId: objectIdString('product'),
-  supplierId: objectIdString('supplier'),
+  productId: uuidString('product'),
+  supplierId: uuidString('supplier'),
   quantity: z
     .number()
     .int('Quantity must be a whole number')

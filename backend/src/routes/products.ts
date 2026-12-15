@@ -1,59 +1,37 @@
 import { Router } from 'express';
-import { Types } from 'mongoose';
+import { isValidUuid } from '../db/repositories/ordersRepo';
+import {
+  createProductSqlite,
+  findProductByNameNocaseSqlite,
+  listProductsSqlite,
+  listUnmatchedOrderNamesSqlite,
+  updateProductSqlite,
+} from '../db/repositories/productsRepo';
 import { AppError } from '../middleware/errorHandler';
-import { requireDatabase } from '../middleware/requireDatabase';
-import { OrderModel } from '../models/Order';
-import { ProductModel, serializeProduct } from '../models/Product';
+import { requireSqlite } from '../middleware/requireDatabase';
 import { createProductSchema, updateProductSchema } from '../validators/productValidators';
 
 export function createProductsRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
-  router.get('/', async (_req, res, next) => {
+  router.get('/', (_req, res, next) => {
     try {
-      const products = await ProductModel.find().sort({ name: 1 });
-      res.json(products.map(serializeProduct));
+      res.json(listProductsSqlite());
     } catch (err) {
       next(err);
     }
   });
 
-  router.get('/unmatched-order-names', async (_req, res, next) => {
+  router.get('/unmatched-order-names', (_req, res, next) => {
     try {
-      const [products, orderAgg] = await Promise.all([
-        ProductModel.find({}, { name: 1 }).lean(),
-        OrderModel.aggregate<{ _id: string; orderCount: number }>([
-          { $group: { _id: '$product', orderCount: { $sum: 1 } } },
-        ]),
-      ]);
-
-      const knownNames = new Set(products.map((p) => p.name.trim().toLowerCase()));
-      const merged = new Map<string, { name: string; orderCount: number }>();
-
-      for (const row of orderAgg) {
-        const trimmed = (row._id ?? '').trim();
-        if (!trimmed) continue;
-        const lower = trimmed.toLowerCase();
-        if (knownNames.has(lower)) continue;
-        const existing = merged.get(lower);
-        if (existing) {
-          existing.orderCount += row.orderCount;
-        } else {
-          merged.set(lower, { name: trimmed, orderCount: row.orderCount });
-        }
-      }
-
-      const result = Array.from(merged.values()).sort(
-        (a, b) => b.orderCount - a.orderCount || a.name.localeCompare(b.name),
-      );
-      res.json(result);
+      res.json(listUnmatchedOrderNamesSqlite());
     } catch (err) {
       next(err);
     }
   });
 
-  router.post('/', async (req, res, next) => {
+  router.post('/', (req, res, next) => {
     try {
       const parsed = createProductSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -64,24 +42,21 @@ export function createProductsRouter(): Router {
         );
       }
 
-      const existing = await ProductModel.findOne({
-        name: parsed.data.name,
-      }).collation({ locale: 'en', strength: 2 });
-
+      const existing = findProductByNameNocaseSqlite(parsed.data.name);
       if (existing) {
         throw new AppError('A product with this name already exists.', 409, 'DUPLICATE_PRODUCT');
       }
 
-      const created = await ProductModel.create(parsed.data);
-      res.status(201).json(serializeProduct(created));
+      const created = createProductSqlite(parsed.data);
+      res.status(201).json(created);
     } catch (err) {
       next(err);
     }
   });
 
-  router.patch('/:id', async (req, res, next) => {
+  router.patch('/:id', (req, res, next) => {
     try {
-      if (!Types.ObjectId.isValid(req.params.id)) {
+      if (!isValidUuid(req.params.id)) {
         throw new AppError('Invalid product identifier.', 400, 'INVALID_ID');
       }
 
@@ -95,27 +70,18 @@ export function createProductsRouter(): Router {
       }
 
       if (parsed.data.name !== undefined) {
-        const duplicate = await ProductModel.findOne({
-          _id: { $ne: req.params.id },
-          name: parsed.data.name,
-        }).collation({ locale: 'en', strength: 2 });
-
+        const duplicate = findProductByNameNocaseSqlite(parsed.data.name, req.params.id);
         if (duplicate) {
           throw new AppError('A product with this name already exists.', 409, 'DUPLICATE_PRODUCT');
         }
       }
 
-      const updated = await ProductModel.findByIdAndUpdate(
-        req.params.id,
-        { $set: parsed.data },
-        { new: true, runValidators: true },
-      );
-
+      const updated = updateProductSqlite(req.params.id, parsed.data);
       if (!updated) {
         throw new AppError('Product not found.', 404, 'PRODUCT_NOT_FOUND');
       }
 
-      res.json(serializeProduct(updated));
+      res.json(updated);
     } catch (err) {
       next(err);
     }

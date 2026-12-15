@@ -1,9 +1,16 @@
 import { Router } from 'express';
-import { Types } from 'mongoose';
+import { FinanceEntryType } from '@toms/shared';
+import {
+  createFinanceCategorySqlite,
+  ensureFinanceCategoriesSqlite,
+  findFinanceCategoryByNameNocaseSqlite,
+  getFinanceCategoryByIdSqlite,
+  listFinanceCategoriesSqlite,
+  updateFinanceCategorySqlite,
+} from '../db/repositories/financeRepo';
+import { isValidUuid } from '../db/repositories/ordersRepo';
 import { AppError } from '../middleware/errorHandler';
-import { requireDatabase } from '../middleware/requireDatabase';
-import { FinanceCategoryModel, serializeFinanceCategory } from '../models/FinanceCategory';
-import { ensureDefaultFinanceCategories } from '../services/categorySeeder';
+import { requireSqlite } from '../middleware/requireDatabase';
 import {
   createFinanceCategorySchema,
   updateFinanceCategorySchema,
@@ -11,32 +18,25 @@ import {
 
 export function createFinanceCategoriesRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
-  router.get('/', async (req, res, next) => {
+  router.get('/', (req, res, next) => {
     try {
-      await ensureDefaultFinanceCategories();
-      const filter: Record<string, unknown> = {};
-      if (req.query.type === 'INCOME' || req.query.type === 'EXPENSE') {
-        filter.type = req.query.type;
-      }
-      if (req.query.activeOnly === 'true') {
-        filter.isActive = true;
-      }
+      const type =
+        req.query.type === 'INCOME' || req.query.type === 'EXPENSE'
+          ? (req.query.type as FinanceEntryType)
+          : undefined;
+      const activeOnly = req.query.activeOnly === 'true';
 
-      const categories = await FinanceCategoryModel.find(filter).sort({
-        isSystem: -1,
-        name: 1,
-      });
-      res.json(categories.map(serializeFinanceCategory));
+      res.json(listFinanceCategoriesSqlite({ type, activeOnly }));
     } catch (err) {
       next(err);
     }
   });
 
-  router.post('/', async (req, res, next) => {
+  router.post('/', (req, res, next) => {
     try {
-      await ensureDefaultFinanceCategories();
+      ensureFinanceCategoriesSqlite();
       const parsed = createFinanceCategorySchema.safeParse(req.body);
       if (!parsed.success) {
         throw new AppError(
@@ -46,11 +46,10 @@ export function createFinanceCategoriesRouter(): Router {
         );
       }
 
-      const existing = await FinanceCategoryModel.findOne({
-        type: parsed.data.type,
-        name: parsed.data.name,
-      }).collation({ locale: 'en', strength: 2 });
-
+      const existing = findFinanceCategoryByNameNocaseSqlite(
+        parsed.data.type,
+        parsed.data.name,
+      );
       if (existing) {
         throw new AppError(
           'A category with this name already exists for this type.',
@@ -59,20 +58,16 @@ export function createFinanceCategoriesRouter(): Router {
         );
       }
 
-      const created = await FinanceCategoryModel.create({
-        ...parsed.data,
-        isSystem: false,
-        isActive: true,
-      });
-      res.status(201).json(serializeFinanceCategory(created));
+      const created = createFinanceCategorySqlite(parsed.data);
+      res.status(201).json(created);
     } catch (err) {
       next(err);
     }
   });
 
-  router.patch('/:id', async (req, res, next) => {
+  router.patch('/:id', (req, res, next) => {
     try {
-      if (!Types.ObjectId.isValid(req.params.id)) {
+      if (!isValidUuid(req.params.id)) {
         throw new AppError('Invalid category identifier.', 400, 'INVALID_ID');
       }
 
@@ -85,7 +80,7 @@ export function createFinanceCategoriesRouter(): Router {
         );
       }
 
-      const existing = await FinanceCategoryModel.findById(req.params.id);
+      const existing = getFinanceCategoryByIdSqlite(req.params.id);
       if (!existing) {
         throw new AppError('Category not found.', 404, 'CATEGORY_NOT_FOUND');
       }
@@ -105,12 +100,11 @@ export function createFinanceCategoriesRouter(): Router {
       }
 
       if (parsed.data.name !== undefined) {
-        const duplicate = await FinanceCategoryModel.findOne({
-          _id: { $ne: existing._id },
-          type: existing.type,
-          name: parsed.data.name,
-        }).collation({ locale: 'en', strength: 2 });
-
+        const duplicate = findFinanceCategoryByNameNocaseSqlite(
+          existing.type as FinanceEntryType,
+          parsed.data.name,
+          { excludeId: existing.id },
+        );
         if (duplicate) {
           throw new AppError(
             'A category with this name already exists for this type.',
@@ -120,13 +114,8 @@ export function createFinanceCategoriesRouter(): Router {
         }
       }
 
-      const updated = await FinanceCategoryModel.findByIdAndUpdate(
-        existing._id,
-        { $set: parsed.data },
-        { new: true, runValidators: true },
-      );
-
-      res.json(serializeFinanceCategory(updated!));
+      const updated = updateFinanceCategorySqlite(existing.id, parsed.data);
+      res.json(updated);
     } catch (err) {
       next(err);
     }

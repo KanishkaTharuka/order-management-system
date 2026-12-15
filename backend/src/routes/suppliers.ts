@@ -1,28 +1,29 @@
 import { Router } from 'express';
-import { Types } from 'mongoose';
+import { isValidUuid } from '../db/repositories/ordersRepo';
+import {
+  createSupplierSqlite,
+  findSupplierByNameNocaseSqlite,
+  listSuppliersSqlite,
+  updateSupplierSqlite,
+} from '../db/repositories/suppliersRepo';
 import { AppError } from '../middleware/errorHandler';
-import { requireDatabase } from '../middleware/requireDatabase';
-import { SupplierModel, serializeSupplier } from '../models/Supplier';
+import { requireSqlite } from '../middleware/requireDatabase';
 import { createSupplierSchema, updateSupplierSchema } from '../validators/supplierValidators';
 
 export function createSuppliersRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
-  router.get('/', async (req, res, next) => {
+  router.get('/', (req, res, next) => {
     try {
-      const filter: Record<string, unknown> = {};
-      if (req.query.activeOnly === 'true') {
-        filter.isActive = true;
-      }
-      const suppliers = await SupplierModel.find(filter).sort({ isActive: -1, name: 1 });
-      res.json(suppliers.map(serializeSupplier));
+      const activeOnly = req.query.activeOnly === 'true';
+      res.json(listSuppliersSqlite(activeOnly));
     } catch (err) {
       next(err);
     }
   });
 
-  router.post('/', async (req, res, next) => {
+  router.post('/', (req, res, next) => {
     try {
       const parsed = createSupplierSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -33,27 +34,21 @@ export function createSuppliersRouter(): Router {
         );
       }
 
-      const existing = await SupplierModel.findOne({
-        name: parsed.data.name,
-      }).collation({ locale: 'en', strength: 2 });
-
+      const existing = findSupplierByNameNocaseSqlite(parsed.data.name);
       if (existing) {
         throw new AppError('A supplier with this name already exists.', 409, 'DUPLICATE_SUPPLIER');
       }
 
-      const created = await SupplierModel.create({
-        ...parsed.data,
-        isActive: true,
-      });
-      res.status(201).json(serializeSupplier(created));
+      const created = createSupplierSqlite(parsed.data);
+      res.status(201).json(created);
     } catch (err) {
       next(err);
     }
   });
 
-  router.patch('/:id', async (req, res, next) => {
+  router.patch('/:id', (req, res, next) => {
     try {
-      if (!Types.ObjectId.isValid(req.params.id)) {
+      if (!isValidUuid(req.params.id)) {
         throw new AppError('Invalid supplier identifier.', 400, 'INVALID_ID');
       }
 
@@ -67,27 +62,18 @@ export function createSuppliersRouter(): Router {
       }
 
       if (parsed.data.name !== undefined) {
-        const duplicate = await SupplierModel.findOne({
-          _id: { $ne: req.params.id },
-          name: parsed.data.name,
-        }).collation({ locale: 'en', strength: 2 });
-
+        const duplicate = findSupplierByNameNocaseSqlite(parsed.data.name, req.params.id);
         if (duplicate) {
           throw new AppError('A supplier with this name already exists.', 409, 'DUPLICATE_SUPPLIER');
         }
       }
 
-      const updated = await SupplierModel.findByIdAndUpdate(
-        req.params.id,
-        { $set: parsed.data },
-        { new: true, runValidators: true },
-      );
-
+      const updated = updateSupplierSqlite(req.params.id, parsed.data);
       if (!updated) {
         throw new AppError('Supplier not found.', 404, 'SUPPLIER_NOT_FOUND');
       }
 
-      res.json(serializeSupplier(updated));
+      res.json(updated);
     } catch (err) {
       next(err);
     }

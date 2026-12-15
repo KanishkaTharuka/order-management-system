@@ -1,14 +1,14 @@
 import { Router } from 'express';
 import { AppError } from '../middleware/errorHandler';
-import { requireDatabase } from '../middleware/requireDatabase';
+import { requireSqlite } from '../middleware/requireDatabase';
 import { getFinanceReportSummary } from '../services/financeReportService';
 import { financeReportQuerySchema } from '../validators/financeValidators';
 
 export function createFinanceReportsRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
-  router.get('/summary', async (req, res, next) => {
+  router.get('/summary', (req, res, next) => {
     try {
       const parsed = financeReportQuerySchema.safeParse(req.query);
       if (!parsed.success) {
@@ -19,7 +19,7 @@ export function createFinanceReportsRouter(): Router {
         );
       }
 
-      const summary = await getFinanceReportSummary(parsed.data);
+      const summary = getFinanceReportSummary(parsed.data);
       res.json(summary);
     } catch (err) {
       next(err);

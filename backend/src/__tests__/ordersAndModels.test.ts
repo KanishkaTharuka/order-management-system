@@ -172,7 +172,7 @@ describe('SQLite Orders, Locations, Dashboard, Backup & Zod Validators', () => {
     expect(conflictRes.body.error).toBe('VERSION_CONFLICT');
   });
 
-  it('returns 503 DISPATCH_RETURN_MIGRATION_PENDING for dispatch and return until Phase E', async () => {
+  it('triggers dispatch validation on DISPATCHED and return validation on /return', async () => {
     const created = await request(app)
       .post('/api/v1/orders')
       .set('Authorization', authHeader)
@@ -194,15 +194,15 @@ describe('SQLite Orders, Locations, Dashboard, Backup & Zod Validators', () => {
       .patch(`/api/v1/orders/${id}`)
       .set('Authorization', authHeader)
       .send({ status: 'DISPATCHED' });
-    expect(dispatchRes.status).toBe(503);
-    expect(dispatchRes.body.error).toBe('DISPATCH_RETURN_MIGRATION_PENDING');
+    expect(dispatchRes.status).toBe(400);
+    expect(dispatchRes.body.error).toBe('PRODUCT_NOT_FOUND');
 
     const returnRes = await request(app)
       .post(`/api/v1/orders/${id}/return`)
       .set('Authorization', authHeader)
       .send({ condition: 'RESELLABLE', returnCourierFeeCents: 0 });
-    expect(returnRes.status).toBe(503);
-    expect(returnRes.body.error).toBe('DISPATCH_RETURN_MIGRATION_PENDING');
+    expect(returnRes.status).toBe(400);
+    expect(returnRes.body.error).toBe('RETURN_NOT_ALLOWED');
   });
 
   it('supports locations CRUD, dashboard stats, and JSON backup export on SQLite', async () => {

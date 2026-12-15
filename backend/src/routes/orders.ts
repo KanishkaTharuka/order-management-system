@@ -10,6 +10,8 @@ import {
 } from '../db/repositories/ordersRepo';
 import { AppError } from '../middleware/errorHandler';
 import { requireSqlite } from '../middleware/requireDatabase';
+import { dispatchOrderWithFinance } from '../services/orderDispatchFinanceService';
+import { returnOrderWithFinance } from '../services/orderReturnFinanceService';
 import {
   createOrderSchema,
   orderListQuerySchema,
@@ -100,11 +102,13 @@ export function createOrdersRouter(): Router {
       const { expectedVersion, ...fields } = parsed.data;
 
       if (fields.status === 'DISPATCHED') {
-        throw new AppError(
-          'Order dispatch is temporarily unavailable until SQLite Phase E completes.',
-          503,
-          'DISPATCH_RETURN_MIGRATION_PENDING',
+        const dispatchedOrder = dispatchOrderWithFinance(
+          req.params.id,
+          fields,
+          expectedVersion,
         );
+        res.json(dispatchedOrder);
+        return;
       }
 
       const updated = updateOrderSqlite(req.params.id, fields, expectedVersion);
@@ -129,11 +133,8 @@ export function createOrdersRouter(): Router {
         );
       }
 
-      throw new AppError(
-        'Order return is temporarily unavailable until SQLite Phase E completes.',
-        503,
-        'DISPATCH_RETURN_MIGRATION_PENDING',
-      );
+      const returnedOrder = returnOrderWithFinance(req.params.id, parsed.data);
+      res.json(returnedOrder);
     } catch (err) {
       next(err);
     }

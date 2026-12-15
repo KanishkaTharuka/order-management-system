@@ -1,15 +1,12 @@
+import { and, between, eq, isNotNull, sql } from 'drizzle-orm';
 import {
   FinanceReportSummary,
   ReportCategoryTotal,
   ReportGroupBy,
   ReportTimeSeriesBucket,
 } from '@toms/shared';
-import { FinanceEntryModel } from '../models/FinanceEntry';
-import { OrderModel } from '../models/Order';
-import { ProductModel } from '../models/Product';
-import { StockPurchaseModel } from '../models/StockPurchase';
-
-const COLOMBO_TZ = 'Asia/Colombo';
+import { getDb } from '../db/client';
+import { financeEntries, orders, products, stockPurchases } from '../db/schema';
 
 function parseDateUTC(dateStr: string): Date {
   const [y, m, d] = dateStr.split('-').map(Number);
@@ -84,148 +81,101 @@ function formatBucketLabel(key: string, groupBy: ReportGroupBy): string {
   return key;
 }
 
-export async function getFinanceReportSummary(params: {
+export function getFinanceReportSummary(params: {
   dateFrom: string;
   dateTo: string;
   groupBy: ReportGroupBy;
-}): Promise<FinanceReportSummary> {
+}): FinanceReportSummary {
   const { dateFrom, dateTo, groupBy } = params;
+  const db = getDb();
 
-  const [entryFacets, dispatchedAgg, returnedAgg, purchaseAgg, stockValueAgg] = await Promise.all([
-    FinanceEntryModel.aggregate<{
-      byCategory: { _id: { type: 'INCOME' | 'EXPENSE'; category: string }; amountCents: number }[];
-      byDate: { _id: { date: string; type: 'INCOME' | 'EXPENSE' }; amountCents: number }[];
-    }>([
-      { $match: { date: { $gte: dateFrom, $lte: dateTo } } },
-      {
-        $project: {
-          type: 1,
-          category: 1,
-          date: 1,
-          signedAmountCents: {
-            $cond: [
-              { $eq: ['$isReversal', true] },
-              { $multiply: ['$amountCents', -1] },
-              '$amountCents',
-            ],
-          },
-        },
-      },
-      {
-        $facet: {
-          byCategory: [
-            {
-              $group: {
-                _id: { type: '$type', category: '$category' },
-                amountCents: { $sum: '$signedAmountCents' },
-              },
-            },
-          ],
-          byDate: [
-            {
-              $group: {
-                _id: { date: '$date', type: '$type' },
-                amountCents: { $sum: '$signedAmountCents' },
-              },
-            },
-          ],
-        },
-      },
-    ]),
-    OrderModel.aggregate<{ count: number }>([
-      { $match: { dispatchedAt: { $ne: null } } },
-      {
-        $project: {
-          localDate: {
-            $dateToString: { date: '$dispatchedAt', format: '%Y-%m-%d', timezone: COLOMBO_TZ },
-          },
-        },
-      },
-      { $match: { localDate: { $gte: dateFrom, $lte: dateTo } } },
-      { $count: 'count' },
-    ]),
-    OrderModel.aggregate<{
-      counts: { _id: string | null; count: number }[];
-      damagedProductCost: { totalCents: number }[];
-    }>([
-      { $match: { status: 'RETURNED', returnedAt: { $ne: null } } },
-      {
-        $project: {
-          returnCondition: 1,
-          localDate: {
-            $dateToString: { date: '$returnedAt', format: '%Y-%m-%d', timezone: COLOMBO_TZ },
-          },
-        },
-      },
-      { $match: { localDate: { $gte: dateFrom, $lte: dateTo } } },
-      {
-        $facet: {
-          counts: [{ $group: { _id: '$returnCondition', count: { $sum: 1 } } }],
-          damagedProductCost: [
-            { $match: { returnCondition: 'DAMAGED' } },
-            {
-              $lookup: {
-                from: 'finance_entries',
-                let: { oid: '$_id' },
-                pipeline: [
-                  {
-                    $match: {
-                      $expr: {
-                        $and: [
-                          { $eq: ['$orderId', '$$oid'] },
-                          { $eq: ['$source', 'ORDER_DISPATCH'] },
-                          { $eq: ['$type', 'EXPENSE'] },
-                          { $eq: ['$category', 'Product Cost'] },
-                        ],
-                      },
-                    },
-                  },
-                  { $project: { amountCents: 1 } },
-                ],
-                as: 'costEntries',
-              },
-            },
-            { $unwind: '$costEntries' },
-            { $group: { _id: null, totalCents: { $sum: '$costEntries.amountCents' } } },
-          ],
-        },
-      },
-    ]),
-    StockPurchaseModel.aggregate<{ totalCents: number; unpaidTotalCents: number }>([
-      {
-        $project: {
-          totalCostCents: 1,
-          paymentStatus: 1,
-          localDate: {
-            $dateToString: { date: '$purchaseDate', format: '%Y-%m-%d', timezone: COLOMBO_TZ },
-          },
-        },
-      },
-      { $match: { localDate: { $gte: dateFrom, $lte: dateTo } } },
-      {
-        $group: {
-          _id: null,
-          totalCents: { $sum: '$totalCostCents' },
-          unpaidTotalCents: {
-            $sum: {
-              $cond: [{ $eq: ['$paymentStatus', 'UNPAID'] }, '$totalCostCents', 0],
-            },
-          },
-        },
-      },
-    ]),
-    ProductModel.aggregate<{ totalCents: number }>([
-      {
-        $group: {
-          _id: null,
-          totalCents: { $sum: { $multiply: ['$stockQuantity', '$costPriceCents'] } },
-        },
-      },
-    ]),
-  ]);
+  const signedAmountExpr = sql<number>`COALESCE(SUM(CASE WHEN ${financeEntries.isReversal} = 1 THEN -${financeEntries.amountCents} ELSE ${financeEntries.amountCents} END), 0)`;
 
-  const byCategoryRows = entryFacets[0]?.byCategory ?? [];
-  const byDateRows = entryFacets[0]?.byDate ?? [];
+  const byCategoryRows = db
+    .select({
+      type: financeEntries.type,
+      category: financeEntries.category,
+      amountCents: signedAmountExpr,
+    })
+    .from(financeEntries)
+    .where(between(financeEntries.date, dateFrom, dateTo))
+    .groupBy(financeEntries.type, financeEntries.category)
+    .all();
+
+  const byDateRows = db
+    .select({
+      date: financeEntries.date,
+      type: financeEntries.type,
+      amountCents: signedAmountExpr,
+    })
+    .from(financeEntries)
+    .where(between(financeEntries.date, dateFrom, dateTo))
+    .groupBy(financeEntries.date, financeEntries.type)
+    .all();
+
+  const dispatchedRow = db
+    .select({ count: sql<number>`count(*)` })
+    .from(orders)
+    .where(
+      and(
+        isNotNull(orders.dispatchedAt),
+        sql`date(datetime(${orders.dispatchedAt}, '+330 minutes')) BETWEEN ${dateFrom} AND ${dateTo}`,
+      ),
+    )
+    .get();
+
+  const returnedCountRows = db
+    .select({
+      returnCondition: orders.returnCondition,
+      count: sql<number>`count(*)`,
+    })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.status, 'RETURNED'),
+        isNotNull(orders.returnedAt),
+        sql`date(datetime(${orders.returnedAt}, '+330 minutes')) BETWEEN ${dateFrom} AND ${dateTo}`,
+      ),
+    )
+    .groupBy(orders.returnCondition)
+    .all();
+
+  const damagedCostRow = db
+    .select({
+      totalCents: sql<number>`COALESCE(SUM(${financeEntries.amountCents}), 0)`,
+    })
+    .from(orders)
+    .innerJoin(financeEntries, eq(financeEntries.orderId, orders.id))
+    .where(
+      and(
+        eq(orders.status, 'RETURNED'),
+        eq(orders.returnCondition, 'DAMAGED'),
+        isNotNull(orders.returnedAt),
+        sql`date(datetime(${orders.returnedAt}, '+330 minutes')) BETWEEN ${dateFrom} AND ${dateTo}`,
+        eq(financeEntries.source, 'ORDER_DISPATCH'),
+        eq(financeEntries.type, 'EXPENSE'),
+        eq(financeEntries.category, 'Product Cost'),
+      ),
+    )
+    .get();
+
+  const purchaseRow = db
+    .select({
+      totalCents: sql<number>`COALESCE(SUM(${stockPurchases.totalCostCents}), 0)`,
+      unpaidTotalCents: sql<number>`COALESCE(SUM(CASE WHEN ${stockPurchases.paymentStatus} = 'UNPAID' THEN ${stockPurchases.totalCostCents} ELSE 0 END), 0)`,
+    })
+    .from(stockPurchases)
+    .where(
+      sql`date(datetime(${stockPurchases.purchaseDate}, '+330 minutes')) BETWEEN ${dateFrom} AND ${dateTo}`,
+    )
+    .get();
+
+  const stockValueRow = db
+    .select({
+      totalCents: sql<number>`COALESCE(SUM(${products.stockQuantity} * ${products.costPriceCents}), 0)`,
+    })
+    .from(products)
+    .get();
 
   const incomeByCategory: ReportCategoryTotal[] = [];
   const expensesByCategory: ReportCategoryTotal[] = [];
@@ -238,21 +188,25 @@ export async function getFinanceReportSummary(params: {
 
   for (const row of byCategoryRows) {
     const amount = Math.round(row.amountCents);
-    if (row._id.type === 'INCOME') {
+    if (row.type === 'INCOME') {
       incomeCents += amount;
-      incomeByCategory.push({ category: row._id.category, amountCents: amount });
+      incomeByCategory.push({ category: row.category, amountCents: amount });
     } else {
       expensesCents += amount;
-      expensesByCategory.push({ category: row._id.category, amountCents: amount });
-      if (row._id.category === 'Ads') adsTotalCents = amount;
-      if (row._id.category === 'Packaging') packagingTotalCents = amount;
-      if (row._id.category === 'Product Cost') productCostTotalCents = amount;
-      if (row._id.category === 'Return Courier') returnCourierCents = amount;
+      expensesByCategory.push({ category: row.category, amountCents: amount });
+      if (row.category === 'Ads') adsTotalCents = amount;
+      if (row.category === 'Packaging') packagingTotalCents = amount;
+      if (row.category === 'Product Cost') productCostTotalCents = amount;
+      if (row.category === 'Return Courier') returnCourierCents = amount;
     }
   }
 
-  incomeByCategory.sort((a, b) => b.amountCents - a.amountCents || a.category.localeCompare(b.category));
-  expensesByCategory.sort((a, b) => b.amountCents - a.amountCents || a.category.localeCompare(b.category));
+  incomeByCategory.sort(
+    (a, b) => b.amountCents - a.amountCents || a.category.localeCompare(b.category),
+  );
+  expensesByCategory.sort(
+    (a, b) => b.amountCents - a.amountCents || a.category.localeCompare(b.category),
+  );
 
   const bucketTotals = new Map<string, { incomeCents: number; expensesCents: number }>();
   for (const key of buildBucketKeys(dateFrom, dateTo, groupBy)) {
@@ -260,11 +214,11 @@ export async function getFinanceReportSummary(params: {
   }
 
   for (const row of byDateRows) {
-    const key = getBucketKey(row._id.date, groupBy);
+    const key = getBucketKey(row.date, groupBy);
     const bucket = bucketTotals.get(key);
     if (!bucket) continue;
     const amount = Math.round(row.amountCents);
-    if (row._id.type === 'INCOME') {
+    if (row.type === 'INCOME') {
       bucket.incomeCents += amount;
     } else {
       bucket.expensesCents += amount;
@@ -281,18 +235,15 @@ export async function getFinanceReportSummary(params: {
     }),
   );
 
-  const dispatchedOrders = dispatchedAgg[0]?.count ?? 0;
-  const returnedCountRows = returnedAgg[0]?.counts ?? [];
+  const dispatchedOrders = dispatchedRow?.count ?? 0;
   let returnedResellableOrders = 0;
   let returnedDamagedOrders = 0;
   for (const row of returnedCountRows) {
-    if (row._id === 'RESELLABLE') returnedResellableOrders = row.count;
-    if (row._id === 'DAMAGED') returnedDamagedOrders = row.count;
+    if (row.returnCondition === 'RESELLABLE') returnedResellableOrders = row.count;
+    if (row.returnCondition === 'DAMAGED') returnedDamagedOrders = row.count;
   }
   const returnedOrders = returnedResellableOrders + returnedDamagedOrders;
-  const damagedProductCostCents = Math.round(
-    returnedAgg[0]?.damagedProductCost[0]?.totalCents ?? 0,
-  );
+  const damagedProductCostCents = Math.round(damagedCostRow?.totalCents ?? 0);
 
   return {
     dateFrom,
@@ -322,10 +273,10 @@ export async function getFinanceReportSummary(params: {
       productCostTotalCents,
     },
     stockPurchases: {
-      totalCents: Math.round(purchaseAgg[0]?.totalCents ?? 0),
-      unpaidTotalCents: Math.round(purchaseAgg[0]?.unpaidTotalCents ?? 0),
+      totalCents: Math.round(purchaseRow?.totalCents ?? 0),
+      unpaidTotalCents: Math.round(purchaseRow?.unpaidTotalCents ?? 0),
     },
-    currentStockValueCents: Math.round(stockValueAgg[0]?.totalCents ?? 0),
+    currentStockValueCents: Math.round(stockValueRow?.totalCents ?? 0),
     timeSeries,
   };
 }

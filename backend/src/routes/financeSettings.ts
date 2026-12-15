@@ -1,30 +1,25 @@
 import { Router } from 'express';
+import {
+  getOrCreateFinanceSettingsSqlite,
+  upsertFinanceSettingsSqlite,
+} from '../db/repositories/financeRepo';
 import { AppError } from '../middleware/errorHandler';
-import { requireDatabase } from '../middleware/requireDatabase';
-import { FinanceSettingsModel, serializeFinanceSettings } from '../models/FinanceSettings';
+import { requireSqlite } from '../middleware/requireDatabase';
 import { upsertFinanceSettingsSchema } from '../validators/financeValidators';
 
 export function createFinanceSettingsRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
-  router.get('/', async (_req, res, next) => {
+  router.get('/', (_req, res, next) => {
     try {
-      let settings = await FinanceSettingsModel.findOne({ key: 'DEFAULT' });
-      if (!settings) {
-        settings = await FinanceSettingsModel.create({
-          key: 'DEFAULT',
-          packagingCostCents: 0,
-          shippingFeeCents: 0,
-        });
-      }
-      res.json(serializeFinanceSettings(settings));
+      res.json(getOrCreateFinanceSettingsSqlite());
     } catch (err) {
       next(err);
     }
   });
 
-  router.put('/', async (req, res, next) => {
+  router.put('/', (req, res, next) => {
     try {
       const parsed = upsertFinanceSettingsSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -35,18 +30,8 @@ export function createFinanceSettingsRouter(): Router {
         );
       }
 
-      const updated = await FinanceSettingsModel.findOneAndUpdate(
-        { key: 'DEFAULT' },
-        {
-          $set: {
-            packagingCostCents: parsed.data.packagingCostCents,
-            shippingFeeCents: parsed.data.shippingFeeCents,
-          },
-        },
-        { upsert: true, new: true, runValidators: true },
-      );
-
-      res.json(serializeFinanceSettings(updated));
+      const updated = upsertFinanceSettingsSqlite(parsed.data);
+      res.json(updated);
     } catch (err) {
       next(err);
     }

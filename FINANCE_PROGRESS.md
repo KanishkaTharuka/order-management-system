@@ -212,3 +212,10 @@
 - Migrated `orders.ts`, `locations.ts`, `imports.ts`, `exports.ts`, `dashboard.ts`, `backup.ts`, `importService.ts`, and `exportService.ts` from Mongoose to SQLite (preserving `updatedDate`, `version` optimistic locking, `orderAmount` rupees conversion, pagination/filters/priority sorting, and transactional import/export batches).
 - Per Option A, `PATCH /api/v1/orders/:id` (`status: 'DISPATCHED'`) and `POST /api/v1/orders/:id/return` return `503 DISPATCH_RETURN_MIGRATION_PENDING` until Phase E; `orderDispatchFinance.test.ts` and `orderReturnFinance.test.ts` are temporarily skipped (`TODO Phase E`).
 - Converted `ordersAndModels.test.ts`, `importService.test.ts`, and `exportService.test.ts` to in-memory SQLite (`initSqliteDatabase(':memory:')`).
+
+## SQLite Phases D+E (Products, Suppliers, Purchases, Finance, Dispatch/Return, Reports)
+- Part 1 DONE: Migrated Products (incl. `unmatched-order-names`), Suppliers, and Stock Purchases (with synchronous `db.transaction` updating stock + latest cost) to SQLite.
+- Part 2 DONE: Migrated Finance Categories, Settings, Entries (signed `filteredTotalCents`), Ad Spend Rule + Campaign Budgets, and `adSpendScheduler` (`onConflictDoNothing` + partial unique indexes) to SQLite.
+- Part 3 DONE: Migrated `orderDispatchFinanceService` and `orderReturnFinanceService` to synchronous SQLite transactions, removed `503 DISPATCH_RETURN_MIGRATION_PENDING`, and re-enabled dispatch/return tests on in-memory SQLite.
+- Part 4 DONE: Migrated `financeReportService` and `/api/v1/finance/reports/summary` (signed totals, Asia/Colombo date conversion, day/week/month buckets, return loss, stock value) to SQLite.
+- Part 5 DONE: Removed Mongoose usage from `server.ts`, `health.ts`, `categorySeeder.ts`, `locationSeeder.ts`, and all backend tests (only `system.ts` `/database/connect`, legacy `models/`, and `mongoose` package remain for Phase F cleanup).

@@ -1,7 +1,6 @@
 import http from 'http';
 import { AddressInfo } from 'net';
 import { createApp } from './app';
-import { connectDatabase, disconnectDatabase } from './config/database';
 import { BackendEnv, loadEnv } from './config/env';
 import { closeSqliteDatabase, initSqliteDatabase } from './db/client';
 import { startAdSpendScheduler } from './services/adSpendScheduler';
@@ -19,11 +18,6 @@ export async function startServer(customEnv?: BackendEnv): Promise<StartedBacken
   // Initialize local SQLite database (migrations run automatically on startup)
   if (env.NODE_ENV !== 'test') {
     initSqliteDatabase(env.TOMS_DB_PATH);
-  }
-
-  // Connect to MongoDB Atlas if configured (does not crash local API if offline; routes report 503 safely)
-  if (env.MONGODB_URI) {
-    await connectDatabase(env.MONGODB_URI);
   }
 
   const app = createApp(env);
@@ -48,7 +42,6 @@ export async function startServer(customEnv?: BackendEnv): Promise<StartedBacken
               else resClose();
             });
           });
-          await disconnectDatabase();
           closeSqliteDatabase();
         },
       });

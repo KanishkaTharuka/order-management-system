@@ -1,12 +1,18 @@
 import { Router } from 'express';
-import { Types } from 'mongoose';
-import { AppError } from '../middleware/errorHandler';
-import { requireDatabase } from '../middleware/requireDatabase';
 import {
-  AdCampaignBudgetModel,
-  serializeAdCampaignBudget,
-} from '../models/AdCampaignBudget';
-import { AdSpendRuleModel, serializeAdSpendRule } from '../models/AdSpendRule';
+  createAdCampaignSqlite,
+  getAdCampaignByIdSqlite,
+  getAdSpendRuleRowSqlite,
+  getOrCreateAdSpendRuleSqlite,
+  listAdCampaignsSqlite,
+  serializeAdCampaignBudgetRow,
+  serializeAdSpendRuleRow,
+  updateAdCampaignSqlite,
+  upsertAdSpendRuleSqlite,
+} from '../db/repositories/financeRepo';
+import { isValidUuid } from '../db/repositories/ordersRepo';
+import { AppError } from '../middleware/errorHandler';
+import { requireSqlite } from '../middleware/requireDatabase';
 import {
   addDaysToDateString,
   getTodayColomboDate,
@@ -20,22 +26,11 @@ import {
 
 export function createFinanceAdsRouter(): Router {
   const router = Router();
-  router.use(requireDatabase);
+  router.use(requireSqlite);
 
-  router.get('/rule', async (_req, res, next) => {
+  router.get('/rule', (_req, res, next) => {
     try {
-      let rule = await AdSpendRuleModel.findOne({ key: 'DEFAULT' });
-      if (!rule) {
-        rule = await AdSpendRuleModel.create({
-          key: 'DEFAULT',
-          dailyAmountCents: 0,
-          startDate: getTodayColomboDate(),
-          isActive: false,
-          lastGeneratedDate: null,
-          note: '',
-        });
-      }
-      res.json(serializeAdSpendRule(rule));
+      res.json(getOrCreateAdSpendRuleSqlite());
     } catch (err) {
       next(err);
     }
@@ -53,14 +48,13 @@ export function createFinanceAdsRouter(): Router {
       }
 
       const today = getTodayColomboDate();
-      const existing = await AdSpendRuleModel.findOne({ key: 'DEFAULT' });
+      const existing = getAdSpendRuleRowSqlite();
 
       let nextLastGeneratedDate: string | null = existing?.lastGeneratedDate ?? null;
 
       if (!existing) {
         nextLastGeneratedDate = null;
       } else if (!existing.isActive && parsed.data.isActive) {
-        // Resuming from pause: if startDate wasn't moved to a past date, start from today (no backfill of paused days)
         if (parsed.data.startDate === existing.startDate && existing.lastGeneratedDate !== null) {
           nextLastGeneratedDate = addDaysToDateString(today, -1);
         } else if (parsed.data.startDate < (existing.lastGeneratedDate ?? today)) {
@@ -73,19 +67,13 @@ export function createFinanceAdsRouter(): Router {
         nextLastGeneratedDate = null;
       }
 
-      const updated = await AdSpendRuleModel.findOneAndUpdate(
-        { key: 'DEFAULT' },
-        {
-          $set: {
-            dailyAmountCents: parsed.data.dailyAmountCents,
-            startDate: parsed.data.startDate,
-            isActive: parsed.data.isActive,
-            note: parsed.data.note ?? '',
-            lastGeneratedDate: nextLastGeneratedDate,
-          },
-        },
-        { upsert: true, new: true, runValidators: true },
-      );
+      const updated = upsertAdSpendRuleSqlite({
+        dailyAmountCents: parsed.data.dailyAmountCents,
+        startDate: parsed.data.startDate,
+        isActive: parsed.data.isActive,
+        note: parsed.data.note ?? '',
+        lastGeneratedDate: nextLastGeneratedDate,
+      });
 
       let createdCount = 0;
       if (updated.isActive && updated.dailyAmountCents > 0) {
@@ -93,9 +81,9 @@ export function createFinanceAdsRouter(): Router {
         createdCount = result.createdCount;
       }
 
-      const refreshed = await AdSpendRuleModel.findById(updated._id);
+      const refreshed = getAdSpendRuleRowSqlite();
       res.json({
-        ...serializeAdSpendRule(refreshed ?? updated),
+        ...(refreshed ? serializeAdSpendRuleRow(refreshed) : updated),
         createdCount,
       });
     } catch (err) {
@@ -103,10 +91,9 @@ export function createFinanceAdsRouter(): Router {
     }
   });
 
-  router.get('/campaigns', async (_req, res, next) => {
+  router.get('/campaigns', (_req, res, next) => {
     try {
-      const campaigns = await AdCampaignBudgetModel.find().sort({ createdAt: -1 });
-      res.json(campaigns.map(serializeAdCampaignBudget));
+      res.json(listAdCampaignsSqlite());
     } catch (err) {
       next(err);
     }
@@ -123,13 +110,12 @@ export function createFinanceAdsRouter(): Router {
         );
       }
 
-      const created = await AdCampaignBudgetModel.create({
+      const created = createAdCampaignSqlite({
         campaignName: parsed.data.campaignName,
         totalBudgetCents: parsed.data.totalBudgetCents,
         days: parsed.data.days,
         startDate: parsed.data.startDate,
         isActive: parsed.data.isActive,
-        lastGeneratedDate: null,
         note: parsed.data.note ?? '',
       });
 
@@ -139,9 +125,9 @@ export function createFinanceAdsRouter(): Router {
         createdCount = result.createdCount;
       }
 
-      const refreshed = await AdCampaignBudgetModel.findById(created._id);
+      const refreshed = getAdCampaignByIdSqlite(created.id);
       res.status(201).json({
-        ...serializeAdCampaignBudget(refreshed ?? created),
+        ...(refreshed ? serializeAdCampaignBudgetRow(refreshed) : created),
         createdCount,
       });
     } catch (err) {
@@ -151,7 +137,7 @@ export function createFinanceAdsRouter(): Router {
 
   router.put('/campaigns/:id', async (req, res, next) => {
     try {
-      if (!Types.ObjectId.isValid(req.params.id)) {
+      if (!isValidUuid(req.params.id)) {
         throw new AppError('Invalid campaign identifier.', 400, 'INVALID_ID');
       }
 
@@ -164,7 +150,7 @@ export function createFinanceAdsRouter(): Router {
         );
       }
 
-      const existing = await AdCampaignBudgetModel.findById(req.params.id);
+      const existing = getAdCampaignByIdSqlite(req.params.id);
       if (!existing) {
         throw new AppError('Ad campaign not found.', 404, 'CAMPAIGN_NOT_FOUND');
       }
@@ -185,21 +171,15 @@ export function createFinanceAdsRouter(): Router {
         nextLastGeneratedDate = null;
       }
 
-      const updated = await AdCampaignBudgetModel.findByIdAndUpdate(
-        req.params.id,
-        {
-          $set: {
-            campaignName: parsed.data.campaignName,
-            totalBudgetCents: parsed.data.totalBudgetCents,
-            days: parsed.data.days,
-            startDate: parsed.data.startDate,
-            isActive: parsed.data.isActive,
-            note: parsed.data.note ?? '',
-            lastGeneratedDate: nextLastGeneratedDate,
-          },
-        },
-        { new: true, runValidators: true },
-      );
+      const updated = updateAdCampaignSqlite(req.params.id, {
+        campaignName: parsed.data.campaignName,
+        totalBudgetCents: parsed.data.totalBudgetCents,
+        days: parsed.data.days,
+        startDate: parsed.data.startDate,
+        isActive: parsed.data.isActive,
+        note: parsed.data.note ?? '',
+        lastGeneratedDate: nextLastGeneratedDate,
+      });
 
       if (!updated) {
         throw new AppError('Ad campaign not found.', 404, 'CAMPAIGN_NOT_FOUND');
@@ -211,9 +191,9 @@ export function createFinanceAdsRouter(): Router {
         createdCount = result.createdCount;
       }
 
-      const refreshed = await AdCampaignBudgetModel.findById(updated._id);
+      const refreshed = getAdCampaignByIdSqlite(updated.id);
       res.json({
-        ...serializeAdCampaignBudget(refreshed ?? updated),
+        ...(refreshed ? serializeAdCampaignBudgetRow(refreshed) : updated),
         createdCount,
       });
     } catch (err) {
