@@ -228,3 +228,4 @@
 - Part 5 DONE: Added `POST /api/v1/backup/sqlite` (`better-sqlite3` `.backup()`), `toms:select-backup-save-path` Electron save dialog, "Backup now" button in Settings, and manual restore instructions.
 - Part 6 DONE: Pruned extraneous root `drizzle-orm` so only `@toms/backend`'s `drizzle-orm@0.45.4` remains.
 - Part 7 DONE: Updated `docs/ARCHITECTURE.md` and `docs/BUSINESS_RULES.md` to reflect SQLite instead of MongoDB.
+- Part 8 DONE: Updated `electron-builder.yml` and root `package.json` `dependencies` so `@toms/shared`, `backend/node_modules/drizzle-orm`, and all backend runtime `node_modules` are packaged into `app.asar` (and `better-sqlite3` unpacked).
