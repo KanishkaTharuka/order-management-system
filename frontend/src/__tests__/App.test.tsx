@@ -42,7 +42,7 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
       database: {
         configured: true,
         connected: true,
-        message: 'Connected to MongoDB Atlas.',
+        message: 'Connected to local SQLite database.',
       },
     });
 
@@ -304,7 +304,7 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
     expect(within(dialog).getByDisplayValue('Updated By Mac')).toBeInTheDocument();
   });
 
-  it('displays MongoDB Atlas connection issue banner when database is disconnected', async () => {
+  it('displays database connection issue banner when database is disconnected', async () => {
     vi.spyOn(apiClient, 'fetchHealth').mockResolvedValue({
       status: 'ok',
       service: 'TOMS Local API',
@@ -312,19 +312,19 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
       environment: 'test',
       timestamp: new Date().toISOString(),
       database: {
-        configured: true,
+        configured: false,
         connected: false,
-        message: 'MongoDB Atlas connection lost. Check your network or Atlas status.',
+        message: 'SQLite database is not initialized.',
       },
     });
 
     render(<App initialUnlocked />);
 
     await waitFor(() => {
-      expect(screen.getByText('MongoDB Atlas Connection Issue')).toBeInTheDocument();
+      expect(screen.getByText('Database Connection Issue')).toBeInTheDocument();
     });
     expect(
-      screen.getByText('MongoDB Atlas connection lost. Check your network or Atlas status.'),
+      screen.getByText('SQLite database is not initialized.'),
     ).toBeInTheDocument();
   });
 });

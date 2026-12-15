@@ -34,7 +34,7 @@ interface DashboardViewProps {
   stats: DashboardStats;
   orders: OrderRecord[];
   runtimeConfig?: DesktopRuntimeConfig | null;
-  atlasConnected?: boolean;
+  dbConnected?: boolean;
   onNavigate: (section: NavSectionId) => void;
   onQuickFilter: (opts: { status?: OrderStatus | 'ALL'; priority?: OrderPriority | 'ALL' }) => void;
   onSelectOrder: (order: OrderRecord) => void;
@@ -44,7 +44,7 @@ export function DashboardView({
   stats,
   orders,
   runtimeConfig,
-  atlasConnected = false,
+  dbConnected = false,
   onNavigate,
   onQuickFilter,
   onSelectOrder,
@@ -52,7 +52,7 @@ export function DashboardView({
   const [financeCards, setFinanceCards] = useState<DashboardFinanceCards | null>(null);
 
   useEffect(() => {
-    if (!runtimeConfig || !atlasConnected) return;
+    if (!runtimeConfig || !dbConnected) return;
     let cancelled = false;
     const today = getColomboTodayDate();
     const monthRange = getColomboPresetRange('this_month');
@@ -78,7 +78,7 @@ export function DashboardView({
     return () => {
       cancelled = true;
     };
-  }, [atlasConnected, runtimeConfig]);
+  }, [dbConnected, runtimeConfig]);
   const statCards = [
     {
       label: 'Total Orders',

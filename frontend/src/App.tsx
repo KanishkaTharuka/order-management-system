@@ -34,7 +34,7 @@ import { AppLayout } from '@/layouts/AppLayout';
 const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = {
   dashboard: {
     title: 'Dashboard',
-    subtitle: 'Live order pipeline summary calculated from MongoDB Atlas',
+    subtitle: 'Live order pipeline summary from local SQLite database',
   },
   import: {
     title: 'Import Orders',
@@ -114,7 +114,7 @@ const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = 
   },
   settings: {
     title: 'Settings',
-    subtitle: 'MongoDB Atlas setup, synchronization intervals, and security controls',
+    subtitle: 'Database status, auto-refresh intervals, backup, and security controls',
   },
 };
 
@@ -175,9 +175,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
   const {
     runtimeConfig,
     backendConnected,
-    atlasConfigured,
-    atlasConnected,
-    atlasMessage,
+    dbConnected,
+    dbMessage,
     orders,
     total,
     totalPages,
@@ -204,7 +203,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     updateCatalogProduct,
     addSupplier,
     updateSupplier,
-    connectAtlasUri,
+    backupSqliteDatabase,
     downloadBackup,
   } = useTomsStore(
     effectiveFilters,
@@ -284,7 +283,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
           title: 'Order updated',
           description: patch.status
             ? `Order status is now ${patch.status}.`
-            : 'Order details saved to MongoDB Atlas.',
+            : 'Order details saved to local database.',
         });
       } catch (err) {
         addToast({
@@ -303,7 +302,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     addToast({
       type: 'info',
       title: 'Refreshed',
-      description: 'Checked MongoDB Atlas for latest order updates.',
+      description: 'Reloaded latest order updates.',
     });
   }, [refreshData, addToast]);
 
@@ -374,21 +373,19 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
       title={meta.title}
       subtitle={meta.subtitle}
       backendConnected={backendConnected}
-      atlasConnected={atlasConnected}
+      dbConnected={dbConnected}
       isRefreshing={isLoading}
       lastSyncedAt={lastSyncedAt}
       onRefresh={() => void handleRefresh()}
       onLockApp={() => void handleLockApp()}
     >
-      {!atlasConnected && activeSection !== 'settings' && (
+      {!dbConnected && activeSection !== 'settings' && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <div className="flex items-center gap-2.5">
             <Database className="h-5 w-5 shrink-0 text-amber-600" />
             <div>
-              <p className="font-semibold">
-                {atlasConfigured ? 'MongoDB Atlas Connection Issue' : 'MongoDB Atlas Not Configured'}
-              </p>
-              <p className="text-xs text-amber-800">{atlasMessage}</p>
+              <p className="font-semibold">Database Connection Issue</p>
+              <p className="text-xs text-amber-800">{dbMessage}</p>
             </div>
           </div>
           <Button size="sm" variant="outline" onClick={() => handleSelectSection('settings')}>
@@ -402,7 +399,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
           stats={stats}
           orders={orders}
           runtimeConfig={runtimeConfig}
-          atlasConnected={atlasConnected}
+          dbConnected={dbConnected}
           onNavigate={handleSelectSection}
           onQuickFilter={({ status = 'ALL', priority = 'ALL' }) => {
             setFilters({ ...DEFAULT_ORDER_FILTERS, status, priority });
@@ -419,7 +416,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             <Button
               size="sm"
               onClick={() => setCreateOrderOpen(true)}
-              disabled={!atlasConnected}
+              disabled={!dbConnected}
             >
               <Plus className="h-4 w-4" />
               Add Manual Order
@@ -459,7 +456,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
       {activeSection === 'import' && (
         <ImportOrdersView
           defaultPriority={settings.defaultPriority}
-          atlasConnected={atlasConnected}
+          dbConnected={dbConnected}
           runtimeConfig={runtimeConfig}
           onImportSuccess={() => refreshData(false)}
           onNavigateOrders={() => handleSelectSection('all-orders')}
@@ -506,7 +503,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
 
       {activeSection === 'export' && (
         <ExportExcelView
-          atlasConnected={atlasConnected}
+          dbConnected={dbConnected}
           runtimeConfig={runtimeConfig}
           exportBatches={exportBatches}
           onRefreshStore={() => refreshData(false)}
@@ -633,7 +630,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
       )}
 
       {activeSection === 'reports' && (
-        <ReportsView runtimeConfig={runtimeConfig} atlasConnected={atlasConnected} />
+        <ReportsView runtimeConfig={runtimeConfig} dbConnected={dbConnected} />
       )}
 
       {activeSection === 'finance-settings' && (
@@ -656,39 +653,38 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
           }}
           runtimeConfig={runtimeConfig}
           backendConnected={backendConnected}
-          atlasConfigured={atlasConfigured}
-          atlasConnected={atlasConnected}
-          atlasMessage={atlasMessage}
+          dbConnected={dbConnected}
+          dbMessage={dbMessage}
           onLockNow={() => void handleLockApp()}
+          onBackupDatabase={async (destinationPath) => {
+            try {
+              const res = await backupSqliteDatabase(destinationPath);
+              addToast({
+                type: 'success',
+                title: 'Database backup saved',
+                description: `Saved SQLite backup to ${res.filePath}.`,
+              });
+            } catch (err) {
+              addToast({
+                type: 'error',
+                title: 'Backup failed',
+                description: err instanceof Error ? err.message : 'Unable to save database backup.',
+              });
+            }
+          }}
           onDownloadBackup={async () => {
             try {
               await downloadBackup();
               addToast({
                 type: 'success',
                 title: 'Backup downloaded',
-                description: 'MongoDB Atlas JSON snapshot saved locally.',
+                description: 'JSON snapshot saved locally.',
               });
             } catch (err) {
               addToast({
                 type: 'error',
                 title: 'Backup failed',
                 description: err instanceof Error ? err.message : 'Unable to export backup.',
-              });
-            }
-          }}
-          onSaveAtlasUri={async (uri) => {
-            try {
-              await connectAtlasUri(uri);
-              addToast({
-                type: 'success',
-                title: 'MongoDB Atlas Connected',
-                description: 'Credentials saved and database connected.',
-              });
-            } catch (err) {
-              addToast({
-                type: 'error',
-                title: 'Connection failed',
-                description: err instanceof Error ? err.message : 'Unable to connect to Atlas.',
               });
             }
           }}
@@ -727,7 +723,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             addToast({
               type: 'success',
               title: 'Order created',
-              description: `Saved ${payload.orderId} to MongoDB Atlas.`,
+              description: `Saved ${payload.orderId} to local database.`,
             });
           } catch (err) {
             addToast({

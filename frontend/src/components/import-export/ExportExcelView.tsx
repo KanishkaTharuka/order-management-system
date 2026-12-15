@@ -15,7 +15,7 @@ import {
 import { formatCurrencyLKR } from '@/utils/formatters';
 
 interface ExportExcelViewProps {
-  atlasConnected: boolean;
+  dbConnected: boolean;
   runtimeConfig: DesktopRuntimeConfig | null;
   exportBatches: ExportBatchRecord[];
   onRefreshStore: () => Promise<void>;
@@ -40,7 +40,7 @@ function downloadBase64Xlsx(base64: string, fileName: string): void {
 }
 
 export function ExportExcelView({
-  atlasConnected,
+  dbConnected,
   runtimeConfig,
   onRefreshStore,
   onToast,
@@ -51,7 +51,7 @@ export function ExportExcelView({
   const [exporting, setExporting] = useState(false);
 
   const loadEligible = useCallback(async () => {
-    if (!atlasConnected) {
+    if (!dbConnected) {
       setEligibleOrders([]);
       return;
     }
@@ -70,7 +70,7 @@ export function ExportExcelView({
     } finally {
       setLoading(false);
     }
-  }, [atlasConnected, runtimeConfig, onToast]);
+  }, [dbConnected, runtimeConfig, onToast]);
 
   useEffect(() => {
     void loadEligible();
@@ -152,7 +152,7 @@ export function ExportExcelView({
 
         <Button
           onClick={() => void handleExport()}
-          disabled={exporting || selectedIds.size === 0 || !atlasConnected}
+          disabled={exporting || selectedIds.size === 0 || !dbConnected}
         >
           <Download className="h-4 w-4" />
           {exporting ? 'Downloading...' : `Download Selected (${selectedIds.size})`}

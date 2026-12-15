@@ -17,7 +17,7 @@ import {
   SupplierRecord,
 } from '@toms/shared';
 import {
-  connectDatabaseUriApi,
+  backupSqliteApi,
   createLocationApi,
   createOrderApi,
   CreateOrderPayload,
@@ -146,9 +146,8 @@ export function useTomsStore(
 ) {
   const [runtimeConfig, setRuntimeConfig] = useState<DesktopRuntimeConfig | null>(null);
   const [backendConnected, setBackendConnected] = useState(false);
-  const [atlasConfigured, setAtlasConfigured] = useState(false);
-  const [atlasConnected, setAtlasConnected] = useState(false);
-  const [atlasMessage, setAtlasMessage] = useState('Checking database connection...');
+  const [dbConnected, setDbConnected] = useState(false);
+  const [dbMessage, setDbMessage] = useState('Checking database connection...');
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [total, setTotal] = useState(0);
@@ -195,9 +194,8 @@ export function useTomsStore(
         if (requestSeq !== refreshSeqRef.current) return;
 
         setBackendConnected(true);
-        setAtlasConfigured(health.database.configured);
-        setAtlasConnected(health.database.connected);
-        setAtlasMessage(health.database.message);
+        setDbConnected(health.database.connected);
+        setDbMessage(health.database.message);
 
         if (!health.database.connected) {
           setError(health.database.message);
@@ -241,7 +239,7 @@ export function useTomsStore(
         if (requestSeq !== refreshSeqRef.current) return;
         if (!healthSucceeded) {
           setBackendConnected(false);
-          setAtlasConnected(false);
+          setDbConnected(false);
         }
         const msg = err instanceof Error ? err.message : 'Failed to communicate with local API.';
         setError(msg);
@@ -363,19 +361,12 @@ export function useTomsStore(
     [runtimeConfig, refreshData],
   );
 
-  const connectAtlasUri = useCallback(
-    async (uri: string) => {
+  const backupSqliteDatabase = useCallback(
+    async (destinationPath: string) => {
       const cfg = runtimeConfig ?? (await getRuntimeConfig());
-      if (window.tomsAPI) {
-        const stored = await window.tomsAPI.saveAtlasUri(uri);
-        if (!stored.ok) {
-          throw new Error(stored.error ?? 'Failed to encrypt URI in OS keychain.');
-        }
-      }
-      await connectDatabaseUriApi(cfg, uri);
-      await refreshData(false);
+      return backupSqliteApi(cfg, destinationPath);
     },
-    [runtimeConfig, refreshData],
+    [runtimeConfig],
   );
 
   const downloadBackup = useCallback(async () => {
@@ -385,7 +376,7 @@ export function useTomsStore(
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `TOMS_Atlas_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `TOMS_Backup_${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }, [runtimeConfig]);
@@ -393,9 +384,8 @@ export function useTomsStore(
   return {
     runtimeConfig,
     backendConnected,
-    atlasConfigured,
-    atlasConnected,
-    atlasMessage,
+    dbConnected,
+    dbMessage,
     orders,
     total,
     totalPages,
@@ -422,7 +412,7 @@ export function useTomsStore(
     updateCatalogProduct,
     addSupplier,
     updateSupplier,
-    connectAtlasUri,
+    backupSqliteDatabase,
     downloadBackup,
   };
 }

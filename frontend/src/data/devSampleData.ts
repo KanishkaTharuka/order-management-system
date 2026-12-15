@@ -8,7 +8,7 @@ import {
 
 /**
  * Development-only sample data for Phase 3 UI testing and preview.
- * In Phase 4+, real records are fetched exclusively from MongoDB Atlas via the local Express API.
+ * Real records are fetched exclusively from the local SQLite database via the Express API.
  */
 export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
   {

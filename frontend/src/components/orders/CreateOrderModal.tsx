@@ -115,7 +115,7 @@ export function CreateOrderModal({
       open={open}
       onClose={onClose}
       title="Add Manual Order"
-      description="Create a new order record directly in MongoDB Atlas."
+      description="Create a new order record in the local database."
     >
       <form onSubmit={handleSubmit((v) => void submit(v))} className="space-y-4">
         <div>

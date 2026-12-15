@@ -13,7 +13,7 @@ import { formatCurrencyLKR } from '@/utils/formatters';
 
 interface ReportsViewProps {
   runtimeConfig: DesktopRuntimeConfig | null;
-  atlasConnected: boolean;
+  dbConnected: boolean;
 }
 
 const PRESET_BUTTONS: { id: Exclude<ReportDatePreset, 'custom'>; label: string }[] = [
@@ -88,7 +88,7 @@ function buildReportCsv(report: FinanceReportSummary): string {
   return rows.map((row) => row.map(escapeCsvCell).join(',')).join('\n');
 }
 
-export function ReportsView({ runtimeConfig, atlasConnected }: ReportsViewProps) {
+export function ReportsView({ runtimeConfig, dbConnected }: ReportsViewProps) {
   const initialRange = useMemo(() => getColomboPresetRange('this_month'), []);
   const [preset, setPreset] = useState<ReportDatePreset>('this_month');
   const [dateFrom, setDateFrom] = useState(initialRange.dateFrom);
@@ -100,7 +100,7 @@ export function ReportsView({ runtimeConfig, atlasConnected }: ReportsViewProps)
   const [error, setError] = useState<string | null>(null);
 
   const loadReport = useCallback(async () => {
-    if (!atlasConnected || !runtimeConfig) return;
+    if (!dbConnected || !runtimeConfig) return;
     if (!dateFrom || !dateTo) {
       setError('Please select both From and To dates.');
       return;
@@ -124,7 +124,7 @@ export function ReportsView({ runtimeConfig, atlasConnected }: ReportsViewProps)
     } finally {
       setLoading(false);
     }
-  }, [atlasConnected, dateFrom, dateTo, groupBy, runtimeConfig]);
+  }, [dbConnected, dateFrom, dateTo, groupBy, runtimeConfig]);
 
   useEffect(() => {
     void loadReport();
@@ -218,7 +218,7 @@ export function ReportsView({ runtimeConfig, atlasConnected }: ReportsViewProps)
                 size="sm"
                 variant="outline"
                 onClick={() => void loadReport()}
-                disabled={loading || !atlasConnected}
+                disabled={loading || !dbConnected}
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
                 Refresh
@@ -272,10 +272,10 @@ export function ReportsView({ runtimeConfig, atlasConnected }: ReportsViewProps)
         </CardContent>
       </Card>
 
-      {!atlasConnected && (
+      {!dbConnected && (
         <Card>
           <CardContent className="p-6 text-center text-sm text-amber-700">
-            Connect to MongoDB Atlas in Settings to view finance reports.
+            Local SQLite database is not ready. Check Settings to view finance reports.
           </CardContent>
         </Card>
       )}

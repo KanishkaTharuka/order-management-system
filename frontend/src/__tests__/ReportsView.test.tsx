@@ -93,7 +93,7 @@ describe('Step 6: ReportsView and Dashboard finance cards', () => {
       value: revokeObjectUrlSpy,
     });
 
-    render(<ReportsView runtimeConfig={runtimeConfig} atlasConnected={true} />);
+    render(<ReportsView runtimeConfig={runtimeConfig} dbConnected={true} />);
 
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -133,7 +133,7 @@ describe('Step 6: ReportsView and Dashboard finance cards', () => {
       new Error('Report query failed'),
     );
 
-    render(<ReportsView runtimeConfig={runtimeConfig} atlasConnected={true} />);
+    render(<ReportsView runtimeConfig={runtimeConfig} dbConnected={true} />);
 
     expect(await screen.findByText('Report query failed')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
@@ -174,7 +174,7 @@ describe('Step 6: ReportsView and Dashboard finance cards', () => {
         }}
         orders={[]}
         runtimeConfig={runtimeConfig}
-        atlasConnected={true}
+        dbConnected={true}
         onNavigate={onNavigate}
         onQuickFilter={vi.fn()}
         onSelectOrder={vi.fn()}

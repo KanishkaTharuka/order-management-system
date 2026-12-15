@@ -14,12 +14,11 @@ interface SettingsViewProps {
   onUpdateSettings: (next: AppSettingsState) => void;
   runtimeConfig: DesktopRuntimeConfig | null;
   backendConnected: boolean;
-  atlasConfigured: boolean;
-  atlasConnected: boolean;
-  atlasMessage: string;
+  dbConnected: boolean;
+  dbMessage: string;
   onLockNow: () => void;
+  onBackupDatabase: (destinationPath: string) => Promise<void>;
   onDownloadBackup: () => Promise<void>;
-  onSaveAtlasUri: (uri: string) => Promise<void>;
   onChangePin: (currentPin: string, newPin: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
@@ -28,30 +27,29 @@ export function SettingsView({
   onUpdateSettings,
   runtimeConfig,
   backendConnected,
-  atlasConfigured,
-  atlasConnected,
-  atlasMessage,
+  dbConnected,
+  dbMessage,
   onLockNow,
+  onBackupDatabase,
   onDownloadBackup,
-  onSaveAtlasUri,
   onChangePin,
 }: SettingsViewProps) {
-  const [atlasUriInput, setAtlasUriInput] = useState('');
-  const [savingUri, setSavingUri] = useState(false);
+  const [backingUpDb, setBackingUpDb] = useState(false);
 
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
   const [pinMsg, setPinMsg] = useState<string | null>(null);
 
-  const handleSaveUri = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!atlasUriInput.trim()) return;
-    setSavingUri(true);
+  const handleBackupNow = async () => {
+    if (!window.tomsAPI?.selectBackupSavePath) return;
+    const defaultName = `toms-backup-${new Date().toISOString().slice(0, 10)}.db`;
+    const dialogResult = await window.tomsAPI.selectBackupSavePath(defaultName);
+    if (dialogResult.canceled || !dialogResult.filePath) return;
+    setBackingUpDb(true);
     try {
-      await onSaveAtlasUri(atlasUriInput.trim());
-      setAtlasUriInput('');
+      await onBackupDatabase(dialogResult.filePath);
     } finally {
-      setSavingUri(false);
+      setBackingUpDb(false);
     }
   };
 
@@ -76,15 +74,15 @@ export function SettingsView({
             <h2 className="text-base font-semibold text-slate-900">Synchronization &amp; Defaults</h2>
           </div>
           <p className="text-xs text-slate-500">
-            Configure automatic polling between your Windows and macOS computers.
+            Configure automatic background refresh for your local workspace.
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between rounded-lg border border-slate-200 p-3">
             <div>
-              <p className="text-sm font-medium text-slate-900">Auto-Sync Polling</p>
+              <p className="text-sm font-medium text-slate-900">Auto-Refresh Polling</p>
               <p className="text-xs text-slate-500">
-                Automatically checks MongoDB Atlas for updates made on your other laptop.
+                Automatically refreshes orders and dashboard data in the background.
               </p>
             </div>
             <input
@@ -189,7 +187,7 @@ export function SettingsView({
         <CardHeader>
           <div className="flex items-center gap-2">
             <Database className="h-4 w-4 text-emerald-600" />
-            <h2 className="text-base font-semibold text-slate-900">MongoDB Atlas &amp; Runtime</h2>
+            <h2 className="text-base font-semibold text-slate-900">Database &amp; Runtime</h2>
           </div>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
@@ -200,37 +198,12 @@ export function SettingsView({
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-500">MongoDB Atlas</span>
-            <span
-              className={
-                atlasConnected
-                  ? 'font-medium text-emerald-700'
-                  : atlasConfigured
-                    ? 'font-medium text-red-600'
-                    : 'font-medium text-amber-700'
-              }
-            >
-              {atlasConnected ? 'Connected' : atlasConfigured ? 'Connection Error' : 'Not Configured'}
+            <span className="text-slate-500">Local SQLite Database</span>
+            <span className={dbConnected ? 'font-medium text-emerald-700' : 'font-medium text-red-600'}>
+              {dbConnected ? 'Connected' : 'Unavailable'}
             </span>
           </div>
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{atlasMessage}</p>
-
-          <form onSubmit={(e) => void handleSaveUri(e)} className="space-y-2 border-t border-slate-100 pt-3">
-            <label className="text-xs font-semibold text-slate-700">
-              Update MongoDB Atlas URI (stored in OS Keychain inside Electron, or use .env in dev)
-            </label>
-            <div className="flex gap-2">
-              <Input
-                type="password"
-                value={atlasUriInput}
-                onChange={(e) => setAtlasUriInput(e.target.value)}
-                placeholder="mongodb+srv://user:password@cluster.mongodb.net/toms"
-              />
-              <Button type="submit" size="sm" disabled={savingUri || !atlasUriInput.trim()}>
-                {savingUri ? 'Connecting...' : 'Connect'}
-              </Button>
-            </div>
-          </form>
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">{dbMessage}</p>
 
           <div className="flex justify-between pt-2 text-xs">
             <span className="text-slate-500">
@@ -252,21 +225,40 @@ export function SettingsView({
         </CardHeader>
         <CardContent className="space-y-3 text-xs leading-relaxed text-slate-600">
           <p>
-            Customer records live in your shared MongoDB Atlas cluster. Export a local JSON snapshot
-            regularly if using the Atlas M0 Free Tier (which does not include automated cloud
-            snapshots).
+            All orders, products, suppliers, and finance records are stored locally in your SQLite
+            database (<code>toms.db</code>). Save a backup copy regularly to a safe folder or
+            external drive.
           </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void onDownloadBackup()}
-            disabled={!atlasConnected}
-          >
-            <HardDriveDownload className="h-4 w-4" />
-            Download JSON Backup
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              onClick={() => void handleBackupNow()}
+              disabled={!dbConnected || backingUpDb || !window.tomsAPI?.selectBackupSavePath}
+            >
+              <HardDriveDownload className="h-4 w-4" />
+              {backingUpDb ? 'Backing up...' : 'Backup now'}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void onDownloadBackup()}
+              disabled={!dbConnected}
+            >
+              <HardDriveDownload className="h-4 w-4" />
+              Download JSON Backup
+            </Button>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+            <p className="font-semibold text-slate-900">Restore from backup</p>
+            <p className="mt-1">
+              To restore a <code>.db</code> backup: close TOMS completely, replace{' '}
+              <code>toms.db</code> in your app data folder with your backup file (and delete any{' '}
+              <code>toms.db-wal</code> or <code>toms.db-shm</code> files if present), then reopen
+              TOMS.
+            </p>
+          </div>
           <p className="font-medium text-slate-700">
-            Note: Raw uploaded TikTok Excel/.numbers files are never stored in MongoDB.
+            Note: Raw uploaded TikTok Excel/.numbers files are never stored in the database.
           </p>
         </CardContent>
       </Card>

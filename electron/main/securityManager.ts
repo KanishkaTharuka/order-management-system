@@ -6,7 +6,6 @@ import { PinStatusResponse } from '@toms/shared';
 
 interface StoredSecurityPayload {
   pinHash?: string; // format: "<hexSalt>:<hexScrypt64>"
-  atlasUri?: string;
 }
 
 interface SecurityFileEnvelope {
@@ -61,7 +60,7 @@ function writePayload(payload: StoredSecurityPayload): void {
     return;
   }
 
-  // Fallback stores only hashed PIN (never plaintext); avoid storing raw Atlas URI unencrypted
+  // Fallback stores only hashed PIN (never plaintext)
   const safePayload: StoredSecurityPayload = {
     pinHash: payload.pinHash,
   };
@@ -173,26 +172,5 @@ export function changePin(
   }
   const payload = readPayload();
   writePayload({ ...payload, pinHash: hashPin(newPin) });
-  return { ok: true };
-}
-
-export function getStoredAtlasUri(): string | null {
-  const payload = readPayload();
-  return payload.atlasUri ?? null;
-}
-
-export function saveAtlasUri(uri: string): { ok: boolean; error?: string } {
-  const trimmed = uri.trim();
-  if (!trimmed.startsWith('mongodb+srv://') && !trimmed.startsWith('mongodb://')) {
-    return { ok: false, error: 'URI must start with mongodb+srv:// or mongodb://' };
-  }
-  if (!safeStorage.isEncryptionAvailable()) {
-    return {
-      ok: false,
-      error: 'OS credential encryption is unavailable on this system. Use .env instead.',
-    };
-  }
-  const payload = readPayload();
-  writePayload({ ...payload, atlasUri: trimmed });
   return { ok: true };
 }

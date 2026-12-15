@@ -18,13 +18,15 @@ contextBridge.exposeInMainWorld('tomsAPI', {
     newPin: string,
   ): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('toms:pin-change', currentPin, newPin),
-  saveAtlasUri: (uri: string): Promise<{ ok: boolean; error?: string }> =>
-    ipcRenderer.invoke('toms:save-atlas-uri', uri),
   selectImportFile: (): Promise<{ canceled: boolean; filePath?: string }> =>
     ipcRenderer.invoke('toms:select-import-file'),
   selectExportSavePath: (
     defaultFileName: string,
   ): Promise<{ canceled: boolean; filePath?: string }> =>
     ipcRenderer.invoke('toms:select-export-save-path', defaultFileName),
+  selectBackupSavePath: (
+    defaultFileName: string,
+  ): Promise<{ canceled: boolean; filePath?: string }> =>
+    ipcRenderer.invoke('toms:select-backup-save-path', defaultFileName),
   getPathForFile: (file: File): string => webUtils.getPathForFile(file),
 });

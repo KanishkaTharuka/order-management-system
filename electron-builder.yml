@@ -7,11 +7,16 @@ directories:
   buildResources: resources
 
 asar: true
+asarUnpack:
+  - "**/node_modules/better-sqlite3/**"
+  - "**/node_modules/bindings/**"
+  - "**/node_modules/file-uri-to-path/**"
 
 files:
   - electron/dist/**/*
   - electron/package.json
   - backend/dist/**/*
+  - backend/dist/db/migrations/**/*
   - backend/package.json
   - frontend/dist/**/*
   - frontend/package.json

@@ -9,7 +9,6 @@ import {
   getPinStatus,
   isSessionUnlocked,
   lockSession,
-  saveAtlasUri,
   setupPin,
   verifyPin,
 } from './securityManager';
@@ -122,10 +121,6 @@ function registerIpcHandlers(): void {
   ipcMain.handle('toms:pin-change', (_e, currentPin: string, newPin: string) =>
     changePin(currentPin, newPin),
   );
-  ipcMain.handle('toms:save-atlas-uri', (_e, uri: string) => {
-    assertUnlocked();
-    return saveAtlasUri(uri);
-  });
 
   ipcMain.handle('toms:select-import-file', async () => {
     assertUnlocked();
@@ -151,6 +146,19 @@ function registerIpcHandlers(): void {
       title: 'Save Confirmed Orders Excel File',
       defaultPath: defaultFileName,
       filters: [{ name: 'Excel Workbook (*.xlsx)', extensions: ['xlsx'] }],
+    });
+    if (result.canceled || !result.filePath) {
+      return { canceled: true };
+    }
+    return { canceled: false, filePath: result.filePath };
+  });
+
+  ipcMain.handle('toms:select-backup-save-path', async (_e, defaultFileName: string) => {
+    assertUnlocked();
+    const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
+      title: 'Save SQLite Database Backup',
+      defaultPath: defaultFileName,
+      filters: [{ name: 'SQLite Database (*.db)', extensions: ['db'] }],
     });
     if (result.canceled || !result.filePath) {
       return { canceled: true };

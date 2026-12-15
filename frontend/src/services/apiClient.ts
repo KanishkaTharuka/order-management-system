@@ -79,7 +79,7 @@ async function fetchWithTimeout(
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
       throw new ApiError(
-        'Request timed out. Check your network or MongoDB Atlas connection.',
+        'Request timed out. Check that the local TOMS API is running.',
         408,
         'REQUEST_TIMEOUT',
       );
@@ -242,18 +242,14 @@ export function exportBackupApi(cfg: DesktopRuntimeConfig): Promise<unknown> {
   return apiRequest<unknown>(cfg, '/api/v1/backup/export');
 }
 
-export function connectDatabaseUriApi(
+export function backupSqliteApi(
   cfg: DesktopRuntimeConfig,
-  uri: string,
-): Promise<{ ok: boolean; database: HealthResponse['database'] }> {
-  return apiRequest<{ ok: boolean; database: HealthResponse['database'] }>(
-    cfg,
-    '/api/v1/system/database/connect',
-    {
-      method: 'POST',
-      body: JSON.stringify({ uri }),
-    },
-  );
+  destinationPath: string,
+): Promise<{ ok: boolean; filePath: string }> {
+  return apiRequest<{ ok: boolean; filePath: string }>(cfg, '/api/v1/backup/sqlite', {
+    method: 'POST',
+    body: JSON.stringify({ destinationPath }),
+  });
 }
 
 export function stageImportFileApi(

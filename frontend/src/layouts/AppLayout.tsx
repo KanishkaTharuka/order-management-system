@@ -9,7 +9,7 @@ interface AppLayoutProps {
   title: string;
   subtitle: string;
   backendConnected: boolean;
-  atlasConnected: boolean;
+  dbConnected: boolean;
   isRefreshing: boolean;
   lastSyncedAt: string;
   onRefresh: () => void;
@@ -24,7 +24,7 @@ export function AppLayout({
   title,
   subtitle,
   backendConnected,
-  atlasConnected,
+  dbConnected,
   isRefreshing,
   lastSyncedAt,
   onRefresh,
@@ -37,14 +37,14 @@ export function AppLayout({
         activeSection={activeSection}
         onSelect={onSelectSection}
         counts={counts}
-        atlasConnected={atlasConnected}
+        dbConnected={dbConnected}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopHeader
           title={title}
           subtitle={subtitle}
           backendConnected={backendConnected}
-          atlasConnected={atlasConnected}
+          dbConnected={dbConnected}
           isRefreshing={isRefreshing}
           lastSyncedAt={lastSyncedAt}
           onRefresh={onRefresh}

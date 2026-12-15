@@ -35,7 +35,7 @@ import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
 
 interface ImportOrdersViewProps {
   defaultPriority: OrderPriority;
-  atlasConnected: boolean;
+  dbConnected: boolean;
   runtimeConfig: DesktopRuntimeConfig | null;
   onImportSuccess: () => Promise<void>;
   onNavigateOrders: () => void;
@@ -60,7 +60,7 @@ const TARGET_FIELDS: { key: ImportFieldKey; label: string; required?: boolean; h
 
 export function ImportOrdersView({
   defaultPriority,
-  atlasConnected,
+  dbConnected,
   runtimeConfig,
   onImportSuccess,
   onNavigateOrders,
@@ -208,7 +208,7 @@ export function ImportOrdersView({
       onToast(
         'success',
         'Import complete',
-        `Imported ${result.importedCount} orders into MongoDB Atlas.`,
+        `Imported ${result.importedCount} orders into the local database.`,
       );
     } catch (err) {
       onToast(
@@ -239,7 +239,7 @@ export function ImportOrdersView({
           { num: 1, title: 'Select File', desc: '.numbers, .xlsx, .xls, .csv' },
           { num: 2, title: 'Sheet & Mapping', desc: 'Map columns & defaults' },
           { num: 3, title: 'Preview & Validate', desc: 'Check errors & duplicates' },
-          { num: 4, title: 'Import Result', desc: 'Saved to MongoDB Atlas' },
+          { num: 4, title: 'Import Result', desc: 'Saved to SQLite database' },
         ].map((item) => (
           <div
             key={item.num}
@@ -267,7 +267,7 @@ export function ImportOrdersView({
             <p className="text-xs text-slate-500">
               Supports Apple Numbers (<code>.numbers</code>), Excel (<code>.xlsx</code>,{' '}
               <code>.xls</code>), and CSV (<code>.csv</code>). Raw files are parsed locally and never
-              stored in MongoDB.
+              stored in the database.
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -279,7 +279,7 @@ export function ImportOrdersView({
               onChange={(e) => void handleBrowserFileSelected(e)}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <Button onClick={() => void handleBrowseClick()} disabled={busy || !atlasConnected}>
+              <Button onClick={() => void handleBrowseClick()} disabled={busy || !dbConnected}>
                 <FolderOpen className="h-4 w-4" />
                 Browse File...
               </Button>
@@ -292,7 +292,7 @@ export function ImportOrdersView({
                 <Button
                   variant="outline"
                   onClick={() => void inspectFile(manualFilePath)}
-                  disabled={busy || !atlasConnected || !manualFilePath.trim()}
+                  disabled={busy || !dbConnected || !manualFilePath.trim()}
                 >
                   <Upload className="h-4 w-4" />
                   Inspect
@@ -555,7 +555,7 @@ export function ImportOrdersView({
             <p className="mt-1 text-sm text-slate-600">
               Saved <span className="font-semibold">{commitResult.importedCount}</span> new orders
               from <span className="font-mono">{commitResult.batch.sourceFilename}</span> into
-              MongoDB Atlas.
+              the local database.
             </p>
             <div className="mx-auto mt-4 flex max-w-md justify-center gap-6 text-xs text-slate-600">
               <span>Invalid skipped: {commitResult.skippedInvalidCount}</span>
@@ -593,7 +593,7 @@ export function ImportHistoryView({ batches }: { batches: ImportBatchRecord[] })
       <CardHeader>
         <h2 className="text-base font-semibold text-slate-900">Import Batch History</h2>
         <p className="text-xs text-slate-500">
-          Audit log of imported TikTok files (original files are not stored in MongoDB).
+          Audit log of imported TikTok files (original files are not stored in the database).
         </p>
       </CardHeader>
       <CardContent className="p-0">

@@ -53,6 +53,11 @@ MongoDB Atlas (Shared cloud database across Windows & macOS)
 | `npm run typecheck` | Runs TypeScript typechecking across `shared`, `backend`, `frontend`, and `electron` |
 | `npm run build` | Builds all 4 workspaces |
 | `npm test` | Runs Vitest unit/API/UI tests for `backend` and `frontend` |
+| `npm run rebuild:node` | Rebuilds `better-sqlite3` for your local Node.js runtime |
+| `npm run rebuild:electron` | Rebuilds `better-sqlite3` for Electron's Node ABI |
+
+### Native SQLite Rebuild (`better-sqlite3`)
+`better-sqlite3` is a native C++ addon compiled against a specific Node ABI. Run `npm run rebuild:node` before running backend Vitest tests (`npm test`) or standalone Node dev (`npm run dev`), and run `npm run rebuild:electron` before running `npm run start:prod-preview`, `npm run pack:dir`, or `npm run dist:win` / `npm run dist:mac` if Electron reports a `NODE_MODULE_VERSION` mismatch.
 
 ---
 

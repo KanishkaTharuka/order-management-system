@@ -219,3 +219,12 @@
 - Part 3 DONE: Migrated `orderDispatchFinanceService` and `orderReturnFinanceService` to synchronous SQLite transactions, removed `503 DISPATCH_RETURN_MIGRATION_PENDING`, and re-enabled dispatch/return tests on in-memory SQLite.
 - Part 4 DONE: Migrated `financeReportService` and `/api/v1/finance/reports/summary` (signed totals, Asia/Colombo date conversion, day/week/month buckets, return loss, stock value) to SQLite.
 - Part 5 DONE: Removed Mongoose usage from `server.ts`, `health.ts`, `categorySeeder.ts`, `locationSeeder.ts`, and all backend tests (only `system.ts` `/database/connect`, legacy `models/`, and `mongoose` package remain for Phase F cleanup).
+
+## SQLite Phase F (Final Cleanup, Packaging, & Backup)
+- Part 1 DONE: Uninstalled `mongoose`, deleted `backend/src/models/` and `backend/src/config/database.ts`, removed `MONGODB_URI` and `POST /api/v1/system/database/connect`, removed MongoDB Atlas URI UI/IPC/securityManager parts (keeping PIN lock).
+- Part 2 DONE: Updated `electron/main/backendManager.ts` to pass `TOMS_DB_PATH = path.join(app.getPath('userData'), 'toms.db')` with no Atlas startup config.
+- Part 3 DONE: Updated `electron-builder.yml` with `asarUnpack` for `better-sqlite3`, `bindings`, and `file-uri-to-path`, plus `backend/dist/db/migrations/**/*`.
+- Part 4 DONE: Added `rebuild:node` and `rebuild:electron` scripts to root `package.json` and documented when to run each in `README.md`.
+- Part 5 DONE: Added `POST /api/v1/backup/sqlite` (`better-sqlite3` `.backup()`), `toms:select-backup-save-path` Electron save dialog, "Backup now" button in Settings, and manual restore instructions.
+- Part 6 DONE: Pruned extraneous root `drizzle-orm` so only `@toms/backend`'s `drizzle-orm@0.45.4` remains.
+- Part 7 DONE: Updated `docs/ARCHITECTURE.md` and `docs/BUSINESS_RULES.md` to reflect SQLite instead of MongoDB.

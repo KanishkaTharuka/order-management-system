@@ -84,7 +84,7 @@ API), except for the dispatch, return and lock rules below.
 ## 3. DISPATCH
 
 Dispatch is only triggered by `PATCH /api/v1/orders/:id` with
-`status: DISPATCHED`. It runs in a single MongoDB transaction
+`status: DISPATCHED`. It runs in a single SQLite transaction
 (`dispatchOrderWithFinance`): either everything happens or nothing does.
 
 Steps inside the transaction:

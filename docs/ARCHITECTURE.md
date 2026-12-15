@@ -23,16 +23,15 @@ order-management-system/
     src/index.ts            Re-exports the three files above
 
   backend/                @toms/backend — local Node/Express API server
-    src/server.ts           Starts HTTP server, connects MongoDB, starts ad scheduler
+    src/server.ts           Starts HTTP server, initializes SQLite + migrations, starts ad scheduler
     src/app.ts              Express app: CORS, token auth, mounts every /api/v1 router
-    src/config/             env.ts (Zod env parsing), database.ts (Mongoose connect)
-    src/models/             13 Mongoose models (see section 3)
+    src/config/             env.ts (Zod env parsing, TOMS_DB_PATH)
+    src/db/                 SQLite client (better-sqlite3), Drizzle schema, migrations, repositories
     src/routes/             One router file per API area (see section 4)
     src/services/           Business logic: import, export, dispatch, return,
                             ad scheduler, category/location seeding, reports
     src/validators/         Zod request schemas
-    src/middleware/         Bearer-token auth, require-database, error handler
-    src/db/schema.ts        Drizzle/SQLite schema — see "Questions / Possible issues"
+    src/middleware/         Bearer-token auth, requireSqlite, error handler
     src/__tests__/          Vitest + Supertest tests
 
   frontend/               @toms/frontend — React web UI (runs inside Electron)
@@ -47,7 +46,7 @@ order-management-system/
       dashboard/              Dashboard with order counts + finance cards
       locations/              Location management page
       layout/                 Sidebar and top header
-      settings/               Settings page (PIN, Atlas URI, backup)
+      settings/               Settings page (PIN, database status, backup)
       auth/                   PIN lock screen
       ui/                     Badges, buttons, dialogs, toasts, form controls
     src/hooks/useTomsStore.ts Global app state and all API-calling actions
@@ -59,21 +58,22 @@ order-management-system/
   electron/               @toms/electron — desktop wrapper
     main/main.ts            Main window, IPC handlers (PIN, file dialogs, config)
     main/backendManager.ts  Starts the Express backend as a child utility process
-    main/securityManager.ts PIN hash (scrypt) stored via OS safeStorage, Atlas URI storage
+    main/securityManager.ts PIN hash (scrypt) stored via OS safeStorage
     preload/preload.ts      contextBridge API exposed to the renderer (tomsAPI)
 ```
 
 How the pieces talk to each other:
 
-- The React frontend never talks to MongoDB directly. It calls the local
+- The React frontend never talks to SQLite directly. It calls the local
   Express backend over HTTP on `127.0.0.1` with a per-session Bearer token.
 - In packaged mode Electron starts the compiled backend itself
-  (`UtilityProcess`), chooses a free local port, and generates a random
-  32-byte token. In dev mode (`npm run dev`) the backend runs separately
-  with `tsx watch` and the token comes from `.env`.
-- The backend must be connected to MongoDB Atlas for almost every route.
-  If it is not connected, routes return HTTP 503 (`DATABASE_UNAVAILABLE` or
-  `DATABASE_NOT_CONFIGURED`) instead of crashing.
+  (`UtilityProcess`), chooses a free local port, passes `TOMS_DB_PATH`
+  (`userData/toms.db`), and generates a random 32-byte token. In dev mode
+  (`npm run dev`) the backend runs separately with `tsx watch` and the token
+  comes from `.env`.
+- The backend initializes the local SQLite database (`better-sqlite3` +
+  Drizzle migrations) on startup. If SQLite is not initialized, routes
+  return HTTP 503 (`DATABASE_UNAVAILABLE`) instead of crashing.
 - `GET /api/health` is the only public route (used by Electron to wait for
   the backend). Every `/api/v1/...` route requires
   `Authorization: Bearer <token>`; the token is compared in constant time.
@@ -93,7 +93,7 @@ Versions below are the ranges written in each workspace's `package.json`.
 | Root | concurrently, cross-env, wait-on | `^9.1.2`, `^7.0.3`, `^8.0.3` |
 | shared | Zod | `^3.24.2` |
 | backend | Node.js + Express | Express `^4.21.2` |
-| backend | Mongoose (MongoDB Atlas) | `^8.12.1` |
+| backend | SQLite (`better-sqlite3` + `drizzle-orm`) | `^13.2.0`, `^0.45.4` |
 | backend | Zod (validation) | `^3.24.2` |
 | backend | ExcelJS (export), SheetJS `xlsx` (import) | `^4.4.0`, `^0.18.5` |
 | backend | helmet, cors, dotenv | `^8.1.0`, `^2.8.5`, `^16.4.7` |
@@ -113,14 +113,15 @@ Default local addresses (from `shared/src/constants.ts` and workspace
 scripts): backend `127.0.0.1:43110`, Vite dev server
 `http://localhost:5173`. Environment variables are defined in
 `backend/src/config/env.ts`: `NODE_ENV`, `BACKEND_HOST`, `BACKEND_PORT`,
-`TOMS_API_TOKEN` (min 12 chars), `CORS_ORIGINS`, `MONGODB_URI`.
+`TOMS_API_TOKEN` (min 12 chars), `CORS_ORIGINS`, `TOMS_DB_PATH`.
 
-## 3. Database models (MongoDB / Mongoose)
+## 3. Database models (SQLite / Drizzle)
 
-The live database is MongoDB Atlas via Mongoose models in
-`backend/src/models/`. All models use Mongoose `timestamps`
-(`createdAt` / `updatedAt`), except `Order`, which maps `updatedAt` to a
-field named `updatedDate`.
+The live database is local SQLite (`toms.db`) via `better-sqlite3` and
+Drizzle ORM in `backend/src/db/schema.ts` (with migrations in
+`backend/src/db/migrations/`). Tables use `TEXT` UUID primary keys and
+ISO-8601 timestamp strings (`createdAt` / `updatedAt`, or `updatedDate`
+on `orders`).
 
 ### Unique indexes at a glance
 
@@ -335,8 +336,7 @@ issue message.
 | Method & path | What it does |
 | --- | --- |
 | `GET /api/health` | Public. `{status, service, version, environment, timestamp, database:{configured, connected, message}}` |
-| `GET /api/v1/system/info` | App name/version, Node version, platform/arch, database status |
-| `POST /api/v1/system/database/connect` | Body `{uri}`. Connects Mongoose to a new MongoDB URI at runtime (used by the Settings page). 502 on failure |
+| `GET /api/v1/system/info` | App name/version, Node version, platform/arch, SQLite database status |
 
 ### Orders
 
@@ -344,7 +344,7 @@ issue message.
 | --- | --- |
 | `GET /api/v1/orders` | Paginated list. Query: `search, status, returnCondition, priority, province, district, city, product, dateFrom, dateTo, sortBy, page, limit` (limit ≤ 100, default 25). Returns items plus total, totalPages, per-status counts, and distinct product names |
 | `POST /api/v1/orders` | Create a manual order. Always created as `PENDING` / `NONE`, `version: 1`, with a computed `dedupeKey`. No duplicate check on this route |
-| `GET /api/v1/orders/:id` | One order by Mongo `_id` |
+| `GET /api/v1/orders/:id` | One order by UUID `id` |
 | `PATCH /api/v1/orders/:id` | Update order fields, optionally `expectedVersion` (409 `VERSION_CONFLICT` on mismatch). `status: DISPATCHED` runs the dispatch transaction (see BUSINESS_RULES). Any other status set clears `cancelledAt`; `CANCELLED` sets it to now |
 | `POST /api/v1/orders/:id/return` | Body `{condition: RESELLABLE\|DAMAGED, returnCourierFeeCents (>=0 int), note?, expectedVersion?}`. Runs the return transaction. Only for dispatched, finance-recorded orders |
 
@@ -369,6 +369,7 @@ issue message.
 | --- | --- |
 | `GET /api/v1/dashboard/stats` | Order counts per status, high-priority count, and imports/updates in the last 48 hours |
 | `GET /api/v1/backup/export` | JSON download data: all orders, locations, import batches, export batches (`schemaVersion: 1`). Finance, product, supplier and purchase data are **not** included |
+| `POST /api/v1/backup/sqlite` | Body `{destinationPath}`. Saves a live SQLite backup copy using `better-sqlite3`'s `.backup()` |
 
 ### Locations
 
@@ -390,7 +391,7 @@ issue message.
 | `POST /api/v1/suppliers` | Body `{name, phone?, notes?}`. Created active. 409 `DUPLICATE_SUPPLIER` |
 | `PATCH /api/v1/suppliers/:id` | Update `name, phone, notes, isActive` (isActive=false archives) |
 | `GET /api/v1/purchases` | Paginated purchases. Query: `search, supplierId, productId, dateFrom, dateTo, sortBy (NEWEST\|OLDEST\|HIGHEST_TOTAL), page, limit` |
-| `POST /api/v1/purchases` | Creates a stock purchase **and** updates the product (stock + cost) in one MongoDB transaction. Body `{productId, supplierId, quantity, unitPriceCents, transportCostCents?, purchaseDate?, paymentStatus?, notes?}`. Rejects archived suppliers (400 `ARCHIVED_SUPPLIER`). Creates **no** finance entry |
+| `POST /api/v1/purchases` | Creates a stock purchase **and** updates the product (stock + cost) in one SQLite transaction. Body `{productId, supplierId, quantity, unitPriceCents, transportCostCents?, purchaseDate?, paymentStatus?, notes?}`. Rejects archived suppliers (400 `ARCHIVED_SUPPLIER`). Creates **no** finance entry |
 | `PATCH /api/v1/purchases/:id` | Only `paymentStatus` and/or `notes` (strict schema). Quantity/price/product cannot be edited; there is no delete route |
 
 ### Finance
@@ -416,7 +417,7 @@ issue message.
 ## 5. Money rules
 
 - All finance/product money fields ending in `Cents` are **integer LKR
-  cents** (100 cents = Rs. 1.00). Mongoose and Zod validators reject
+  cents** (100 cents = Rs. 1.00). SQLite constraints and Zod validators reject
   non-integers and negatives (entries must be > 0).
 - The exception is `Order.orderAmount`, a plain Number in **LKR rupees**
   (can be a float like `1250.5`). It is converted to cents only at
@@ -450,8 +451,7 @@ issue message.
   date is used the same way.
 - Report date ranges match `FinanceEntry.date` strings directly. Order
   dispatch/return counts and purchase totals are bucketed by converting
-  the stored timestamp to a Colombo date string in MongoDB
-  (`$dateToString` with `timezone: 'Asia/Colombo'`).
+  the stored UTC ISO timestamp to an `Asia/Colombo` date string (`+330` minutes).
 - Report weeks start on **Monday**. Time-series buckets (day/week/month)
   are zero-filled on the server for the whole requested range.
 - Order list `dateFrom`/`dateTo` filters compare against `importedDate`;
@@ -460,46 +460,22 @@ issue message.
 - Category/seeding notes: locations seed from `shared` seed data when the
   collection is empty; finance categories seed lazily on several routes.
 
-## Questions / Possible issues
+## Notes / Open points
 
-1. **Unused SQLite/Drizzle code.** `backend/src/db/schema.ts` (and
-   `backend/drizzle.config.ts` plus the `better-sqlite3` / `drizzle-orm`
-   dependencies) define a full SQLite copy of every collection, but
-   nothing in `backend/src` imports it; the app runs on Mongoose/MongoDB.
-   The SQLite schema also differs slightly (e.g. extra indexes on
-   `dispatchedAt`/`returnedAt`). Is this dead code to delete, or a planned
-   migration?
-2. **README vs dependencies.** `FINANCE_PROGRESS.md` describes the backend
-   as "Express 4, Mongoose 8" only, but `backend/package.json` also has
-   the Drizzle/SQLite packages above. Also, `frontend/package.json` does
-   not list `vite` itself as a dependency (only `@vitejs/plugin-react`),
-   although the lockfile resolves Vite 7.3.8. Should Vite be a direct
-   devDependency?
-3. **Credentials in `.env.example`.** The example file contains a
-   commented-out MongoDB Atlas URI with a username and password in it.
-   Should be removed and the password rotated if it was ever a real one.
-4. **`Order.orderAmount` is a float in rupees**, contradicting the
-   "integer cents, never float" rule used everywhere else. Values like
-   `0.1 + 0.2` errors can only be rounded away at dispatch time.
-5. **No database-level uniqueness for orders.** `orderId` and `dedupeKey`
-   indexes are not unique, and the manual-create route
-   (`POST /api/v1/orders`) performs no duplicate check at all. Duplicate
-   prevention for imports is application-level only (see BUSINESS_RULES).
-6. **Backup is incomplete.** `GET /api/v1/backup/export` includes only
-   orders, locations, import batches and export batches — not products,
-   suppliers, purchases, finance entries/categories/settings, ad rules or
-   campaigns. A restore from this backup would lose all finance data.
-7. **Products link to orders by name string.** Renaming a product via the
+1. **`Order.orderAmount` is a float in rupees**, unlike the integer-cents
+   rule used everywhere else; it is rounded to cents at dispatch time.
+2. **No database-level uniqueness for orders.** `orderId` and `dedupeKey`
+   indexes are not unique, and `POST /api/v1/orders` performs no duplicate
+   check. Duplicate prevention for imports is application-level only.
+3. **JSON backup is partial; `.db` backup is complete.** `GET /api/v1/backup/export`
+   includes only orders, locations, import batches and export batches, while
+   `POST /api/v1/backup/sqlite` copies the entire `toms.db` SQLite database.
+4. **Products link to orders by name string.** Renaming a product via the
    API does not update `Order.product` on existing orders, so those
    orders stop matching at dispatch (they appear in
-   `unmatched-order-names`). Intentional?
-8. **Transactions require a replica set.** Purchases, dispatch and return
-   use `session.withTransaction()`, which fails on a standalone MongoDB.
-   Atlas provides a replica set, but local non-Atlas MongoDB will not work
-   for those routes. Is that acceptable?
-9. **`Other Income` is seeded with `isSystem: false`**
-   (`categorySeeder.ts`), unlike every other default category, so it can
-   be renamed/archived through the API like a custom category. Intentional?
-10. **`GET /api/v1/finance/entries` requires `type`** (no default), unlike
-    most list endpoints. The frontend always sends it, but API consumers
-    get a 400 without it.
+   `unmatched-order-names`).
+5. **`Other Income` is seeded with `isSystem: false`** (`categorySeeder.ts`),
+   unlike every other default category, so it can be renamed/archived
+   through the API like a custom category.
+6. **`GET /api/v1/finance/entries` requires `type`** (no default), unlike
+   most list endpoints.

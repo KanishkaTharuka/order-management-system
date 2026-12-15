@@ -52,7 +52,7 @@ interface SidebarProps {
   activeSection: NavSectionId;
   onSelect: (id: NavSectionId) => void;
   counts: NavCounts;
-  atlasConnected: boolean;
+  dbConnected: boolean;
 }
 
 interface NavItem {
@@ -106,7 +106,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
-export function Sidebar({ activeSection, onSelect, counts, atlasConnected }: SidebarProps) {
+export function Sidebar({ activeSection, onSelect, counts, dbConnected }: SidebarProps) {
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
@@ -176,18 +176,18 @@ export function Sidebar({ activeSection, onSelect, counts, atlasConnected }: Sid
         <div
           className={cn(
             'rounded-lg border px-3 py-2 text-xs',
-            atlasConnected
+            dbConnected
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
               : 'border-amber-200 bg-amber-50 text-amber-900',
           )}
         >
           <p className="font-semibold">
-            {atlasConnected ? 'MongoDB Atlas Connected' : 'Atlas Setup Required'}
+            {dbConnected ? 'SQLite Database Ready' : 'Database Unavailable'}
           </p>
           <p className="mt-0.5 text-[11px] opacity-90">
-            {atlasConnected
-              ? 'Live cloud database synchronized.'
-              : 'Add MONGODB_URI in .env or Settings to sync orders.'}
+            {dbConnected
+              ? 'Local database initialized.'
+              : 'Local SQLite database is not ready.'}
           </p>
         </div>
       </div>

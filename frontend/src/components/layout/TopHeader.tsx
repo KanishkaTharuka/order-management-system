@@ -6,7 +6,7 @@ interface TopHeaderProps {
   title: string;
   subtitle: string;
   backendConnected: boolean;
-  atlasConnected: boolean;
+  dbConnected: boolean;
   isRefreshing: boolean;
   lastSyncedAt: string;
   onRefresh: () => void;
@@ -17,7 +17,7 @@ export function TopHeader({
   title,
   subtitle,
   backendConnected,
-  atlasConnected,
+  dbConnected,
   isRefreshing,
   lastSyncedAt,
   onRefresh,
@@ -39,9 +39,9 @@ export function TopHeader({
           </span>
           <span className="text-slate-300">|</span>
           <Wifi className="h-3.5 w-3.5 text-slate-500" />
-          <span className="text-slate-600">Atlas:</span>
-          <span className={atlasConnected ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>
-            {atlasConnected ? 'Connected' : 'Disconnected'}
+          <span className="text-slate-600">DB:</span>
+          <span className={dbConnected ? 'font-semibold text-emerald-700' : 'font-semibold text-amber-700'}>
+            {dbConnected ? 'Ready' : 'Unavailable'}
           </span>
         </div>
 

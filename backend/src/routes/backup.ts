@@ -1,9 +1,18 @@
+import fs from 'fs';
+import path from 'path';
 import { Router } from 'express';
+import { z } from 'zod';
+import { getSqliteInstance } from '../db/client';
 import { listAllExportBatchesForBackupSqlite } from '../db/repositories/exportsRepo';
 import { listAllImportBatchesForBackupSqlite } from '../db/repositories/importsRepo';
 import { listLocationsSqlite } from '../db/repositories/locationsRepo';
 import { listAllOrdersForBackupSqlite } from '../db/repositories/ordersRepo';
+import { AppError } from '../middleware/errorHandler';
 import { requireSqlite } from '../middleware/requireDatabase';
+
+const sqliteBackupSchema = z.object({
+  destinationPath: z.string().trim().min(1, 'Backup destination path is required'),
+});
 
 export function createBackupRouter(): Router {
   const router = Router();
@@ -19,6 +28,25 @@ export function createBackupRouter(): Router {
         importBatches: listAllImportBatchesForBackupSqlite(),
         exportBatches: listAllExportBatchesForBackupSqlite(),
       });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/sqlite', async (req, res, next) => {
+    try {
+      const parsed = sqliteBackupSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new AppError(
+          parsed.error.issues[0]?.message ?? 'Invalid backup destination path',
+          400,
+          'VALIDATION_ERROR',
+        );
+      }
+      const destinationPath = path.resolve(parsed.data.destinationPath);
+      fs.mkdirSync(path.dirname(destinationPath), { recursive: true });
+      await getSqliteInstance().backup(destinationPath);
+      res.json({ ok: true, filePath: destinationPath });
     } catch (err) {
       next(err);
     }

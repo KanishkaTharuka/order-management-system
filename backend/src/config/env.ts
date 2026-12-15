@@ -18,7 +18,6 @@ const envSchema = z.object({
   CORS_ORIGINS: z
     .string()
     .default('http://localhost:5173,http://127.0.0.1:5173'),
-  MONGODB_URI: z.string().optional(),
   TOMS_DB_PATH: z
     .string()
     .min(1)

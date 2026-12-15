@@ -2,7 +2,6 @@ import crypto from 'crypto';
 import net from 'net';
 import path from 'path';
 import { app, utilityProcess, UtilityProcess } from 'electron';
-import { getStoredAtlasUri } from './securityManager';
 
 export interface ManagedBackend {
   backendUrl: string;
@@ -76,8 +75,6 @@ export async function ensureBackendRunning(): Promise<ManagedBackend> {
       ? resourcesBackendEntry
       : asarBackendEntry;
 
-  const storedAtlasUri = getStoredAtlasUri();
-
   const child: UtilityProcess = utilityProcess.fork(backendEntry, [], {
     env: {
       ...process.env,
@@ -86,7 +83,7 @@ export async function ensureBackendRunning(): Promise<ManagedBackend> {
       BACKEND_PORT: String(port),
       TOMS_API_TOKEN: apiToken,
       CORS_ORIGINS: app.isPackaged ? '' : 'http://localhost:5173,http://127.0.0.1:5173',
-      ...(storedAtlasUri && !process.env.MONGODB_URI ? { MONGODB_URI: storedAtlasUri } : {}),
+      TOMS_DB_PATH: path.join(app.getPath('userData'), 'toms.db'),
     },
   });
 
