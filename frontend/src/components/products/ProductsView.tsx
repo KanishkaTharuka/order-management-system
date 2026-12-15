@@ -21,19 +21,12 @@ const productFormSchema = z.object({
     .trim()
     .min(1, 'Product name is required')
     .max(120, 'Product name is too long'),
-  costLkr: z
+  sellingPriceLkr: z
     .string()
     .trim()
-    .min(1, 'Cost price is required')
+    .min(1, 'Selling price is required')
     .refine((val) => /^\d+(\.\d{1,2})?$/.test(val) && Number(val) >= 0, {
-      message: 'Cost must be a non-negative amount with up to 2 decimals',
-    }),
-  stockQuantity: z
-    .string()
-    .trim()
-    .min(1, 'Stock quantity is required')
-    .refine((val) => /^\d+$/.test(val) && Number(val) >= 0, {
-      message: 'Stock must be a whole number >= 0',
+      message: 'Selling price must be a non-negative amount with up to 2 decimals',
     }),
 });
 
@@ -42,8 +35,7 @@ type ProductFormValues = z.infer<typeof productFormSchema>;
 function toProductPayload(values: ProductFormValues): ProductPayload {
   return {
     name: values.name.trim(),
-    costPriceCents: Math.round(Number(values.costLkr.trim()) * 100),
-    stockQuantity: Number.parseInt(values.stockQuantity.trim(), 10),
+    sellingPriceCents: Math.round(Number(values.sellingPriceLkr.trim()) * 100),
   };
 }
 
@@ -97,8 +89,7 @@ export function ProductsView({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
       name: '',
-      costLkr: '',
-      stockQuantity: '0',
+      sellingPriceLkr: '',
     },
   });
 
@@ -111,8 +102,7 @@ export function ProductsView({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
       name: '',
-      costLkr: '',
-      stockQuantity: '0',
+      sellingPriceLkr: '',
     },
   });
 
@@ -120,7 +110,7 @@ export function ProductsView({
     setCreateError(null);
     try {
       await onCreateProduct(toProductPayload(values));
-      resetCreate({ name: '', costLkr: '', stockQuantity: '0' });
+      resetCreate({ name: '', sellingPriceLkr: '' });
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : 'Unable to add product.');
     }
@@ -131,8 +121,7 @@ export function ProductsView({
     setEditingProduct(product);
     resetEdit({
       name: product.name,
-      costLkr: (product.costPriceCents / 100).toFixed(2),
-      stockQuantity: String(product.stockQuantity),
+      sellingPriceLkr: ((product.sellingPriceCents ?? 0) / 100).toFixed(2),
     });
   };
 
@@ -153,11 +142,11 @@ export function ProductsView({
         <CardHeader>
           <h2 className="text-base font-semibold text-slate-900">Add Product</h2>
           <p className="text-xs text-slate-500">
-            Set each product&apos;s unit cost price (LKR) and current stock quantity.
+            Stock and cost are added through Stock Purchases.
           </p>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleCreateSubmit(onCreateSubmit)} className="grid gap-3 sm:grid-cols-4">
+          <form onSubmit={handleCreateSubmit(onCreateSubmit)} className="grid gap-3 sm:grid-cols-3">
             <div>
               <label htmlFor="create-product-name" className="mb-1 block text-xs font-medium text-slate-600">
                 Product Name
@@ -173,32 +162,17 @@ export function ProductsView({
             </div>
 
             <div>
-              <label htmlFor="create-product-cost" className="mb-1 block text-xs font-medium text-slate-600">
-                Cost Price (LKR)
+              <label htmlFor="create-product-selling-price" className="mb-1 block text-xs font-medium text-slate-600">
+                Selling Price (LKR)
               </label>
               <Input
-                id="create-product-cost"
-                {...registerCreate('costLkr')}
+                id="create-product-selling-price"
+                {...registerCreate('sellingPriceLkr')}
                 inputMode="decimal"
-                placeholder="e.g., 1250.00"
+                placeholder="e.g., 950.00"
               />
-              {createErrors.costLkr && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.costLkr.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label htmlFor="create-product-stock" className="mb-1 block text-xs font-medium text-slate-600">
-                Stock Quantity
-              </label>
-              <Input
-                id="create-product-stock"
-                {...registerCreate('stockQuantity')}
-                inputMode="numeric"
-                placeholder="e.g., 50"
-              />
-              {createErrors.stockQuantity && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.stockQuantity.message}</p>
+              {createErrors.sellingPriceLkr && (
+                <p className="mt-1 text-xs text-red-600">{createErrors.sellingPriceLkr.message}</p>
               )}
             </div>
 
@@ -240,6 +214,7 @@ export function ProductsView({
               <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
                 <tr>
                   <th className="px-4 py-3">Product</th>
+                  <th className="px-4 py-3 text-right">Selling Price (LKR)</th>
                   <th className="px-4 py-3 text-right">Cost Price (LKR)</th>
                   <th className="px-4 py-3 text-right">Stock Qty</th>
                   <th className="px-4 py-3">Updated</th>
@@ -249,7 +224,7 @@ export function ProductsView({
               <tbody className="divide-y divide-slate-100">
                 {visibleProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
                       {products.length === 0
                         ? 'No products added yet. Use the form above to add your first product.'
                         : 'No products match your search.'}
@@ -259,6 +234,9 @@ export function ProductsView({
                   visibleProducts.map((product) => (
                     <tr key={product.id} className="hover:bg-slate-50">
                       <td className="px-4 py-2.5 font-medium text-slate-900">{product.name}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-800">
+                        {formatCurrencyLKR((product.sellingPriceCents ?? 0) / 100)}
+                      </td>
                       <td className="px-4 py-2.5 text-right tabular-nums text-slate-800">
                         {formatCurrencyLKR(product.costPriceCents / 100)}
                       </td>
@@ -327,7 +305,7 @@ export function ProductsView({
         open={Boolean(editingProduct)}
         onClose={() => setEditingProduct(null)}
         title="Edit Product"
-        description="Update product name, cost price (LKR), or stock quantity."
+        description="Update product name and selling price (LKR)."
         maxWidthClass="max-w-md"
       >
         <form onSubmit={handleEditSubmit(onEditSubmit)} className="space-y-4">
@@ -342,23 +320,47 @@ export function ProductsView({
           </div>
 
           <div>
-            <label htmlFor="edit-product-cost" className="mb-1 block text-xs font-medium text-slate-600">
-              Cost Price (LKR)
+            <label htmlFor="edit-product-selling-price" className="mb-1 block text-xs font-medium text-slate-600">
+              Selling Price (LKR)
             </label>
-            <Input id="edit-product-cost" {...registerEdit('costLkr')} inputMode="decimal" />
-            {editErrors.costLkr && (
-              <p className="mt-1 text-xs text-red-600">{editErrors.costLkr.message}</p>
+            <Input
+              id="edit-product-selling-price"
+              {...registerEdit('sellingPriceLkr')}
+              inputMode="decimal"
+            />
+            {editErrors.sellingPriceLkr && (
+              <p className="mt-1 text-xs text-red-600">{editErrors.sellingPriceLkr.message}</p>
             )}
           </div>
 
-          <div>
-            <label htmlFor="edit-product-stock" className="mb-1 block text-xs font-medium text-slate-600">
-              Stock Quantity
-            </label>
-            <Input id="edit-product-stock" {...registerEdit('stockQuantity')} inputMode="numeric" />
-            {editErrors.stockQuantity && (
-              <p className="mt-1 text-xs text-red-600">{editErrors.stockQuantity.message}</p>
-            )}
+          <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div>
+              <label htmlFor="edit-product-cost" className="mb-1 block text-xs font-medium text-slate-500">
+                Cost Price (LKR)
+              </label>
+              <Input
+                id="edit-product-cost"
+                value={editingProduct ? (editingProduct.costPriceCents / 100).toFixed(2) : ''}
+                readOnly
+                disabled
+                className="bg-slate-100 text-slate-600"
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-product-stock" className="mb-1 block text-xs font-medium text-slate-500">
+                Stock Quantity
+              </label>
+              <Input
+                id="edit-product-stock"
+                value={editingProduct ? String(editingProduct.stockQuantity) : ''}
+                readOnly
+                disabled
+                className="bg-slate-100 text-slate-600"
+              />
+            </div>
+            <p className="col-span-2 text-xs text-slate-500">
+              Cost price and stock quantity are updated automatically through Stock Purchases, dispatch, and returns.
+            </p>
           </div>
 
           {editError && <p className="text-xs text-red-600">{editError}</p>}

@@ -5,6 +5,7 @@ export interface ProductDocument extends Document {
   _id: Types.ObjectId;
   name: string;
   costPriceCents: number;
+  sellingPriceCents: number;
   stockQuantity: number;
   createdAt: Date;
   updatedAt: Date;
@@ -22,12 +23,21 @@ const productSchema = new Schema<ProductDocument>(
     costPriceCents: {
       type: Number,
       required: true,
+      default: 0,
+      min: 0,
+      validate: isNonNegativeInteger,
+    },
+    sellingPriceCents: {
+      type: Number,
+      required: true,
+      default: 0,
       min: 0,
       validate: isNonNegativeInteger,
     },
     stockQuantity: {
       type: Number,
       required: true,
+      default: 0,
       min: 0,
       validate: isNonNegativeInteger,
     },
@@ -48,6 +58,7 @@ export function serializeProduct(doc: ProductDocument): ProductRecord {
     id: doc._id.toString(),
     name: doc.name,
     costPriceCents: doc.costPriceCents,
+    sellingPriceCents: doc.sellingPriceCents ?? 0,
     stockQuantity: doc.stockQuantity,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),

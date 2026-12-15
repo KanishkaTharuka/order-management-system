@@ -52,9 +52,28 @@ describe('Product model, Zod validators, and /api/v1/products routes', () => {
       createProductSchema.safeParse({
         name: 'Ring Light',
         costPriceCents: 350000,
+        sellingPriceCents: 450000,
         stockQuantity: 0,
       }).success,
     ).toBe(true);
+
+    // Omitting costPriceCents and stockQuantity defaults them to 0
+    const minimalParsed = createProductSchema.safeParse({
+      name: 'Serum',
+      sellingPriceCents: 95000,
+    });
+    expect(minimalParsed.success).toBe(true);
+    if (minimalParsed.success) {
+      expect(minimalParsed.data.costPriceCents).toBe(0);
+      expect(minimalParsed.data.stockQuantity).toBe(0);
+    }
+
+    expect(
+      createProductSchema.safeParse({
+        name: 'Ring Light',
+        sellingPriceCents: -10,
+      }).success,
+    ).toBe(false);
 
     expect(
       createProductSchema.safeParse({

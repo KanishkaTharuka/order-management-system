@@ -4,9 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
 import { BackendEnv } from '../config/env';
 import * as databaseConfig from '../config/database';
+import { AdCampaignBudgetModel } from '../models/AdCampaignBudget';
 import { AdSpendRuleModel } from '../models/AdSpendRule';
 import { FinanceCategoryModel } from '../models/FinanceCategory';
-import { FinanceEntryModel } from '../models/FinanceEntry';
+import {
+  ensureAdAutoIndexMigration,
+  FinanceEntryModel,
+  resetAdAutoIndexMigrationFlag,
+} from '../models/FinanceEntry';
 import { FinanceSettingsModel } from '../models/FinanceSettings';
 import { runAdSpendCatchUp } from '../services/adSpendScheduler';
 import * as categorySeeder from '../services/categorySeeder';
@@ -218,6 +223,10 @@ describe('Finance Step 3 (Categories, Entries, Ads Scheduler, Settings)', () => 
     };
     const createdEntries: Array<{ date: string; amountCents: number }> = [];
 
+    vi.spyOn(FinanceEntryModel.collection, 'indexes').mockResolvedValue([
+      { name: 'source_1_date_1_campaignId_1', key: { source: 1, date: 1, campaignId: 1 } },
+    ] as never);
+    vi.spyOn(AdCampaignBudgetModel, 'find').mockResolvedValue([] as never);
     vi.spyOn(AdSpendRuleModel, 'findOne').mockImplementation(async () => ({ ...ruleState }) as never);
     vi.spyOn(AdSpendRuleModel, 'updateOne').mockImplementation(async (_q, update) => {
       const set = (update as { $set: Partial<typeof ruleState> }).$set;
@@ -296,5 +305,145 @@ describe('Finance Step 3 (Categories, Entries, Ads Scheduler, Settings)', () => 
     expect(validRes.status).toBe(200);
     expect(validRes.body.packagingCostCents).toBe(5000);
     expect(validRes.body.shippingFeeCents).toBe(35000);
+  });
+
+  it('campaign budget: distributes remainder to last day, catches up missed days, prevents duplicates, stops after last day, pauses, and coexists with daily rule', async () => {
+    vi.spyOn(databaseConfig, 'isDatabaseConnected').mockReturnValue(true);
+    vi.spyOn(FinanceEntryModel.collection, 'indexes').mockResolvedValue([
+      { name: 'source_1_date_1_campaignId_1', key: { source: 1, date: 1, campaignId: 1 } },
+    ] as never);
+
+    const ruleId = new Types.ObjectId('507f1f77bcf86cd799439062');
+    let ruleState = {
+      _id: ruleId,
+      key: 'DEFAULT',
+      dailyAmountCents: 100000,
+      startDate: '2026-12-10',
+      isActive: true,
+      lastGeneratedDate: null as string | null,
+      note: 'Always-on',
+    };
+
+    const campaignId = new Types.ObjectId('507f1f77bcf86cd799439063');
+    let campaignState = {
+      _id: campaignId,
+      campaignName: 'Avurudu Promo',
+      totalBudgetCents: 10000, // 10000 / 3 = 3333, 3333, 3334
+      days: 3, // Dec 10, Dec 11, Dec 12
+      startDate: '2026-12-10',
+      isActive: true,
+      lastGeneratedDate: null as string | null,
+      note: 'Boost',
+    };
+
+    const entries: Array<{
+      date: string;
+      amountCents: number;
+      campaignId: string | null;
+      campaignName: string;
+      note: string;
+    }> = [];
+
+    vi.spyOn(AdSpendRuleModel, 'findOne').mockImplementation(async () => ({ ...ruleState }) as never);
+    vi.spyOn(AdSpendRuleModel, 'updateOne').mockImplementation(async (_q, update) => {
+      ruleState = { ...ruleState, ...(update as { $set: Partial<typeof ruleState> }).$set };
+      return {} as never;
+    });
+
+    vi.spyOn(AdCampaignBudgetModel, 'find').mockImplementation(async (filter) => {
+      const wantActive = (filter as { isActive?: boolean })?.isActive;
+      if (wantActive === undefined || campaignState.isActive === wantActive) {
+        return [{ ...campaignState }] as never;
+      }
+      return [] as never;
+    });
+    vi.spyOn(AdCampaignBudgetModel, 'updateOne').mockImplementation(async (_q, update) => {
+      campaignState = {
+        ...campaignState,
+        ...(update as { $set: Partial<typeof campaignState> }).$set,
+      };
+      return {} as never;
+    });
+
+    vi.spyOn(FinanceEntryModel, 'create').mockImplementation(async (doc) => {
+      const payload = doc as {
+        date: string;
+        amountCents: number;
+        campaignId?: Types.ObjectId | null;
+        campaignName?: string;
+        note?: string;
+      };
+      const cid = payload.campaignId ? payload.campaignId.toString() : null;
+      if (entries.some((e) => e.date === payload.date && e.campaignId === cid)) {
+        const dupErr = new Error('Duplicate key') as Error & { code: number };
+        dupErr.code = 11000;
+        throw dupErr;
+      }
+      entries.push({
+        date: payload.date,
+        amountCents: payload.amountCents,
+        campaignId: cid,
+        campaignName: payload.campaignName ?? '',
+        note: payload.note ?? '',
+      });
+      return {} as never;
+    });
+
+    // Catch-up on Dec 11: 2 daily rule entries + 2 campaign entries (both allowed on same day)
+    const dec11 = new Date('2026-12-11T10:00:00+05:30');
+    const run1 = await runAdSpendCatchUp(dec11);
+    expect(run1.createdCount).toBe(4);
+
+    const campaignEntriesAfterDec11 = entries.filter((e) => e.campaignId === campaignId.toString());
+    expect(campaignEntriesAfterDec11.map((e) => [e.date, e.amountCents])).toEqual([
+      ['2026-12-10', 3333],
+      ['2026-12-11', 3333],
+    ]);
+    expect(campaignEntriesAfterDec11[0].note).toContain('Avurudu Promo');
+
+    // Duplicate run on same day creates 0
+    const runDup = await runAdSpendCatchUp(dec11);
+    expect(runDup.createdCount).toBe(0);
+
+    // Pause campaign -> Dec 12 is skipped while paused
+    campaignState.isActive = false;
+    const dec12 = new Date('2026-12-12T10:00:00+05:30');
+    await runAdSpendCatchUp(dec12);
+    expect(entries.filter((e) => e.campaignId === campaignId.toString())).toHaveLength(2);
+
+    // Resume on Dec 12 -> generates final day (Dec 12) with remainder and stops automatically
+    campaignState.isActive = true;
+    await runAdSpendCatchUp(dec12);
+    const allCampaignEntries = entries.filter((e) => e.campaignId === campaignId.toString());
+    expect(allCampaignEntries.map((e) => [e.date, e.amountCents])).toEqual([
+      ['2026-12-10', 3333],
+      ['2026-12-11', 3333],
+      ['2026-12-12', 3334],
+    ]);
+    expect(allCampaignEntries.reduce((sum, e) => sum + e.amountCents, 0)).toBe(10000);
+    expect(campaignState.isActive).toBe(false);
+
+    // Subsequent day does NOT create any more entries for the completed campaign
+    const dec13 = new Date('2026-12-13T10:00:00+05:30');
+    await runAdSpendCatchUp(dec13);
+    expect(entries.filter((e) => e.campaignId === campaignId.toString())).toHaveLength(3);
+  });
+
+  it('migrates legacy AD_AUTO { source, date } index to { source, date, campaignId } safely', async () => {
+    resetAdAutoIndexMigrationFlag();
+    const indexesSpy = vi.spyOn(FinanceEntryModel.collection, 'indexes').mockResolvedValue([
+      { name: '_id_', key: { _id: 1 } },
+      { name: 'source_1_date_1', key: { source: 1, date: 1 } },
+    ] as never);
+    const dropSpy = vi
+      .spyOn(FinanceEntryModel.collection, 'dropIndex')
+      .mockResolvedValue({} as never);
+    const createIdxSpy = vi.spyOn(FinanceEntryModel, 'createIndexes').mockResolvedValue([] as never);
+
+    await ensureAdAutoIndexMigration();
+
+    expect(indexesSpy).toHaveBeenCalledTimes(1);
+    expect(dropSpy).toHaveBeenCalledWith('source_1_date_1');
+    expect(createIdxSpy).toHaveBeenCalledTimes(1);
   });
 });

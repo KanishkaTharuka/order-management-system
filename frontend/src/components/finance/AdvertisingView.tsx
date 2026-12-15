@@ -2,18 +2,26 @@ import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Megaphone, Pencil, Save, Trash2 } from 'lucide-react';
-import { AdSpendRuleRecord, DesktopRuntimeConfig, FinanceEntryRecord } from '@toms/shared';
+import { CalendarRange, Megaphone, Pause, Pencil, Play, Plus, Save, Trash2 } from 'lucide-react';
+import {
+  AdCampaignBudgetRecord,
+  AdSpendRuleRecord,
+  DesktopRuntimeConfig,
+  FinanceEntryRecord,
+} from '@toms/shared';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input, Textarea } from '@/components/ui/FormControls';
 import {
+  createAdCampaignApi,
   deleteFinanceEntryApi,
+  fetchAdCampaignsApi,
   fetchAdSpendRuleApi,
   fetchFinanceEntriesApi,
   getRuntimeConfig,
   saveAdSpendRuleApi,
+  updateAdCampaignApi,
   updateFinanceEntryApi,
 } from '@/services/apiClient';
 import { formatCurrencyLKR } from '@/utils/formatters';
@@ -59,6 +67,33 @@ const adEntryEditSchema = z.object({
 
 type AdEntryEditValues = z.infer<typeof adEntryEditSchema>;
 
+const adCampaignFormSchema = z.object({
+  campaignName: z
+    .string()
+    .trim()
+    .min(1, 'Campaign name is required')
+    .max(120, 'Campaign name is too long'),
+  totalBudgetLkr: z
+    .string()
+    .trim()
+    .min(1, 'Total budget is required')
+    .refine((val) => /^\d+(\.\d{1,2})?$/.test(val) && Number(val) > 0, {
+      message: 'Total budget must be > 0 (max 2 decimals)',
+    }),
+  days: z
+    .string()
+    .trim()
+    .min(1, 'Days is required')
+    .refine((val) => /^\d+$/.test(val) && Number(val) >= 1, {
+      message: 'Days must be a whole number >= 1',
+    }),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Start date is required'),
+  isActive: z.boolean(),
+  note: z.string().trim().max(500).optional(),
+});
+
+type AdCampaignFormValues = z.infer<typeof adCampaignFormSchema>;
+
 interface AdvertisingViewProps {
   runtimeConfig: DesktopRuntimeConfig | null;
   onToast: (type: 'success' | 'error' | 'info', title: string, description: string) => void;
@@ -66,6 +101,7 @@ interface AdvertisingViewProps {
 
 export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps) {
   const [rule, setRule] = useState<AdSpendRuleRecord | null>(null);
+  const [campaigns, setCampaigns] = useState<AdCampaignBudgetRecord[]>([]);
   const [entries, setEntries] = useState<FinanceEntryRecord[]>([]);
   const [totalCents, setTotalCents] = useState(0);
   const [pendingPastValues, setPendingPastValues] = useState<{
@@ -100,11 +136,29 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
     defaultValues: { amountLkr: '', note: '' },
   });
 
+  const {
+    register: registerCampaign,
+    handleSubmit: handleCampaignSubmit,
+    reset: resetCampaign,
+    formState: { errors: campaignErrors, isSubmitting: isSavingCampaign },
+  } = useForm<AdCampaignFormValues>({
+    resolver: zodResolver(adCampaignFormSchema),
+    defaultValues: {
+      campaignName: '',
+      totalBudgetLkr: '',
+      days: '7',
+      startDate: getTodayColombo(),
+      isActive: true,
+      note: '',
+    },
+  });
+
   const loadData = useCallback(async () => {
     try {
       const cfg = runtimeConfig ?? (await getRuntimeConfig());
-      const [ruleRes, entriesRes] = await Promise.all([
+      const [ruleRes, campaignsRes, entriesRes] = await Promise.all([
         fetchAdSpendRuleApi(cfg),
+        fetchAdCampaignsApi(cfg),
         fetchFinanceEntriesApi(cfg, {
           type: 'EXPENSE',
           source: 'AD_AUTO',
@@ -114,6 +168,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
         }),
       ]);
       setRule(ruleRes);
+      setCampaigns(campaignsRes);
       reset({
         dailyAmountLkr: (ruleRes.dailyAmountCents / 100).toFixed(2),
         startDate: ruleRes.startDate,
@@ -197,6 +252,68 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
     }
   };
 
+  const onCampaignSubmit = async (values: AdCampaignFormValues) => {
+    try {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      const saved = await createAdCampaignApi(cfg, {
+        campaignName: values.campaignName.trim(),
+        totalBudgetCents: Math.round(Number(values.totalBudgetLkr) * 100),
+        days: Number.parseInt(values.days, 10),
+        startDate: values.startDate,
+        isActive: values.isActive,
+        note: values.note?.trim() ?? '',
+      });
+      resetCampaign({
+        campaignName: '',
+        totalBudgetLkr: '',
+        days: '7',
+        startDate: getTodayColombo(),
+        isActive: true,
+        note: '',
+      });
+      await loadData();
+      onToast(
+        'success',
+        'Campaign budget saved',
+        saved.createdCount && saved.createdCount > 0
+          ? `Created ${saved.createdCount} campaign ad expense entry(ies).`
+          : `Campaign "${saved.campaignName}" saved.`,
+      );
+    } catch (err) {
+      onToast(
+        'error',
+        'Campaign save failed',
+        err instanceof Error ? err.message : 'Unable to save campaign budget.',
+      );
+    }
+  };
+
+  const toggleCampaignActive = async (campaign: AdCampaignBudgetRecord) => {
+    try {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      await updateAdCampaignApi(cfg, campaign.id, {
+        campaignName: campaign.campaignName,
+        totalBudgetCents: campaign.totalBudgetCents,
+        days: campaign.days,
+        startDate: campaign.startDate,
+        isActive: !campaign.isActive,
+        note: campaign.note ?? '',
+      });
+      await loadData();
+      onToast(
+        'success',
+        campaign.isActive ? 'Campaign paused' : 'Campaign resumed',
+        `"${campaign.campaignName}" is now ${campaign.isActive ? 'paused' : 'active'}.`,
+      );
+    } catch (err) {
+      onToast(
+        'error',
+        'Update failed',
+        err instanceof Error ? err.message : 'Unable to update campaign.',
+      );
+    }
+  };
+
   const confirmDeleteEntry = async () => {
     if (!deletingEntry) return;
     try {
@@ -216,64 +333,207 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Megaphone className="h-4 w-4 text-blue-600" />
-            <h2 className="text-base font-semibold text-slate-900">Daily Ad Spend Rule</h2>
-          </div>
-          <p className="text-xs text-slate-500">
-            Automatically records one daily Ads expense entry in Asia/Colombo. Changing the amount only
-            affects future days; pausing skips days without backfilling.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(onRuleSubmit)} className="grid gap-4 sm:grid-cols-4">
-            <div>
-              <label htmlFor="ad-daily-amount" className="mb-1 block text-xs font-medium text-slate-600">
-                Daily Amount (LKR)
-              </label>
-              <Input id="ad-daily-amount" {...register('dailyAmountLkr')} inputMode="decimal" />
-              {errors.dailyAmountLkr && (
-                <p className="mt-1 text-xs text-red-600">{errors.dailyAmountLkr.message}</p>
-              )}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Megaphone className="h-4 w-4 text-blue-600" />
+              <h2 className="text-base font-semibold text-slate-900">Daily Ad Spend Rule</h2>
             </div>
+            <p className="text-xs text-slate-500">
+              Automatically records one daily Ads expense entry in Asia/Colombo. Changing the amount only
+              affects future days; pausing skips days without backfilling.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit(onRuleSubmit)} className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="ad-daily-amount" className="mb-1 block text-xs font-medium text-slate-600">
+                  Daily Amount (LKR)
+                </label>
+                <Input id="ad-daily-amount" {...register('dailyAmountLkr')} inputMode="decimal" />
+                {errors.dailyAmountLkr && (
+                  <p className="mt-1 text-xs text-red-600">{errors.dailyAmountLkr.message}</p>
+                )}
+              </div>
 
-            <div>
-              <label htmlFor="ad-start-date" className="mb-1 block text-xs font-medium text-slate-600">
-                Start Date
-              </label>
-              <Input id="ad-start-date" type="date" {...register('startDate')} />
-              {errors.startDate && (
-                <p className="mt-1 text-xs text-red-600">{errors.startDate.message}</p>
-              )}
+              <div>
+                <label htmlFor="ad-start-date" className="mb-1 block text-xs font-medium text-slate-600">
+                  Start Date
+                </label>
+                <Input id="ad-start-date" type="date" {...register('startDate')} />
+                {errors.startDate && (
+                  <p className="mt-1 text-xs text-red-600">{errors.startDate.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="ad-note" className="mb-1 block text-xs font-medium text-slate-600">
+                  Note (optional)
+                </label>
+                <Input id="ad-note" {...register('note')} placeholder="e.g., TikTok daily ads" />
+              </div>
+
+              <div className="flex flex-col justify-between gap-2">
+                <label className="flex items-center gap-2 pt-5 text-sm font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    {...register('isActive')}
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  />
+                  Active (Auto-generate daily)
+                </label>
+
+                <Button type="submit" disabled={isSubmitting}>
+                  <Save className="h-4 w-4" />
+                  {isSubmitting ? 'Saving...' : 'Save Rule'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <CalendarRange className="h-4 w-4 text-emerald-600" />
+              <h2 className="text-base font-semibold text-slate-900">Campaign Budget</h2>
             </div>
-
-            <div>
-              <label htmlFor="ad-note" className="mb-1 block text-xs font-medium text-slate-600">
-                Note (optional)
-              </label>
-              <Input id="ad-note" {...register('note')} placeholder="e.g., TikTok daily ads" />
-            </div>
-
-            <div className="flex flex-col justify-between gap-2">
-              <label className="flex items-center gap-2 pt-5 text-sm font-medium text-slate-700">
-                <input
-                  type="checkbox"
-                  {...register('isActive')}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+            <p className="text-xs text-slate-500">
+              Split a total campaign budget across a fixed number of days. Remainder cents are added on
+              the final day and the campaign stops automatically.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <form onSubmit={handleCampaignSubmit(onCampaignSubmit)} className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="campaign-name" className="mb-1 block text-xs font-medium text-slate-600">
+                  Campaign Name
+                </label>
+                <Input
+                  id="campaign-name"
+                  {...registerCampaign('campaignName')}
+                  placeholder="e.g., Avurudu Sale"
                 />
-                Active (Auto-generate daily)
-              </label>
+                {campaignErrors.campaignName && (
+                  <p className="mt-1 text-xs text-red-600">{campaignErrors.campaignName.message}</p>
+                )}
+              </div>
 
-              <Button type="submit" disabled={isSubmitting}>
-                <Save className="h-4 w-4" />
-                {isSubmitting ? 'Saving...' : 'Save Rule'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+              <div>
+                <label htmlFor="campaign-budget" className="mb-1 block text-xs font-medium text-slate-600">
+                  Total Budget (LKR)
+                </label>
+                <Input
+                  id="campaign-budget"
+                  {...registerCampaign('totalBudgetLkr')}
+                  inputMode="decimal"
+                  placeholder="e.g., 10000.00"
+                />
+                {campaignErrors.totalBudgetLkr && (
+                  <p className="mt-1 text-xs text-red-600">{campaignErrors.totalBudgetLkr.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="campaign-days" className="mb-1 block text-xs font-medium text-slate-600">
+                  Number of Days
+                </label>
+                <Input id="campaign-days" {...registerCampaign('days')} inputMode="numeric" />
+                {campaignErrors.days && (
+                  <p className="mt-1 text-xs text-red-600">{campaignErrors.days.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="campaign-start-date" className="mb-1 block text-xs font-medium text-slate-600">
+                  Start Date
+                </label>
+                <Input id="campaign-start-date" type="date" {...registerCampaign('startDate')} />
+                {campaignErrors.startDate && (
+                  <p className="mt-1 text-xs text-red-600">{campaignErrors.startDate.message}</p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="campaign-note" className="mb-1 block text-xs font-medium text-slate-600">
+                  Note (optional)
+                </label>
+                <Input id="campaign-note" {...registerCampaign('note')} placeholder="e.g., TikTok boost" />
+              </div>
+
+              <div className="flex flex-col justify-between gap-2">
+                <label className="flex items-center gap-2 pt-5 text-sm font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    {...registerCampaign('isActive')}
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  />
+                  Active
+                </label>
+
+                <Button type="submit" disabled={isSavingCampaign}>
+                  <Plus className="h-4 w-4" />
+                  {isSavingCampaign ? 'Creating...' : 'Add Campaign'}
+                </Button>
+              </div>
+            </form>
+
+            {campaigns.length > 0 && (
+              <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+                {campaigns.map((c) => {
+                  const isCompleted =
+                    c.lastGeneratedDate !== null && c.lastGeneratedDate >= c.endDate;
+                  return (
+                    <div key={c.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                      <div>
+                        <p className="font-semibold text-slate-900">{c.campaignName}</p>
+                        <p className="text-slate-500">
+                          {formatCurrencyLKR(c.totalBudgetCents / 100)} / {c.days}d ({c.startDate} to{' '}
+                          {c.endDate})
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded px-2 py-0.5 font-medium ${
+                            isCompleted
+                              ? 'bg-slate-100 text-slate-600'
+                              : c.isActive
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-amber-50 text-amber-700'
+                          }`}
+                        >
+                          {isCompleted ? 'Completed' : c.isActive ? 'Active' : 'Paused'}
+                        </span>
+                        {!isCompleted && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void toggleCampaignActive(c)}
+                          >
+                            {c.isActive ? (
+                              <>
+                                <Pause className="h-3 w-3" />
+                                Pause
+                              </>
+                            ) : (
+                              <>
+                                <Play className="h-3 w-3" />
+                                Resume
+                              </>
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
@@ -289,6 +549,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
             <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
               <tr>
                 <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Campaign / Source</th>
                 <th className="px-4 py-3">Note</th>
                 <th className="px-4 py-3 text-right">Amount (LKR)</th>
                 <th className="px-4 py-3 text-right">Actions</th>
@@ -297,7 +558,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
             <tbody className="divide-y divide-slate-100">
               {entries.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-slate-500">
+                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
                     No automatic ad spend entries yet.
                   </td>
                 </tr>
@@ -305,6 +566,17 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
                 entries.map((entry) => (
                   <tr key={entry.id} className="hover:bg-slate-50">
                     <td className="px-4 py-2.5 text-slate-700">{entry.date}</td>
+                    <td className="px-4 py-2.5">
+                      {entry.campaignName ? (
+                        <span className="inline-flex rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                          {entry.campaignName}
+                        </span>
+                      ) : (
+                        <span className="inline-flex rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+                          Daily Rule
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5 text-xs text-slate-500">{entry.note || '—'}</td>
                     <td className="px-4 py-2.5 text-right font-medium tabular-nums text-slate-900">
                       {formatCurrencyLKR(entry.amountCents / 100)}

@@ -83,6 +83,32 @@ export const upsertAdSpendRuleSchema = z.object({
   note: z.string().trim().max(500, 'Note is too long').optional(),
 });
 
+export const createAdCampaignSchema = z
+  .object({
+    campaignName: z
+      .string()
+      .trim()
+      .min(1, 'Campaign name is required')
+      .max(120, 'Campaign name is too long'),
+    totalBudgetCents: z
+      .number()
+      .int('Total budget must be an integer in cents')
+      .min(1, 'Total budget must be > 0'),
+    days: z.number().int('Number of days must be a whole number').min(1, 'Days must be >= 1'),
+    startDate: z
+      .string()
+      .trim()
+      .refine(isValidCalendarDate, { message: 'Start date must be a valid YYYY-MM-DD date' }),
+    isActive: z.boolean().default(true),
+    note: z.string().trim().max(500, 'Note is too long').optional(),
+  })
+  .refine((data) => data.totalBudgetCents >= data.days, {
+    message: 'Total budget must be at least 1 cent per day',
+    path: ['totalBudgetCents'],
+  });
+
+export const updateAdCampaignSchema = createAdCampaignSchema;
+
 export const upsertFinanceSettingsSchema = z.object({
   packagingCostCents: z
     .number()

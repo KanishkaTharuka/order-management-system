@@ -1,6 +1,7 @@
 import { isDatabaseConnected } from '../config/database';
+import { AdCampaignBudgetModel } from '../models/AdCampaignBudget';
 import { AdSpendRuleModel } from '../models/AdSpendRule';
-import { FinanceEntryModel } from '../models/FinanceEntry';
+import { ensureAdAutoIndexMigration, FinanceEntryModel } from '../models/FinanceEntry';
 
 const THIRTY_MINUTES_MS = 30 * 60 * 1000;
 
@@ -34,49 +35,120 @@ async function executeCatchUp(
     return { createdCount: 0, lastGeneratedDate: null };
   }
 
-  const rule = await AdSpendRuleModel.findOne({ key: 'DEFAULT' });
-  if (!rule || !rule.isActive || rule.dailyAmountCents <= 0) {
-    return { createdCount: 0, lastGeneratedDate: rule?.lastGeneratedDate ?? null };
-  }
+  await ensureAdAutoIndexMigration();
 
   const today = getTodayColomboDate(now);
-  const fromDate = rule.lastGeneratedDate
-    ? addDaysToDateString(rule.lastGeneratedDate, 1)
-    : rule.startDate;
-
-  if (fromDate > today) {
-    return { createdCount: 0, lastGeneratedDate: rule.lastGeneratedDate };
-  }
-
-  const datesToGenerate = enumerateDatesInclusive(fromDate, today);
   let createdCount = 0;
+  let ruleLastGeneratedDate: string | null = null;
 
-  for (const dateStr of datesToGenerate) {
-    try {
-      await FinanceEntryModel.create({
-        type: 'EXPENSE',
-        date: dateStr,
-        amountCents: rule.dailyAmountCents,
-        category: 'Ads',
-        note: rule.note ?? '',
-        source: 'AD_AUTO',
-      });
-      createdCount += 1;
-    } catch (err) {
-      const mongoErr = err as { code?: number };
-      if (mongoErr?.code !== 11000) {
-        throw err;
+  // 1. Daily recurring rule (campaignId: null)
+  const rule = await AdSpendRuleModel.findOne({ key: 'DEFAULT' });
+  ruleLastGeneratedDate = rule?.lastGeneratedDate ?? null;
+
+  if (rule && rule.isActive && rule.dailyAmountCents > 0) {
+    const fromDate = rule.lastGeneratedDate
+      ? addDaysToDateString(rule.lastGeneratedDate, 1)
+      : rule.startDate;
+
+    if (fromDate <= today) {
+      const datesToGenerate = enumerateDatesInclusive(fromDate, today);
+      for (const dateStr of datesToGenerate) {
+        try {
+          await FinanceEntryModel.create({
+            type: 'EXPENSE',
+            date: dateStr,
+            amountCents: rule.dailyAmountCents,
+            category: 'Ads',
+            note: rule.note ?? '',
+            source: 'AD_AUTO',
+            campaignId: null,
+            campaignName: '',
+          });
+          createdCount += 1;
+        } catch (err) {
+          const mongoErr = err as { code?: number };
+          if (mongoErr?.code !== 11000) {
+            throw err;
+          }
+          // Duplicate (source='AD_AUTO', date, campaignId=null) safely ignored
+        }
       }
-      // Duplicate (source='AD_AUTO', date) safely ignored
+
+      await AdSpendRuleModel.updateOne(
+        { _id: rule._id },
+        { $set: { lastGeneratedDate: today } },
+      );
+      ruleLastGeneratedDate = today;
     }
   }
 
-  await AdSpendRuleModel.updateOne(
-    { _id: rule._id },
-    { $set: { lastGeneratedDate: today } },
-  );
+  // 2. Campaign budgets (unique per campaignId + date)
+  const campaigns = await AdCampaignBudgetModel.find({ isActive: true });
+  for (const campaign of campaigns) {
+    if (campaign.totalBudgetCents <= 0 || campaign.days < 1) continue;
 
-  return { createdCount, lastGeneratedDate: today };
+    const endDate = addDaysToDateString(campaign.startDate, campaign.days - 1);
+    const fromDate = campaign.lastGeneratedDate
+      ? addDaysToDateString(campaign.lastGeneratedDate, 1)
+      : campaign.startDate;
+    const effectiveEnd = today < endDate ? today : endDate;
+
+    if (fromDate > effectiveEnd) {
+      if (campaign.lastGeneratedDate && campaign.lastGeneratedDate >= endDate) {
+        await AdCampaignBudgetModel.updateOne(
+          { _id: campaign._id },
+          { $set: { isActive: false } },
+        );
+      }
+      continue;
+    }
+
+    const baseDailyCents = Math.floor(campaign.totalBudgetCents / campaign.days);
+    const remainderCents = campaign.totalBudgetCents % campaign.days;
+    const noteText = campaign.note?.trim()
+      ? `${campaign.campaignName} - ${campaign.note.trim()}`
+      : campaign.campaignName;
+
+    const datesToGenerate = enumerateDatesInclusive(fromDate, effectiveEnd);
+    for (const dateStr of datesToGenerate) {
+      const amountCents =
+        dateStr === endDate ? baseDailyCents + remainderCents : baseDailyCents;
+      if (amountCents <= 0) continue;
+
+      try {
+        await FinanceEntryModel.create({
+          type: 'EXPENSE',
+          date: dateStr,
+          amountCents,
+          category: 'Ads',
+          note: noteText,
+          source: 'AD_AUTO',
+          campaignId: campaign._id,
+          campaignName: campaign.campaignName,
+        });
+        createdCount += 1;
+      } catch (err) {
+        const mongoErr = err as { code?: number };
+        if (mongoErr?.code !== 11000) {
+          throw err;
+        }
+        // Duplicate (source='AD_AUTO', date, campaignId) safely ignored
+      }
+    }
+
+    const completed = effectiveEnd >= endDate;
+    await AdCampaignBudgetModel.updateOne(
+      { _id: campaign._id },
+      {
+        $set: {
+          lastGeneratedDate: effectiveEnd,
+          ...(completed ? { isActive: false } : {}),
+        },
+      },
+    );
+  }
+
+  return { createdCount, lastGeneratedDate: ruleLastGeneratedDate };
 }
 
 export function runAdSpendCatchUp(

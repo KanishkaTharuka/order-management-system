@@ -10,6 +10,8 @@ export interface FinanceEntryDocument extends Document {
   note?: string;
   source: FinanceEntrySource;
   orderId?: Types.ObjectId | null;
+  campaignId?: Types.ObjectId | null;
+  campaignName?: string;
   isReversal: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -47,6 +49,8 @@ const financeEntrySchema = new Schema<FinanceEntryDocument>(
       default: 'MANUAL',
     },
     orderId: { type: Schema.Types.ObjectId, ref: 'Order', default: null },
+    campaignId: { type: Schema.Types.ObjectId, ref: 'AdCampaignBudget', default: null },
+    campaignName: { type: String, default: '', trim: true },
     isReversal: { type: Boolean, required: true, default: false },
   },
   {
@@ -58,7 +62,7 @@ const financeEntrySchema = new Schema<FinanceEntryDocument>(
 financeEntrySchema.index({ type: 1, date: -1, createdAt: -1 });
 financeEntrySchema.index({ type: 1, category: 1, date: -1 });
 financeEntrySchema.index(
-  { source: 1, date: 1 },
+  { source: 1, date: 1, campaignId: 1 },
   { unique: true, partialFilterExpression: { source: 'AD_AUTO' } },
 );
 financeEntrySchema.index(
@@ -80,6 +84,8 @@ export function serializeFinanceEntry(doc: FinanceEntryDocument): FinanceEntryRe
     note: doc.note || undefined,
     source: doc.source,
     orderId: doc.orderId ? doc.orderId.toString() : undefined,
+    campaignId: doc.campaignId ? doc.campaignId.toString() : undefined,
+    campaignName: doc.campaignName || undefined,
     isReversal: Boolean(doc.isReversal),
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
@@ -89,3 +95,37 @@ export function serializeFinanceEntry(doc: FinanceEntryDocument): FinanceEntryRe
 export const FinanceEntryModel: Model<FinanceEntryDocument> =
   mongoose.models.FinanceEntry ||
   mongoose.model<FinanceEntryDocument>('FinanceEntry', financeEntrySchema);
+
+let migratedAdAutoIndex = false;
+
+export async function ensureAdAutoIndexMigration(): Promise<void> {
+  if (migratedAdAutoIndex) return;
+  try {
+    const indexes = await FinanceEntryModel.collection.indexes();
+    const legacyIndex = indexes.find(
+      (idx) =>
+        idx.key &&
+        idx.key.source === 1 &&
+        idx.key.date === 1 &&
+        idx.key.campaignId === undefined,
+    );
+    if (legacyIndex?.name) {
+      await FinanceEntryModel.collection.dropIndex(legacyIndex.name);
+      await FinanceEntryModel.createIndexes();
+    }
+    migratedAdAutoIndex = true;
+  } catch (err) {
+    // Collection may not exist yet on first boot; createIndexes will create the new index
+    const mongoErr = err as { code?: number; codeName?: string };
+    if (mongoErr?.code === 26 || mongoErr?.codeName === 'NamespaceNotFound') {
+      await FinanceEntryModel.createIndexes();
+      migratedAdAutoIndex = true;
+      return;
+    }
+    throw err;
+  }
+}
+
+export function resetAdAutoIndexMigrationFlag(): void {
+  migratedAdAutoIndex = false;
+}

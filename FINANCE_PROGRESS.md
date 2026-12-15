@@ -127,6 +127,16 @@
   - `frontend/src/components/dashboard/DashboardView.tsx` — added `Today's Profit`, `This Month's Profit`, and `Stock Value` finance cards
   - `frontend/src/components/layout/Sidebar.tsx` & `frontend/src/App.tsx` — added `Reports` under Finance
   - `frontend/src/__tests__/ReportsView.test.tsx` — tests for `ReportsView` and `DashboardView` finance cards
+- Refinements (Product Selling Price, Double-Counting Guard, Ad Campaign Budgets):
+  - `shared/src/types.ts` — added `sellingPriceCents` to `ProductRecord`, `campaignId`/`campaignName` to `FinanceEntryRecord`, and `AdCampaignBudgetRecord`
+  - `backend/src/models/Product.ts`, `backend/src/validators/productValidators.ts` — added `sellingPriceCents` (default `0`, integer `>= 0`); made `costPriceCents` and `stockQuantity` optional with default `0` on create while still accepting them on API
+  - `backend/src/services/orderDispatchFinanceService.ts` — fallback to `product.sellingPriceCents * quantity` when `order.orderAmount` is `0`, write resolved `orderAmount` back to the order in the same transaction, and block dispatch (`400 NO_SELLING_PRICE`) if both are `0`
+  - `backend/src/models/AdCampaignBudget.ts` — created `AdCampaignBudgetModel` (`campaignName`, `totalBudgetCents`, `days`, `startDate`, `isActive`, `lastGeneratedDate`, `note`)
+  - `backend/src/models/FinanceEntry.ts`, `backend/src/config/database.ts` — added `campaignId` & `campaignName`, updated `AD_AUTO` partial unique index to `{ source: 1, date: 1, campaignId: 1 }`, and added `ensureAdAutoIndexMigration()` to safely drop the legacy `{ source: 1, date: 1 }` index on connect/catch-up
+  - `backend/src/services/adSpendScheduler.ts`, `backend/src/validators/financeValidators.ts`, `backend/src/routes/financeAds.ts` — added campaign budget catch-up (remainder cents on last day, auto-stop after last day, pause/resume) and `/api/v1/finance/ads/campaigns` routes
+  - `frontend/src/components/products/ProductsView.tsx` — removed cost/stock from create form (with Stock Purchases hint), made cost/stock read-only in edit modal, added editable `sellingPriceCents` to create/edit and product list
+  - `frontend/src/components/finance/AdvertisingView.tsx`, `frontend/src/services/apiClient.ts` — added Campaign Budget section alongside Daily Rule, campaign list with pause/resume, and labeled `Daily Rule` vs campaign name in entries list
+  - `backend/src/__tests__/products.test.ts`, `orderDispatchFinance.test.ts`, `financeStep3.test.ts`, `frontend/src/__tests__/ProductsView.test.tsx`, `FinanceStep3Views.test.tsx`, `SuppliersAndPurchasesView.test.tsx` — updated and added tests
 
 ## API routes
 - Step 1:
@@ -149,6 +159,7 @@
   - `PATCH /api/v1/finance/entries/:id` — edit `MANUAL` or `AD_AUTO` (amount/note only); `403` for `ORDER_DISPATCH`
   - `DELETE /api/v1/finance/entries/:id` — delete `MANUAL` or `AD_AUTO`; `403` for `ORDER_DISPATCH`
   - `GET /api/v1/finance/ads/rule` & `PUT /api/v1/finance/ads/rule` — read/update daily ad spend rule and run catch-up
+  - `GET /api/v1/finance/ads/campaigns`, `POST /api/v1/finance/ads/campaigns`, `PUT /api/v1/finance/ads/campaigns/:id` — list/create/update campaign ad budgets and run catch-up
   - `GET /api/v1/finance/settings` & `PUT /api/v1/finance/settings` — read/update `packagingCostCents` and `shippingFeeCents`
 - Step 4:
   - `GET /api/v1/products/unmatched-order-names` — list distinct order product names with no trimmed, case-insensitive match in `ProductModel`
@@ -183,3 +194,8 @@
   - Reports are strictly read-only MongoDB aggregations in integer cents using `Asia/Colombo` dates; stock purchases are shown as information only and excluded from expenses/profit.
   - Time series buckets (`day`, ISO Monday-start `week`, `month`) are zero-filled on the server so charts and tables always show continuous periods.
   - Profit bar chart on the Reports page uses lightweight Tailwind bars with zero new chart dependencies.
+- Refinements:
+  - Product create/edit UI hides/locks `costPriceCents` and `stockQuantity` so stock and cost are only modified via Stock Purchases, dispatch, and returns, preventing double counting.
+  - Orders imported without price (`orderAmount === 0`) resolve `product.sellingPriceCents * quantity` on dispatch and write `orderAmount` back to the order in the same transaction; dispatch is blocked if both are `0`.
+  - `AD_AUTO` partial unique index migrated safely from `{ source, date }` to `{ source, date, campaignId }` via `ensureAdAutoIndexMigration()`, allowing daily-rule (`campaignId: null`) and campaign entries on the same day while preventing duplicates within each source.
+  - Campaign budgets split `totalBudgetCents` across `days` in integer cents, assign `totalBudgetCents % days` to the final day, and auto-deactivate after the last day.

@@ -1,4 +1,5 @@
 import {
+  AdCampaignBudgetRecord,
   AdSpendRuleRecord,
   DashboardStats,
   DEFAULT_BACKEND_HOST,
@@ -358,8 +359,9 @@ export function confirmExportBatchApi(
 
 export interface ProductPayload {
   name: string;
-  costPriceCents: number;
-  stockQuantity: number;
+  costPriceCents?: number;
+  sellingPriceCents?: number;
+  stockQuantity?: number;
 }
 
 export function fetchProductsApi(cfg: DesktopRuntimeConfig): Promise<ProductRecord[]> {
@@ -589,6 +591,50 @@ export function saveAdSpendRuleApi(
   return apiRequest<AdSpendRuleRecord & { createdCount?: number }>(
     cfg,
     '/api/v1/finance/ads/rule',
+    {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export interface AdCampaignBudgetPayload {
+  campaignName: string;
+  totalBudgetCents: number;
+  days: number;
+  startDate: string;
+  isActive: boolean;
+  note?: string;
+}
+
+export function fetchAdCampaignsApi(
+  cfg: DesktopRuntimeConfig,
+): Promise<AdCampaignBudgetRecord[]> {
+  return apiRequest<AdCampaignBudgetRecord[]>(cfg, '/api/v1/finance/ads/campaigns');
+}
+
+export function createAdCampaignApi(
+  cfg: DesktopRuntimeConfig,
+  payload: AdCampaignBudgetPayload,
+): Promise<AdCampaignBudgetRecord & { createdCount?: number }> {
+  return apiRequest<AdCampaignBudgetRecord & { createdCount?: number }>(
+    cfg,
+    '/api/v1/finance/ads/campaigns',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function updateAdCampaignApi(
+  cfg: DesktopRuntimeConfig,
+  id: string,
+  payload: AdCampaignBudgetPayload,
+): Promise<AdCampaignBudgetRecord & { createdCount?: number }> {
+  return apiRequest<AdCampaignBudgetRecord & { createdCount?: number }>(
+    cfg,
+    `/api/v1/finance/ads/campaigns/${id}`,
     {
       method: 'PUT',
       body: JSON.stringify(payload),

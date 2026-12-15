@@ -94,6 +94,7 @@ describe('Finance Step 3 Views (Income/Expenses, Advertising, Finance Settings)'
       lastGeneratedDate: null,
       updatedAt: '2026-12-14T00:00:00.000Z',
     });
+    vi.spyOn(apiClient, 'fetchAdCampaignsApi').mockResolvedValue([]);
     vi.spyOn(apiClient, 'fetchFinanceEntriesApi').mockResolvedValue({
       items: [],
       total: 0,
@@ -118,11 +119,11 @@ describe('Finance Step 3 Views (Income/Expenses, Advertising, Finance Settings)'
     await user.clear(amountInput);
     await user.type(amountInput, '2000');
 
-    const dateInput = screen.getByLabelText('Start Date');
+    const dateInput = screen.getByLabelText('Start Date', { selector: '#ad-start-date' });
     await user.clear(dateInput);
     await user.type(dateInput, '2026-12-12');
 
-    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByLabelText(/Active \(Auto-generate daily\)/i));
     await user.click(screen.getByRole('button', { name: /Save Rule/i }));
 
     expect(await screen.findByText(/Confirm Past Start Date/i)).toBeInTheDocument();
@@ -135,6 +136,91 @@ describe('Finance Step 3 Views (Income/Expenses, Advertising, Finance Settings)'
         expect.objectContaining({
           dailyAmountCents: 200000,
           startDate: '2026-12-12',
+          isActive: true,
+        }),
+      );
+    });
+  });
+
+  it('creates a campaign budget and displays labeled daily rule and campaign entries in AdvertisingView', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'fetchAdSpendRuleApi').mockResolvedValue({
+      id: 'rule-1',
+      dailyAmountCents: 100000,
+      startDate: '2026-12-14',
+      isActive: true,
+      lastGeneratedDate: '2026-12-14',
+      updatedAt: '2026-12-14T00:00:00.000Z',
+    });
+    vi.spyOn(apiClient, 'fetchAdCampaignsApi').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'fetchFinanceEntriesApi').mockResolvedValue({
+      items: [
+        {
+          id: 'e-1',
+          type: 'EXPENSE',
+          date: '2026-12-14',
+          amountCents: 100000,
+          category: 'Ads',
+          note: 'Always on',
+          source: 'AD_AUTO',
+          isReversal: false,
+          createdAt: '2026-12-14T00:00:00.000Z',
+          updatedAt: '2026-12-14T00:00:00.000Z',
+        },
+        {
+          id: 'e-2',
+          type: 'EXPENSE',
+          date: '2026-12-14',
+          amountCents: 333300,
+          category: 'Ads',
+          note: 'Avurudu Promo',
+          source: 'AD_AUTO',
+          campaignId: 'camp-1',
+          campaignName: 'Avurudu Promo',
+          isReversal: false,
+          createdAt: '2026-12-14T00:00:00.000Z',
+          updatedAt: '2026-12-14T00:00:00.000Z',
+        },
+      ],
+      total: 2,
+      page: 1,
+      limit: 100,
+      totalPages: 1,
+      filteredTotalCents: 433300,
+    });
+    const createCampaignSpy = vi.spyOn(apiClient, 'createAdCampaignApi').mockResolvedValue({
+      id: 'camp-1',
+      campaignName: 'Avurudu Promo',
+      totalBudgetCents: 1000000,
+      days: 3,
+      startDate: '2026-12-14',
+      endDate: '2026-12-16',
+      isActive: true,
+      lastGeneratedDate: '2026-12-14',
+      createdAt: '2026-12-14T00:00:00.000Z',
+      updatedAt: '2026-12-14T00:00:00.000Z',
+      createdCount: 1,
+    });
+
+    render(<AdvertisingView runtimeConfig={null} onToast={vi.fn()} />);
+
+    expect(await screen.findByText('Daily Rule')).toBeInTheDocument();
+    expect(screen.getAllByText('Avurudu Promo').length).toBeGreaterThanOrEqual(1);
+
+    await user.type(screen.getByLabelText('Campaign Name'), 'Avurudu Promo');
+    await user.type(screen.getByLabelText('Total Budget (LKR)'), '10000');
+    const daysInput = screen.getByLabelText('Number of Days');
+    await user.clear(daysInput);
+    await user.type(daysInput, '3');
+    await user.click(screen.getByRole('button', { name: /Add Campaign/i }));
+
+    await waitFor(() => {
+      expect(createCampaignSpy).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          campaignName: 'Avurudu Promo',
+          totalBudgetCents: 1000000,
+          days: 3,
           isActive: true,
         }),
       );

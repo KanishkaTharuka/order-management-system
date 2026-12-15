@@ -11,6 +11,7 @@ const sampleProducts: ProductRecord[] = [
     id: 'prod-1',
     name: 'Glow Serum',
     costPriceCents: 30000,
+    sellingPriceCents: 95000,
     stockQuantity: 10,
     createdAt: '2026-12-14T04:00:00.000Z',
     updatedAt: '2026-12-14T04:00:00.000Z',

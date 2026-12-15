@@ -241,6 +241,7 @@ export interface ProductRecord {
   id: string;
   name: string;
   costPriceCents: number;
+  sellingPriceCents: number;
   stockQuantity: number;
   createdAt: string;
   updatedAt: string;
@@ -305,6 +306,8 @@ export interface FinanceEntryRecord {
   note?: string;
   source: FinanceEntrySource;
   orderId?: string;
+  campaignId?: string;
+  campaignName?: string;
   isReversal: boolean;
   createdAt: string;
   updatedAt: string;
@@ -326,6 +329,20 @@ export interface AdSpendRuleRecord {
   isActive: boolean;
   lastGeneratedDate: string | null;
   note?: string;
+  updatedAt: string;
+}
+
+export interface AdCampaignBudgetRecord {
+  id: string;
+  campaignName: string;
+  totalBudgetCents: number;
+  days: number;
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  lastGeneratedDate: string | null;
+  note?: string;
+  createdAt: string;
   updatedAt: string;
 }
 

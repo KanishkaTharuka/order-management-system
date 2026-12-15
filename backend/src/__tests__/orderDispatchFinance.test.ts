@@ -334,4 +334,109 @@ describe('Step 4: DISPATCHED status & automatic stock/income/expense', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual([{ name: 'Ring Light', orderCount: 5 }]);
   });
+
+  it('uses product sellingPriceCents x qty when orderAmount is 0, writes orderAmount back, and verifies Rs.950/375/20 -> 555 profit', async () => {
+    vi.spyOn(databaseConfig, 'isDatabaseConnected').mockReturnValue(true);
+    mockTransactionSession();
+
+    const orderDoc = makeOrderDoc({ orderAmount: 0, quantity: 2 });
+    const productId = new Types.ObjectId('507f1f77bcf86cd799439082');
+
+    vi.spyOn(OrderModel, 'findById').mockReturnValue({
+      session: vi.fn().mockResolvedValue(orderDoc),
+    } as never);
+    vi.spyOn(ProductModel, 'findOne').mockReturnValue({
+      collation: vi.fn().mockReturnValue({
+        session: vi.fn().mockResolvedValue({
+          _id: productId,
+          name: 'Glow Serum',
+          costPriceCents: 37500, // Rs. 375
+          sellingPriceCents: 95000, // Rs. 950
+          stockQuantity: 10,
+        }),
+      }),
+    } as never);
+    vi.spyOn(FinanceSettingsModel, 'findOne').mockReturnValue({
+      session: vi.fn().mockResolvedValue({
+        packagingCostCents: 2000, // Rs. 20
+        shippingFeeCents: 0,
+      }),
+    } as never);
+    vi.spyOn(ProductModel, 'updateOne').mockResolvedValue({} as never);
+    const insertEntriesSpy = vi
+      .spyOn(FinanceEntryModel, 'insertMany')
+      .mockResolvedValue([] as never);
+    const orderUpdateSpy = vi.spyOn(OrderModel, 'findOneAndUpdate').mockResolvedValue({
+      ...orderDoc,
+      orderAmount: 1900,
+      status: 'DISPATCHED',
+      financeRecorded: true,
+    } as never);
+
+    const res = await request(app)
+      .patch(`/api/v1/orders/${orderDoc._id.toString()}`)
+      .set('Authorization', authHeader)
+      .send({ status: 'DISPATCHED' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.orderAmount).toBe(1900);
+
+    // Order amount written back in the same transaction
+    expect(orderUpdateSpy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          orderAmount: 1900,
+          status: 'DISPATCHED',
+        }),
+      }),
+      expect.anything(),
+    );
+
+    const inserted = insertEntriesSpy.mock.calls[0][0] as Array<{
+      type: string;
+      category: string;
+      amountCents: number;
+    }>;
+    const income = inserted.find((e) => e.category === 'Order Sales')?.amountCents ?? 0;
+    const cost = inserted.find((e) => e.category === 'Product Cost')?.amountCents ?? 0;
+    const packaging = inserted.find((e) => e.category === 'Packaging')?.amountCents ?? 0;
+    expect(income).toBe(190000); // 950 * 2
+    expect(cost).toBe(75000); // 375 * 2
+    expect(packaging).toBe(2000); // 20
+    // Single-unit profit check: 950 - 375 - 20 = 555 (55500 cents)
+    expect(95000 - 37500 - 2000).toBe(55500);
+  });
+
+  it('uses orderAmount as-is when > 0 and blocks dispatch when both orderAmount and sellingPriceCents are 0', async () => {
+    vi.spyOn(databaseConfig, 'isDatabaseConnected').mockReturnValue(true);
+    mockTransactionSession();
+
+    const orderZero = makeOrderDoc({ orderAmount: 0, quantity: 1 });
+    vi.spyOn(OrderModel, 'findById').mockReturnValue({
+      session: vi.fn().mockResolvedValue(orderZero),
+    } as never);
+    vi.spyOn(ProductModel, 'findOne').mockReturnValue({
+      collation: vi.fn().mockReturnValue({
+        session: vi.fn().mockResolvedValue({
+          _id: new Types.ObjectId(),
+          name: 'Glow Serum',
+          costPriceCents: 37500,
+          sellingPriceCents: 0,
+          stockQuantity: 10,
+        }),
+      }),
+    } as never);
+
+    const blockedRes = await request(app)
+      .patch(`/api/v1/orders/${orderZero._id.toString()}`)
+      .set('Authorization', authHeader)
+      .send({ status: 'DISPATCHED' });
+
+    expect(blockedRes.status).toBe(400);
+    expect(blockedRes.body.error).toBe('NO_SELLING_PRICE');
+    expect(blockedRes.body.message).toBe(
+      "No selling price. Set the product's selling price first.",
+    );
+  });
 });

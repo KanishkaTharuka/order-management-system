@@ -98,6 +98,22 @@ export async function dispatchOrderWithFinance(
         );
       }
 
+      const explicitSellingAmountCents = Math.round(effectiveOrderAmount * 100);
+      const sellingAmountCents =
+        explicitSellingAmountCents > 0
+          ? explicitSellingAmountCents
+          : (product.sellingPriceCents ?? 0) * effectiveQty;
+
+      if (sellingAmountCents <= 0) {
+        throw new AppError(
+          "No selling price. Set the product's selling price first.",
+          400,
+          'NO_SELLING_PRICE',
+        );
+      }
+
+      const finalOrderAmountLkr = Number((sellingAmountCents / 100).toFixed(2));
+
       const settings = await FinanceSettingsModel.findOne({ key: 'DEFAULT' }).session(session);
       const packagingCostCents = settings?.packagingCostCents ?? 0;
       const shippingFeeCents = settings?.shippingFeeCents ?? 0;
@@ -108,7 +124,6 @@ export async function dispatchOrderWithFinance(
         { session },
       );
 
-      const sellingAmountCents = Math.round(effectiveOrderAmount * 100);
       const incomeAmountCents = sellingAmountCents + shippingFeeCents;
       const productCostCents = product.costPriceCents * effectiveQty;
       const dispatchDate = getTodayColomboDate();
@@ -181,6 +196,7 @@ export async function dispatchOrderWithFinance(
         {
           $set: {
             ...updateFields,
+            orderAmount: finalOrderAmountLkr,
             status: 'DISPATCHED',
             cancelledAt: null,
             financeRecorded: true,
