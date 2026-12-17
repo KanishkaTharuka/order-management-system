@@ -138,9 +138,9 @@ export function DashboardView({
               key={card.label}
               type="button"
               onClick={card.onClick}
-              className="text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl"
+              className="text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring rounded-xl"
             >
-              <Card className="h-full hover:border-blue-300">
+              <Card className="h-full hover:border-primary-border">
                 <CardContent className="flex items-center justify-between p-5">
                   <div>
                     <p className="text-xs font-medium text-slate-500">{card.label}</p>
@@ -174,7 +174,7 @@ export function DashboardView({
             accent:
               financeCards && financeCards.monthProfitCents < 0
                 ? 'text-rose-700 bg-rose-100'
-                : 'text-blue-700 bg-blue-100',
+                : 'text-primary bg-primary-soft',
           },
           {
             label: 'Stock Value',
@@ -189,9 +189,9 @@ export function DashboardView({
               key={card.label}
               type="button"
               onClick={() => onNavigate('reports')}
-              className="text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-xl"
+              className="text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring rounded-xl"
             >
-              <Card className="h-full hover:border-blue-300">
+              <Card className="h-full hover:border-primary-border">
                 <CardContent className="flex items-center justify-between p-4">
                   <div>
                     <p className="text-xs font-medium text-slate-500">{card.label}</p>
@@ -273,7 +273,7 @@ export function DashboardView({
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-blue-600"
+                      className="h-full rounded-full bg-primary"
                       style={{ width: `${pct}%` }}
                     />
                   </div>

@@ -32,18 +32,18 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className={`relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl ${maxWidthClass}`}
+        className={`relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl ${maxWidthClass}`}
       >
-        <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
+        <div className="flex items-start justify-between border-b border-gray-200 px-6 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-            {description && <p className="mt-0.5 text-sm text-slate-500">{description}</p>}
+            <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+            {description && <p className="mt-0.5 text-sm text-gray-500">{description}</p>}
           </div>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close dialog">
             <X className="h-4 w-4" />
@@ -79,7 +79,7 @@ export function ConfirmDialog({
   return (
     <Dialog open={open} onClose={onClose} title={title} maxWidthClass="max-w-md">
       <div className="space-y-4">
-        <p className="text-sm text-slate-600">{message}</p>
+        <p className="text-sm text-gray-600">{message}</p>
         {children}
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose}>

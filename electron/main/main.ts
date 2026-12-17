@@ -37,6 +37,7 @@ function createMainWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 680,
     title: APP_NAME,
+    backgroundColor: '#FFFFFF',
     show: false,
     webPreferences: {
       preload: preloadPath,

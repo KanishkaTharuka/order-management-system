@@ -396,12 +396,12 @@ export function FinanceEntriesView({
         <CardHeader className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <Wallet className="h-4 w-4 text-blue-600" />
-              <h2 className="text-base font-semibold text-slate-900">
+              <Wallet className="h-4 w-4 text-primary" />
+              <h2 className="text-base font-semibold text-gray-900">
                 {pluralLabel} ({total})
               </h2>
               <span
-                className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700"
+                className="rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary"
                 data-testid="filtered-total"
               >
                 Total: {formatCurrencyLKR(filteredTotalCents / 100)}

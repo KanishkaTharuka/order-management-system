@@ -4,19 +4,24 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222 47% 11%;
+    --background: 0 0% 98%;
+    --foreground: 215 28% 17%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
+    --card-foreground: 215 28% 17%;
+    --primary: 342 48% 44%;
+    --primary-hover: 343 50% 37%;
+    --primary-soft: 346 54% 95%;
+    --primary-soft-hover: 345 48% 91%;
+    --primary-border: 345 50% 85%;
+    --primary-ring: 342 48% 44%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 215 28% 17%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+    --border: 220 13% 91%;
+    --input: 216 12% 84%;
+    --ring: 342 48% 44%;
     --radius: 0.5rem;
   }
 }

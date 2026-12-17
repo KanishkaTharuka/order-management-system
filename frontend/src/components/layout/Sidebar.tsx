@@ -123,29 +123,29 @@ export function Sidebar({
   const fallbackLetter = displayName.charAt(0).toUpperCase() || 'P';
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
-      <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
+    <aside className="flex w-64 shrink-0 flex-col border-r border-gray-200 bg-white">
+      <div className="flex h-16 items-center gap-3 border-b border-gray-200 px-5">
         {companyLogoUrl ? (
           <img
             src={companyLogoUrl}
             alt={displayName}
-            className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"
+            className="h-9 w-9 shrink-0 rounded-lg border border-gray-200 object-cover"
           />
         ) : (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
             {fallbackLetter}
           </div>
         )}
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-slate-900">{displayName}</p>
-          <p className="truncate text-xs text-slate-500">{APP_NAME}</p>
+          <p className="truncate text-sm font-bold text-gray-900">{displayName}</p>
+          <p className="truncate text-xs text-gray-500">{APP_NAME}</p>
         </div>
       </div>
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="Main navigation">
         {NAV_GROUPS.map((group) => (
           <div key={group.title}>
-            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
               {group.title}
             </p>
             <ul className="mt-1.5 space-y-0.5">
@@ -161,15 +161,15 @@ export function Sidebar({
                       className={cn(
                         'flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                         isActive
-                          ? 'bg-blue-50 text-blue-700'
-                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
+                          ? 'bg-primary-soft text-primary'
+                          : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
                       )}
                     >
                       <span className="flex items-center gap-2.5 truncate">
                         <Icon
                           className={cn(
                             'h-4 w-4 shrink-0',
-                            isActive ? 'text-blue-600' : 'text-slate-400',
+                            isActive ? 'text-primary' : 'text-gray-400',
                           )}
                         />
                         <span className="truncate">{item.label}</span>
@@ -179,8 +179,8 @@ export function Sidebar({
                           className={cn(
                             'ml-2 rounded-full px-2 py-0.5 text-xs font-semibold',
                             isActive
-                              ? 'bg-blue-100 text-blue-800'
-                              : 'bg-slate-100 text-slate-600',
+                              ? 'bg-primary/15 text-primary'
+                              : 'bg-gray-100 text-gray-600',
                           )}
                         >
                           {count}
@@ -195,7 +195,7 @@ export function Sidebar({
         ))}
       </nav>
 
-      <div className="space-y-2.5 border-t border-slate-200 p-4">
+      <div className="space-y-2.5 border-t border-gray-200 p-4">
         <div
           className={cn(
             'rounded-lg border px-3 py-2 text-xs',
@@ -217,7 +217,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => onOpenAbout?.()}
-          className="flex w-full items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+          className="flex w-full items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
         >
           <img src={kanibizLogo} alt="KaniBiz" className="h-4 w-4 rounded object-cover" />
           <span>Powered by KaniBiz</span>

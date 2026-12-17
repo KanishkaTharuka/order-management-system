@@ -176,8 +176,8 @@ export function SettingsView({
           onClick={() => onChangeTab('general')}
           className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
             activeTab === 'general'
-              ? 'bg-blue-600 text-white'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
           }`}
         >
           General &amp; Security
@@ -187,8 +187,8 @@ export function SettingsView({
           onClick={() => onChangeTab('about')}
           className={`flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
             activeTab === 'about'
-              ? 'bg-blue-600 text-white'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
           }`}
         >
           <Info className="h-4 w-4" />
@@ -232,14 +232,14 @@ export function SettingsView({
                 <div className="flex flex-wrap gap-4 text-sm">
                   <a
                     href="tel:0775397531"
-                    className="inline-flex items-center gap-2 font-medium text-blue-700 hover:underline"
+                    className="inline-flex items-center gap-2 font-medium text-primary hover:underline"
                   >
                     <Phone className="h-4 w-4" />
                     0775397531
                   </a>
                   <a
                     href="mailto:kanishkatharuka500@gmail.com"
-                    className="inline-flex items-center gap-2 font-medium text-blue-700 hover:underline"
+                    className="inline-flex items-center gap-2 font-medium text-primary hover:underline"
                   >
                     <Mail className="h-4 w-4" />
                     kanishkatharuka500@gmail.com
@@ -268,7 +268,7 @@ export function SettingsView({
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-blue-600" />
+                <Building2 className="h-4 w-4 text-primary" />
                 <h2 className="text-base font-semibold text-slate-900">Company Profile</h2>
               </div>
               <p className="text-xs text-slate-500">
@@ -311,7 +311,7 @@ export function SettingsView({
                       className="h-14 w-14 rounded-lg border border-slate-200 object-cover"
                     />
                   ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-lg font-bold text-white">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
                       {fallbackLetter}
                     </div>
                   )}
@@ -355,7 +355,7 @@ export function SettingsView({
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <RefreshCw className="h-4 w-4 text-blue-600" />
+                <RefreshCw className="h-4 w-4 text-primary" />
                 <h2 className="text-base font-semibold text-slate-900">Synchronization &amp; Defaults</h2>
               </div>
               <p className="text-xs text-slate-500">
@@ -377,7 +377,7 @@ export function SettingsView({
                   onChange={(e) =>
                     onUpdateSettings({ ...settings, autoSyncEnabled: e.target.checked })
                   }
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  className="h-4 w-4 rounded border-gray-300 accent-primary"
                 />
               </div>
 
@@ -405,7 +405,7 @@ export function SettingsView({
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <Shield className="h-4 w-4 text-indigo-600" />
+                <Shield className="h-4 w-4 text-primary" />
                 <h2 className="text-base font-semibold text-slate-900">Startup Security &amp; PIN Lock</h2>
               </div>
               <p className="text-xs text-slate-500">
@@ -429,7 +429,7 @@ export function SettingsView({
                   onChange={(e) =>
                     onUpdateSettings({ ...settings, pinLockEnabled: e.target.checked })
                   }
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600 disabled:opacity-60"
+                  className="h-4 w-4 rounded border-gray-300 accent-primary disabled:opacity-60"
                 />
               </div>
 

@@ -245,7 +245,7 @@ export function ImportOrdersView({
             key={item.num}
             className={`rounded-xl border p-3.5 ${
               step === item.num
-                ? 'border-blue-500 bg-blue-50'
+                ? 'border-primary bg-primary-soft'
                 : step > item.num
                   ? 'border-emerald-200 bg-emerald-50/60'
                   : 'border-slate-200 bg-white'

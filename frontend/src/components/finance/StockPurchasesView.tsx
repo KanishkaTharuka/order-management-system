@@ -385,7 +385,7 @@ export function StockPurchasesView({
                 </div>
                 <div>
                   <span className="text-slate-500">New Unit Cost: </span>
-                  <span className="font-semibold text-blue-700" data-testid="purchase-unit-cost-preview">
+                  <span className="font-semibold text-primary" data-testid="purchase-unit-cost-preview">
                     {formatCurrencyLKR(preview.newUnitCostCents / 100)}
                   </span>
                 </div>
@@ -405,7 +405,7 @@ export function StockPurchasesView({
         <CardHeader className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-blue-600" />
+              <ShoppingBag className="h-4 w-4 text-primary" />
               <h2 className="text-base font-semibold text-slate-900">
                 Stock Purchases ({total})
               </h2>

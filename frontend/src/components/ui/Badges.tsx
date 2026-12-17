@@ -20,7 +20,7 @@ const statusStyles: Record<OrderStatus, string> = {
 const priorityStyles: Record<OrderPriority, string> = {
   HIGH: 'bg-red-100 text-red-800 border-red-200',
   MEDIUM: 'bg-amber-100 text-amber-800 border-amber-200',
-  LOW: 'bg-slate-100 text-slate-700 border-slate-200',
+  LOW: 'bg-gray-100 text-gray-700 border-gray-200',
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
@@ -51,7 +51,7 @@ export function PriorityBadge({ priority }: { priority: OrderPriority }) {
 
 export function CallOutcomeBadge({ outcome }: { outcome: CallOutcome }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-700 whitespace-nowrap">
+    <span className="inline-flex items-center rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-medium text-gray-700 whitespace-nowrap">
       {CALL_OUTCOME_LABELS[outcome]}
     </span>
   );

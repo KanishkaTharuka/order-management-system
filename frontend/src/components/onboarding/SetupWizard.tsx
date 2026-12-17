@@ -126,19 +126,19 @@ export function SetupWizard({ needsPinSetup, onSetupPin, onComplete }: SetupWiza
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-lg shadow-lg">
         <CardContent className="p-8">
           <div className="mb-6 text-center">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">
               Welcome to {APP_NAME}
             </p>
-            <h1 className="mt-1 text-xl font-bold text-slate-900">
+            <h1 className="mt-1 text-xl font-bold text-gray-900">
               {step === 'pin' && 'Set Your Security PIN'}
               {step === 'company' && 'Your Business Profile'}
               {step === 'finance' && 'Default Order Costs'}
             </h1>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-gray-500">
               {step === 'pin' && 'Protect your customer and finance records on this computer.'}
               {step === 'company' && 'Add your business name and optional logo for reports and sidebar.'}
               {step === 'finance' &&
@@ -148,11 +148,11 @@ export function SetupWizard({ needsPinSetup, onSetupPin, onComplete }: SetupWiza
 
           {step === 'pin' && (
             <form onSubmit={(e) => void handlePinSubmit(e)} className="space-y-4">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary">
                 <KeyRound className="h-5 w-5" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-gray-700">
                   Create App PIN (4–8 digits)
                 </label>
                 <Input
@@ -167,7 +167,7 @@ export function SetupWizard({ needsPinSetup, onSetupPin, onComplete }: SetupWiza
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700">Confirm PIN</label>
+                <label className="block text-xs font-semibold text-gray-700">Confirm PIN</label>
                 <Input
                   type="password"
                   inputMode="numeric"
@@ -192,13 +192,13 @@ export function SetupWizard({ needsPinSetup, onSetupPin, onComplete }: SetupWiza
 
           {step === 'company' && (
             <form onSubmit={handleCompanyNext} className="space-y-4">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary">
                 <Building2 className="h-5 w-5" />
               </div>
               <div>
                 <label
                   htmlFor="wizard-company-name"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-gray-700"
                 >
                   Company / Store Name <span className="text-red-500">*</span>
                 </label>
@@ -214,18 +214,18 @@ export function SetupWizard({ needsPinSetup, onSetupPin, onComplete }: SetupWiza
                 />
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-xs font-semibold text-slate-700">Company Logo (Optional)</p>
-                <p className="text-[11px] text-slate-500">PNG or JPG, max 2 MB.</p>
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                <p className="text-xs font-semibold text-gray-700">Company Logo (Optional)</p>
+                <p className="text-[11px] text-gray-500">PNG or JPG, max 2 MB.</p>
                 <div className="mt-2.5 flex items-center gap-3">
                   {logoDataUrl ? (
                     <img
                       src={logoDataUrl}
                       alt="Logo preview"
-                      className="h-12 w-12 rounded-lg border border-slate-200 object-cover"
+                      className="h-12 w-12 rounded-lg border border-gray-200 object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-base font-bold text-white">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-base font-bold text-primary-foreground">
                       {(companyName.trim() || 'P').charAt(0).toUpperCase()}
                     </div>
                   )}
@@ -274,14 +274,14 @@ export function SetupWizard({ needsPinSetup, onSetupPin, onComplete }: SetupWiza
 
           {step === 'finance' && (
             <div className="space-y-4">
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary">
                 <SlidersHorizontal className="h-5 w-5" />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="wizard-packaging-cost"
-                    className="block text-xs font-semibold text-slate-700"
+                    className="block text-xs font-semibold text-gray-700"
                   >
                     Packaging Cost (LKR)
                   </label>
@@ -299,7 +299,7 @@ export function SetupWizard({ needsPinSetup, onSetupPin, onComplete }: SetupWiza
                 <div>
                   <label
                     htmlFor="wizard-shipping-fee"
-                    className="block text-xs font-semibold text-slate-700"
+                    className="block text-xs font-semibold text-gray-700"
                   >
                     Shipping / Courier Fee (LKR)
                   </label>

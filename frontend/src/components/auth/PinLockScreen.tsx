@@ -57,25 +57,25 @@ export function PinLockScreen({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md shadow-lg">
         <CardContent className="p-8">
           {cachedProfile.logoDataUrl ? (
             <img
               src={cachedProfile.logoDataUrl}
               alt={displayTitle}
-              className="mx-auto h-14 w-14 rounded-xl border border-slate-200 object-cover"
+              className="mx-auto h-14 w-14 rounded-xl border border-gray-200 object-cover"
             />
           ) : (
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary">
               {mode === 'setup' ? <KeyRound className="h-6 w-6" /> : <Lock className="h-6 w-6" />}
             </div>
           )}
-          <h1 className="mt-4 text-center text-xl font-bold text-slate-900">{displayTitle}</h1>
+          <h1 className="mt-4 text-center text-xl font-bold text-gray-900">{displayTitle}</h1>
           {cachedProfile.companyName.trim() && (
-            <p className="text-center text-xs font-medium text-slate-400">{APP_NAME}</p>
+            <p className="text-center text-xs font-medium text-gray-400">{APP_NAME}</p>
           )}
-          <p className="mt-1 text-center text-sm text-slate-600">
+          <p className="mt-1 text-center text-sm text-gray-600">
             {mode === 'setup'
               ? 'Create a 4–8 digit startup PIN to protect customer records on this computer.'
               : 'Enter your security PIN to access customer order records.'}
@@ -85,7 +85,7 @@ export function PinLockScreen({
             <div>
               <label
                 htmlFor="toms-pin-input"
-                className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+                className="block text-xs font-semibold uppercase tracking-wide text-gray-600"
               >
                 {mode === 'setup' ? 'Create App PIN' : 'App PIN'}
               </label>
@@ -109,7 +109,7 @@ export function PinLockScreen({
               <div>
                 <label
                   htmlFor="toms-pin-confirm-input"
-                  className="block text-xs font-semibold uppercase tracking-wide text-slate-600"
+                  className="block text-xs font-semibold uppercase tracking-wide text-gray-600"
                 >
                   Confirm App PIN
                 </label>
@@ -148,7 +148,7 @@ export function PinLockScreen({
               ). Desktop Electron mode uses OS Keychain / Credential Manager.
             </p>
           ) : (
-            <p className="mt-5 text-center text-[11px] text-slate-500">
+            <p className="mt-5 text-center text-[11px] text-gray-500">
               {storageProtected
                 ? 'Protected with salted scrypt hash & OS credential encryption.'
                 : 'Protected with salted scrypt hash.'}

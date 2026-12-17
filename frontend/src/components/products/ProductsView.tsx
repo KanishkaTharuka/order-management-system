@@ -190,7 +190,7 @@ export function ProductsView({
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Package className="h-4 w-4 text-blue-600" />
+            <Package className="h-4 w-4 text-primary" />
             <h2 className="text-base font-semibold text-slate-900">
               Products ({visibleProducts.length})
             </h2>

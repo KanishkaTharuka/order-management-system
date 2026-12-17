@@ -391,7 +391,7 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
             <Card>
               <CardContent className="p-4">
                 <p className="text-xs font-medium text-slate-500">Stock Value</p>
-                <p className="mt-1 text-lg font-bold text-blue-700">
+                <p className="mt-1 text-lg font-bold text-primary">
                   {centsToLkr(report.currentStockValueCents)}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">

@@ -12,6 +12,11 @@ export default {
         foreground: 'hsl(var(--foreground))',
         primary: {
           DEFAULT: 'hsl(var(--primary))',
+          hover: 'hsl(var(--primary-hover))',
+          soft: 'hsl(var(--primary-soft))',
+          'soft-hover': 'hsl(var(--primary-soft-hover))',
+          border: 'hsl(var(--primary-border))',
+          ring: 'hsl(var(--primary-ring))',
           foreground: 'hsl(var(--primary-foreground))',
         },
         secondary: {

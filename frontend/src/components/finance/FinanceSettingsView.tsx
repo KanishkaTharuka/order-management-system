@@ -101,7 +101,7 @@ export function FinanceSettingsView({ runtimeConfig, onToast }: FinanceSettingsV
     <Card className="max-w-xl">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-blue-600" />
+          <SlidersHorizontal className="h-4 w-4 text-primary" />
           <h2 className="text-base font-semibold text-slate-900">Default Per-Order Costs</h2>
         </div>
         <p className="text-xs text-slate-500">

@@ -337,7 +337,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Megaphone className="h-4 w-4 text-blue-600" />
+              <Megaphone className="h-4 w-4 text-primary" />
               <h2 className="text-base font-semibold text-slate-900">Daily Ad Spend Rule</h2>
             </div>
             <p className="text-xs text-slate-500">
@@ -379,7 +379,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
                   <input
                     type="checkbox"
                     {...register('isActive')}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                    className="h-4 w-4 rounded border-gray-300 accent-primary"
                   />
                   Active (Auto-generate daily)
                 </label>
@@ -467,7 +467,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
                   <input
                     type="checkbox"
                     {...registerCampaign('isActive')}
-                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                    className="h-4 w-4 rounded border-gray-300 accent-primary"
                   />
                   Active
                 </label>
@@ -540,7 +540,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
           <h2 className="text-base font-semibold text-slate-900">
             Generated Ad Spend Entries ({entries.length})
           </h2>
-          <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+          <span className="rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">
             Total: {formatCurrencyLKR(totalCents / 100)}
           </span>
         </CardHeader>
@@ -572,7 +572,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
                           {entry.campaignName}
                         </span>
                       ) : (
-                        <span className="inline-flex rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+                        <span className="inline-flex rounded bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
                           Daily Rule
                         </span>
                       )}

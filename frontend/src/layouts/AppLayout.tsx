@@ -38,7 +38,7 @@ export function AppLayout({
   children,
 }: AppLayoutProps) {
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-slate-50">
+    <div className="flex h-screen w-full overflow-hidden bg-background">
       <Sidebar
         activeSection={activeSection}
         onSelect={onSelectSection}

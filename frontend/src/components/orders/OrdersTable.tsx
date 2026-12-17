@@ -240,7 +240,7 @@ export function OrdersTable({
   if (isLoading && orders.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-12 text-center">
-        <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
+        <Loader2 className="h-7 w-7 animate-spin text-primary" />
         <p className="mt-2 text-sm text-slate-600">Loading orders...</p>
       </div>
     );
