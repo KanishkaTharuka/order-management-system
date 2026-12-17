@@ -502,7 +502,17 @@ export function FinanceEntriesView({
                 ) : entries.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
-                      No {pluralLabel.toLowerCase()} found.
+                      <div className="flex flex-col items-center gap-2">
+                        <span>No {pluralLabel.toLowerCase()} recorded yet.</span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => document.getElementById(`${type}-amount`)?.focus()}
+                        >
+                          Record your first {label.toLowerCase()}
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ) : (

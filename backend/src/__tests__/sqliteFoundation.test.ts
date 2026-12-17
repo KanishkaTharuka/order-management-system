@@ -15,7 +15,7 @@ import { seedDefaultFinanceCategoriesSqlite } from '../services/categorySeeder';
 import { seedLocationsIfEmptySqlite } from '../services/locationSeeder';
 
 describe('SQLite foundation & seeders', () => {
-  it('runs migrations, enables foreign keys, and creates all 14 tables', () => {
+  it('runs migrations, enables foreign keys, and creates all 15 tables', () => {
     const conn = createInMemoryTestDb();
     try {
       const fk = conn.sqlite.pragma('foreign_keys', { simple: true });
@@ -31,6 +31,7 @@ describe('SQLite foundation & seeders', () => {
       expect(tableNames).toEqual([
         'ad_campaign_budgets',
         'ad_spend_rules',
+        'app_profile',
         'export_batch_orders',
         'export_batches',
         'finance_categories',

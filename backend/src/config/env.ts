@@ -22,6 +22,10 @@ const envSchema = z.object({
     .string()
     .min(1)
     .default(path.resolve(__dirname, '../../data/toms.db')),
+  TOMS_USER_DATA_DIR: z
+    .string()
+    .min(1)
+    .optional(),
 });
 
 export type BackendEnv = z.infer<typeof envSchema>;

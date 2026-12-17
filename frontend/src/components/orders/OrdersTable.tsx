@@ -47,6 +47,7 @@ interface OrdersTableProps {
   error: string | null;
   onRetry: () => void;
   onResetFilters: () => void;
+  onImportOrders?: () => void;
   onSelectOrder: (order: OrderRecord) => void;
   onChangeStatus: (orderId: string, status: OrderStatus) => void;
   onCopyPhone: (phone: string) => void;
@@ -65,6 +66,7 @@ export function OrdersTable({
   error,
   onRetry,
   onResetFilters,
+  onImportOrders,
   onSelectOrder,
   onChangeStatus,
   onCopyPhone,
@@ -250,11 +252,18 @@ export function OrdersTable({
         <Inbox className="h-9 w-9 text-slate-400" />
         <p className="mt-2 text-sm font-semibold text-slate-800">No matching orders found</p>
         <p className="mt-1 text-xs text-slate-500">
-          Import orders or clear your active search and filter criteria.
+          Import orders from Excel or lead forms, or clear your active search and filter criteria.
         </p>
-        <Button variant="outline" size="sm" onClick={onResetFilters} className="mt-4">
-          Reset Filters
-        </Button>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {onImportOrders && (
+            <Button size="sm" onClick={onImportOrders}>
+              Import your first orders
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={onResetFilters}>
+            Reset Filters
+          </Button>
+        </div>
       </div>
     );
   }

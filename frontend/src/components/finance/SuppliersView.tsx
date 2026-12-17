@@ -225,7 +225,21 @@ export function SuppliersView({
                 {visibleSuppliers.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
-                      No suppliers match the current filter.
+                      {suppliers.length === 0 ? (
+                        <div className="flex flex-col items-center gap-2">
+                          <span>No suppliers added yet.</span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => document.getElementById('create-supplier-name')?.focus()}
+                          >
+                            Add your first supplier
+                          </Button>
+                        </div>
+                      ) : (
+                        'No suppliers match the current filter.'
+                      )}
                     </td>
                   </tr>
                 ) : (

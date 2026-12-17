@@ -85,6 +85,20 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
     vi.spyOn(apiClient, 'fetchSuppliersApi').mockResolvedValue([]);
     vi.spyOn(apiClient, 'fetchImportHistoryApi').mockResolvedValue([]);
     vi.spyOn(apiClient, 'fetchExportHistoryApi').mockResolvedValue([]);
+    vi.spyOn(apiClient, 'fetchProfileApi').mockResolvedValue({
+      configured: true,
+      companyName: 'Ceylon Glow Store',
+      logoDataUrl: null,
+      wizardCompleted: true,
+      updatedAt: null,
+    });
+    vi.spyOn(apiClient, 'updateProfileApi').mockImplementation(async (_cfg, payload) => ({
+      configured: true,
+      companyName: payload.companyName,
+      logoDataUrl: null,
+      wizardCompleted: payload.wizardCompleted ?? true,
+      updatedAt: new Date().toISOString(),
+    }));
 
     vi.spyOn(apiClient, 'updateOrderApi').mockImplementation(async (_cfg, id, patch) => {
       let updated!: OrderRecord;
@@ -106,7 +120,7 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    expect(screen.getByText('TikTok Order Management System')).toBeInTheDocument();
+    expect(screen.getByText('PrivateProfit')).toBeInTheDocument();
     const pinInput = screen.getByLabelText('App PIN');
 
     await user.type(pinInput, '9999');
@@ -326,5 +340,44 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
     expect(
       screen.getByText('SQLite database is not initialized.'),
     ).toBeInTheDocument();
+  });
+
+  it('opens Settings -> About when clicking Powered by KaniBiz in the sidebar', async () => {
+    const user = userEvent.setup();
+    render(<App initialUnlocked />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Powered by KaniBiz')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByText('Powered by KaniBiz'));
+    expect(screen.getByText(/0775397531/)).toBeInTheDocument();
+    expect(screen.getByText(/kanishkatharuka500@gmail.com/)).toBeInTheDocument();
+  });
+
+  it('shows the first-run Setup Wizard when wizardCompleted is false', async () => {
+    vi.spyOn(apiClient, 'fetchProfileApi').mockResolvedValue({
+      configured: false,
+      companyName: '',
+      logoDataUrl: null,
+      wizardCompleted: false,
+      updatedAt: null,
+    });
+
+    const user = userEvent.setup();
+    render(<App initialUnlocked />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Your Business Profile')).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/company \/ store name/i), 'Lanka Crafts');
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText('Default Order Costs')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /skip for now/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
+    });
   });
 });

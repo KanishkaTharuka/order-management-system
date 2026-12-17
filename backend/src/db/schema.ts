@@ -331,3 +331,12 @@ export const mappingPresets = sqliteTable(
     uniqueIndex('mapping_presets_name_idx').on(table.name),
   ],
 );
+
+export const appProfile = sqliteTable('app_profile', {
+  id: text('id').primaryKey(),
+  companyName: text('company_name').notNull().default(''),
+  logoFilename: text('logo_filename'),
+  wizardCompleted: integer('wizard_completed', { mode: 'boolean' }).notNull().default(false),
+  createdAt: text('created_at').notNull().$defaultFn(nowIso),
+  updatedAt: text('updated_at').notNull().$defaultFn(nowIso),
+});

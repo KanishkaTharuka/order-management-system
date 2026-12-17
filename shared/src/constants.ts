@@ -1,5 +1,6 @@
-export const APP_NAME = 'TikTok Order Management System';
-export const APP_SHORT_NAME = 'TOMS';
+export const APP_NAME = 'PrivateProfit';
+export const APP_SHORT_NAME = 'PrivateProfit';
+export const APP_SELLER_BRAND = 'KaniBiz';
 export const APP_VERSION = '0.1.0';
 
 export const ORDER_STATUSES = [

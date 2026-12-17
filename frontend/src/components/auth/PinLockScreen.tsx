@@ -4,6 +4,7 @@ import { AlertCircle, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Input } from '@/components/ui/FormControls';
+import { loadCachedProfile } from '@/services/apiClient';
 
 interface PinLockScreenProps {
   mode: 'unlock' | 'setup';
@@ -24,6 +25,8 @@ export function PinLockScreen({
   const [confirmPin, setConfirmPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const cachedProfile = loadCachedProfile();
+  const displayTitle = cachedProfile.companyName.trim() || APP_NAME;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -57,10 +60,21 @@ export function PinLockScreen({
     <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
       <Card className="w-full max-w-md shadow-lg">
         <CardContent className="p-8">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-            {mode === 'setup' ? <KeyRound className="h-6 w-6" /> : <Lock className="h-6 w-6" />}
-          </div>
-          <h1 className="mt-4 text-center text-xl font-bold text-slate-900">{APP_NAME}</h1>
+          {cachedProfile.logoDataUrl ? (
+            <img
+              src={cachedProfile.logoDataUrl}
+              alt={displayTitle}
+              className="mx-auto h-14 w-14 rounded-xl border border-slate-200 object-cover"
+            />
+          ) : (
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+              {mode === 'setup' ? <KeyRound className="h-6 w-6" /> : <Lock className="h-6 w-6" />}
+            </div>
+          )}
+          <h1 className="mt-4 text-center text-xl font-bold text-slate-900">{displayTitle}</h1>
+          {cachedProfile.companyName.trim() && (
+            <p className="text-center text-xs font-medium text-slate-400">{APP_NAME}</p>
+          )}
           <p className="mt-1 text-center text-sm text-slate-600">
             {mode === 'setup'
               ? 'Create a 4–8 digit startup PIN to protect customer records on this computer.'

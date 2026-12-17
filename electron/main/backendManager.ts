@@ -84,6 +84,7 @@ export async function ensureBackendRunning(): Promise<ManagedBackend> {
       TOMS_API_TOKEN: apiToken,
       CORS_ORIGINS: app.isPackaged ? '' : 'http://localhost:5173,http://127.0.0.1:5173',
       TOMS_DB_PATH: path.join(app.getPath('userData'), 'toms.db'),
+      TOMS_USER_DATA_DIR: app.getPath('userData'),
     },
   });
 

@@ -1,6 +1,7 @@
 import {
   AdCampaignBudgetRecord,
   AdSpendRuleRecord,
+  AppProfileRecord,
   DashboardStats,
   DEFAULT_BACKEND_HOST,
   DEFAULT_BACKEND_PORT,
@@ -34,6 +35,7 @@ import {
   StockPurchaseRecord,
   SupplierRecord,
   UnmatchedOrderProduct,
+  UpdateProfileRequest,
 } from '@toms/shared';
 
 const FALLBACK_DEV_TOKEN =
@@ -249,6 +251,66 @@ export function backupSqliteApi(
   return apiRequest<{ ok: boolean; filePath: string }>(cfg, '/api/v1/backup/sqlite', {
     method: 'POST',
     body: JSON.stringify({ destinationPath }),
+  });
+}
+
+const PROFILE_CACHE_KEY = 'privateprofit_company_profile';
+
+export function loadCachedProfile(): Pick<AppProfileRecord, 'companyName' | 'logoDataUrl'> {
+  try {
+    const raw = window.localStorage.getItem(PROFILE_CACHE_KEY);
+    if (!raw) return { companyName: '', logoDataUrl: null };
+    const parsed = JSON.parse(raw) as Partial<AppProfileRecord>;
+    return {
+      companyName: typeof parsed.companyName === 'string' ? parsed.companyName : '',
+      logoDataUrl: typeof parsed.logoDataUrl === 'string' ? parsed.logoDataUrl : null,
+    };
+  } catch {
+    return { companyName: '', logoDataUrl: null };
+  }
+}
+
+export function saveCachedProfile(profile: Pick<AppProfileRecord, 'companyName' | 'logoDataUrl'>): void {
+  try {
+    window.localStorage.setItem(
+      PROFILE_CACHE_KEY,
+      JSON.stringify({
+        companyName: profile.companyName,
+        logoDataUrl: profile.logoDataUrl,
+      }),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function fetchProfileApi(cfg: DesktopRuntimeConfig): Promise<AppProfileRecord> {
+  return apiRequest<AppProfileRecord>(cfg, '/api/v1/profile');
+}
+
+export function updateProfileApi(
+  cfg: DesktopRuntimeConfig,
+  payload: UpdateProfileRequest,
+): Promise<AppProfileRecord> {
+  return apiRequest<AppProfileRecord>(cfg, '/api/v1/profile', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function uploadProfileLogoApi(
+  cfg: DesktopRuntimeConfig,
+  dataUrl: string,
+): Promise<AppProfileRecord> {
+  return apiRequest<AppProfileRecord>(cfg, '/api/v1/profile/logo', {
+    method: 'POST',
+    body: JSON.stringify({ dataUrl }),
+  });
+}
+
+export function deleteProfileLogoApi(cfg: DesktopRuntimeConfig): Promise<AppProfileRecord> {
+  return apiRequest<AppProfileRecord>(cfg, '/api/v1/profile/logo', {
+    method: 'DELETE',
   });
 }
 

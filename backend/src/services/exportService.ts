@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { eq } from 'drizzle-orm';
 import ExcelJS from 'exceljs';
 import {
   ExportFormatType,
@@ -7,6 +8,8 @@ import {
   ExportGenerateResponse,
   OrderRecord,
 } from '@toms/shared';
+import { getDb } from '../db/client';
+import { appProfile } from '../db/schema';
 import {
   confirmExportBatchProcessedSqlite,
   createExportBatchSqlite,
@@ -56,9 +59,10 @@ export async function buildConfirmedOrdersWorkbook(
   orders: OrderRecord[],
   format: ExportFormatType,
   exportDateIso: string,
+  companyName?: string,
 ): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'TOMS Desktop';
+  workbook.creator = companyName?.trim() || 'PrivateProfit';
   workbook.created = new Date(exportDateIso);
 
   const sheetName = format === 'COURIER_UPLOAD' ? 'excel_upload' : 'Confirmed Orders';
@@ -172,11 +176,17 @@ export async function generateConfirmedExport(
       ? `TOMS_Courier_Upload_${exportedAt.slice(0, 10)}.xlsx`
       : `TOMS_Confirmed_Orders_${exportedAt.slice(0, 10)}.xlsx`;
 
+  const profileRow = getDb()
+    .select()
+    .from(appProfile)
+    .where(eq(appProfile.id, 'default'))
+    .get();
   const fileName = req.targetPath ? path.basename(req.targetPath) : defaultFileName;
   const buffer = await buildConfirmedOrdersWorkbook(
     orders,
     req.format,
     exportedAt,
+    profileRow?.companyName,
   );
 
   if (req.targetPath) {

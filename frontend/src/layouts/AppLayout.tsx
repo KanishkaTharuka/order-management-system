@@ -8,6 +8,9 @@ interface AppLayoutProps {
   counts: NavCounts;
   title: string;
   subtitle: string;
+  companyName?: string;
+  companyLogoUrl?: string | null;
+  onOpenAbout?: () => void;
   backendConnected: boolean;
   dbConnected: boolean;
   isRefreshing: boolean;
@@ -23,6 +26,9 @@ export function AppLayout({
   counts,
   title,
   subtitle,
+  companyName,
+  companyLogoUrl,
+  onOpenAbout,
   backendConnected,
   dbConnected,
   isRefreshing,
@@ -38,11 +44,16 @@ export function AppLayout({
         onSelect={onSelectSection}
         counts={counts}
         dbConnected={dbConnected}
+        companyName={companyName}
+        companyLogoUrl={companyLogoUrl}
+        onOpenAbout={onOpenAbout}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopHeader
           title={title}
           subtitle={subtitle}
+          companyName={companyName}
+          companyLogoUrl={companyLogoUrl}
           backendConnected={backendConnected}
           dbConnected={dbConnected}
           isRefreshing={isRefreshing}

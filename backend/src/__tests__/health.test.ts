@@ -32,6 +32,6 @@ describe('Backend health & session token protection', () => {
       .get('/api/v1/system/info')
       .set('Authorization', `Bearer ${testEnv.TOMS_API_TOKEN}`);
     expect(res.status).toBe(200);
-    expect(res.body.appName).toBe('TikTok Order Management System');
+    expect(res.body.appName).toBe('PrivateProfit');
   });
 });

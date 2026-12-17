@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AppProfileRecord,
   AppSettingsState,
   CallOutcome,
   DashboardStats,
@@ -23,6 +24,7 @@ import {
   CreateOrderPayload,
   createProductApi,
   createSupplierApi,
+  deleteProfileLogoApi,
   exportBackupApi,
   fetchDashboardStats,
   fetchExportHistoryApi,
@@ -31,16 +33,20 @@ import {
   fetchLocations,
   fetchOrders,
   fetchProductsApi,
+  fetchProfileApi,
   fetchSuppliersApi,
   getRuntimeConfig,
   ProductPayload,
   SupplierPayload,
   ReturnOrderPayload,
   returnOrderApi,
+  saveCachedProfile,
   updateLocationActiveApi,
   updateOrderApi,
   updateProductApi,
+  updateProfileApi,
   updateSupplierApi,
+  uploadProfileLogoApi,
 } from '@/services/apiClient';
 
 export const DEFAULT_ORDER_FILTERS: OrderFilterState = {
@@ -160,6 +166,14 @@ export function useTomsStore(
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
   const [importBatches, setImportBatches] = useState<ImportBatchRecord[]>([]);
   const [exportBatches, setExportBatches] = useState<ExportBatchRecord[]>([]);
+  const [profile, setProfile] = useState<AppProfileRecord>({
+    configured: false,
+    companyName: '',
+    logoDataUrl: null,
+    wizardCompleted: true,
+    updatedAt: null,
+  });
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
   const [settings, setSettings] = useState<AppSettingsState>(loadPersistedSettings);
 
@@ -210,6 +224,7 @@ export function useTomsStore(
           suppliersRes,
           importHistoryRes,
           exportHistoryRes,
+          profileRes,
         ] = await Promise.all([
           fetchOrders(cfg, effectiveFilters, page, pageSize),
           fetchDashboardStats(cfg),
@@ -218,6 +233,7 @@ export function useTomsStore(
           fetchSuppliersApi(cfg),
           fetchImportHistoryApi(cfg),
           fetchExportHistoryApi(cfg),
+          fetchProfileApi(cfg),
         ]);
 
         if (requestSeq !== refreshSeqRef.current) return;
@@ -233,6 +249,9 @@ export function useTomsStore(
         setSuppliers(suppliersRes);
         setImportBatches(importHistoryRes);
         setExportBatches(exportHistoryRes);
+        setProfile(profileRes);
+        setProfileLoaded(true);
+        saveCachedProfile(profileRes);
         setError(null);
         setLastSyncedAt(new Date().toISOString());
       } catch (err) {
@@ -369,6 +388,39 @@ export function useTomsStore(
     [runtimeConfig],
   );
 
+  const updateProfile = useCallback(
+    async (companyName: string, wizardCompleted?: boolean) => {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      const updated = await updateProfileApi(cfg, { companyName, wizardCompleted });
+      setProfile(updated);
+      setProfileLoaded(true);
+      saveCachedProfile(updated);
+      return updated;
+    },
+    [runtimeConfig],
+  );
+
+  const uploadProfileLogo = useCallback(
+    async (dataUrl: string) => {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      const updated = await uploadProfileLogoApi(cfg, dataUrl);
+      setProfile(updated);
+      setProfileLoaded(true);
+      saveCachedProfile(updated);
+      return updated;
+    },
+    [runtimeConfig],
+  );
+
+  const deleteProfileLogo = useCallback(async () => {
+    const cfg = runtimeConfig ?? (await getRuntimeConfig());
+    const updated = await deleteProfileLogoApi(cfg);
+    setProfile(updated);
+    setProfileLoaded(true);
+    saveCachedProfile(updated);
+    return updated;
+  }, [runtimeConfig]);
+
   const downloadBackup = useCallback(async () => {
     const cfg = runtimeConfig ?? (await getRuntimeConfig());
     const data = await exportBackupApi(cfg);
@@ -397,6 +449,8 @@ export function useTomsStore(
     suppliers,
     importBatches,
     exportBatches,
+    profile,
+    profileLoaded,
     settings,
     setSettings,
     isLoading,
@@ -414,5 +468,8 @@ export function useTomsStore(
     updateSupplier,
     backupSqliteDatabase,
     downloadBackup,
+    updateProfile,
+    uploadProfileLogo,
+    deleteProfileLogo,
   };
 }

@@ -72,7 +72,7 @@ export function ImportOrdersView({
   const [inspectData, setInspectData] = useState<ImportInspectResponse | null>(null);
   const [selectedSheet, setSelectedSheet] = useState('');
   const [mapping, setMapping] = useState<ImportColumnMapping>({});
-  const [defaultProduct, setDefaultProduct] = useState('TikTok Lead Order');
+  const [defaultProduct, setDefaultProduct] = useState('Lead Order');
   const [presetName, setPresetName] = useState('');
   const [previewData, setPreviewData] = useState<ImportPreviewResponse | null>(null);
   const [previewFilter, setPreviewFilter] = useState<'ALL' | 'VALID' | 'INVALID' | 'DUPLICATE'>('ALL');
@@ -239,7 +239,7 @@ export function ImportOrdersView({
           { num: 1, title: 'Select File', desc: '.numbers, .xlsx, .xls, .csv' },
           { num: 2, title: 'Sheet & Mapping', desc: 'Map columns & defaults' },
           { num: 3, title: 'Preview & Validate', desc: 'Check errors & duplicates' },
-          { num: 4, title: 'Import Result', desc: 'Saved to SQLite database' },
+          { num: 4, title: 'Import Result', desc: 'Saved to local database' },
         ].map((item) => (
           <div
             key={item.num}
@@ -263,7 +263,7 @@ export function ImportOrdersView({
       {step === 1 && (
         <Card>
           <CardHeader>
-            <h2 className="text-base font-semibold text-slate-900">Select TikTok Order File</h2>
+            <h2 className="text-base font-semibold text-slate-900">Lead form / Excel import</h2>
             <p className="text-xs text-slate-500">
               Supports Apple Numbers (<code>.numbers</code>), Excel (<code>.xlsx</code>,{' '}
               <code>.xls</code>), and CSV (<code>.csv</code>). Raw files are parsed locally and never
@@ -287,7 +287,7 @@ export function ImportOrdersView({
                 <Input
                   value={manualFilePath}
                   onChange={(e) => setManualFilePath(e.target.value)}
-                  placeholder="Or paste local file path (e.g., docs/samples/lead_generation_0_2026-12-09 2.numbers)"
+                  placeholder="Or paste local file path (e.g., C:\\Orders\\orders.xlsx)"
                 />
                 <Button
                   variant="outline"
@@ -400,7 +400,7 @@ export function ImportOrdersView({
                 <Input
                   value={presetName}
                   onChange={(e) => setPresetName(e.target.value)}
-                  placeholder="Preset name (e.g., TikTok Leads)"
+                  placeholder="Preset name (e.g., Lead Form)"
                   className="h-8 w-56 text-xs"
                 />
                 <Button
@@ -593,7 +593,7 @@ export function ImportHistoryView({ batches }: { batches: ImportBatchRecord[] })
       <CardHeader>
         <h2 className="text-base font-semibold text-slate-900">Import Batch History</h2>
         <p className="text-xs text-slate-500">
-          Audit log of imported TikTok files (original files are not stored in the database).
+          Audit log of imported order files (original files are not stored in the database).
         </p>
       </CardHeader>
       <CardContent className="p-0">

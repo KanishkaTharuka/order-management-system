@@ -125,7 +125,7 @@ function registerIpcHandlers(): void {
   ipcMain.handle('toms:select-import-file', async () => {
     assertUnlocked();
     const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
-      title: 'Select TikTok Order File',
+      title: 'Select Order File',
       properties: ['openFile'],
       filters: [
         {
@@ -156,9 +156,9 @@ function registerIpcHandlers(): void {
   ipcMain.handle('toms:select-backup-save-path', async (_e, defaultFileName: string) => {
     assertUnlocked();
     const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
-      title: 'Save SQLite Database Backup',
+      title: 'Save Database Backup',
       defaultPath: defaultFileName,
-      filters: [{ name: 'SQLite Database (*.db)', extensions: ['db'] }],
+      filters: [{ name: 'Database Backup (*.db)', extensions: ['db'] }],
     });
     if (result.canceled || !result.filePath) {
       return { canceled: true };
@@ -180,6 +180,11 @@ function configureContentSecurityPolicy(isDevServer: boolean): void {
       },
     });
   });
+}
+
+if (!app.isPackaged) {
+  // Keep dev userData path stable across productName changes
+  app.setName('toms-monorepo');
 }
 
 app.whenReady().then(async () => {

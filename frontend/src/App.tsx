@@ -21,7 +21,8 @@ import { CreateOrderModal } from '@/components/orders/CreateOrderModal';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
 import { OrderFilterToolbar } from '@/components/orders/OrderFilterToolbar';
 import { OrdersTable } from '@/components/orders/OrdersTable';
-import { SettingsView } from '@/components/settings/SettingsView';
+import { SetupWizard } from '@/components/onboarding/SetupWizard';
+import { SettingsTab, SettingsView } from '@/components/settings/SettingsView';
 import { Button } from '@/components/ui/Button';
 import { ToastProvider, useToast } from '@/components/ui/Toast';
 import {
@@ -30,15 +31,16 @@ import {
   useTomsStore,
 } from '@/hooks/useTomsStore';
 import { AppLayout } from '@/layouts/AppLayout';
+import { getRuntimeConfig, saveFinanceSettingsApi } from '@/services/apiClient';
 
 const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = {
   dashboard: {
     title: 'Dashboard',
-    subtitle: 'Live order pipeline summary from local SQLite database',
+    subtitle: 'Live order pipeline summary from your local database',
   },
   import: {
     title: 'Import Orders',
-    subtitle: 'Upload TikTok Excel / CSV / Numbers files with column mapping',
+    subtitle: 'Upload Excel / CSV / Numbers files with column mapping',
   },
   'all-orders': {
     title: 'All Orders',
@@ -110,11 +112,11 @@ const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = 
   },
   'import-history': {
     title: 'Import History',
-    subtitle: 'Review past TikTok file imports, duplicates, and row counts',
+    subtitle: 'Review past file imports, duplicates, and row counts',
   },
   settings: {
     title: 'Settings',
-    subtitle: 'Database status, auto-refresh intervals, backup, and security controls',
+    subtitle: 'Company profile, auto-refresh, backup, security, and app info',
   },
 };
 
@@ -128,6 +130,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
   });
   const [isUnlocked, setIsUnlocked] = useState(initialUnlocked);
   const [activeSection, setActiveSection] = useState<NavSectionId>('dashboard');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('general');
   const [filters, setFilters] = useState(DEFAULT_ORDER_FILTERS);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -188,6 +191,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     suppliers,
     importBatches,
     exportBatches,
+    profile,
+    profileLoaded,
     settings,
     setSettings,
     isLoading,
@@ -205,6 +210,9 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     updateSupplier,
     backupSqliteDatabase,
     downloadBackup,
+    updateProfile,
+    uploadProfileLogo,
+    deleteProfileLogo,
   } = useTomsStore(
     effectiveFilters,
     page,
@@ -343,7 +351,43 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     setIsUnlocked(false);
   }, []);
 
+  const handleCompleteWizard = useCallback(
+    async (payload: {
+      companyName: string;
+      logoDataUrl: string | null;
+      packagingCostCents: number;
+      shippingFeeCents: number;
+    }) => {
+      if (payload.logoDataUrl) {
+        await uploadProfileLogo(payload.logoDataUrl);
+      }
+      if (payload.packagingCostCents > 0 || payload.shippingFeeCents > 0) {
+        const cfg = runtimeConfig ?? (await getRuntimeConfig());
+        await saveFinanceSettingsApi(cfg, {
+          packagingCostCents: payload.packagingCostCents,
+          shippingFeeCents: payload.shippingFeeCents,
+        });
+      }
+      await updateProfile(payload.companyName, true);
+      addToast({
+        type: 'success',
+        title: 'Setup complete',
+        description: `Welcome to ${payload.companyName}!`,
+      });
+    },
+    [uploadProfileLogo, runtimeConfig, updateProfile, addToast],
+  );
+
   if (!isUnlocked && (settings.pinLockEnabled || Boolean(window.tomsAPI))) {
+    if (!pinStatus.configured && window.tomsAPI) {
+      return (
+        <SetupWizard
+          needsPinSetup={true}
+          onSetupPin={handleSetupPin}
+          onComplete={handleCompleteWizard}
+        />
+      );
+    }
     return (
       <PinLockScreen
         mode={pinStatus.configured ? 'unlock' : 'setup'}
@@ -351,6 +395,16 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
         onUnlock={handleUnlock}
         onSetupPin={handleSetupPin}
         isBrowserPreview={!window.tomsAPI}
+      />
+    );
+  }
+
+  if (profileLoaded && !profile.wizardCompleted) {
+    return (
+      <SetupWizard
+        needsPinSetup={false}
+        onSetupPin={handleSetupPin}
+        onComplete={handleCompleteWizard}
       />
     );
   }
@@ -372,6 +426,12 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
       counts={counts}
       title={meta.title}
       subtitle={meta.subtitle}
+      companyName={profile.companyName}
+      companyLogoUrl={profile.logoDataUrl}
+      onOpenAbout={() => {
+        setActiveSection('settings');
+        setSettingsTab('about');
+      }}
       backendConnected={backendConnected}
       dbConnected={dbConnected}
       isRefreshing={isLoading}
@@ -445,6 +505,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             error={error}
             onRetry={() => void handleRefresh()}
             onResetFilters={() => handleFiltersChange(DEFAULT_ORDER_FILTERS)}
+            onImportOrders={() => handleSelectSection('import')}
             onSelectOrder={(order) => setSelectedOrderId(order.id)}
             onChangeStatus={(id, status) => void handleStatusChange(id, status)}
             onCopyPhone={(phone) => void handleCopyPhone(phone)}
@@ -630,7 +691,11 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
       )}
 
       {activeSection === 'reports' && (
-        <ReportsView runtimeConfig={runtimeConfig} dbConnected={dbConnected} />
+        <ReportsView
+          runtimeConfig={runtimeConfig}
+          dbConnected={dbConnected}
+          companyName={profile.companyName}
+        />
       )}
 
       {activeSection === 'finance-settings' && (
@@ -652,9 +717,19 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             });
           }}
           runtimeConfig={runtimeConfig}
-          backendConnected={backendConnected}
           dbConnected={dbConnected}
-          dbMessage={dbMessage}
+          profile={profile}
+          activeTab={settingsTab}
+          onChangeTab={setSettingsTab}
+          onUpdateProfile={async (name) => {
+            await updateProfile(name);
+          }}
+          onUploadLogo={async (dataUrl) => {
+            await uploadProfileLogo(dataUrl);
+          }}
+          onDeleteLogo={async () => {
+            await deleteProfileLogo();
+          }}
           onLockNow={() => void handleLockApp()}
           onBackupDatabase={async (destinationPath) => {
             try {
@@ -662,7 +737,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
               addToast({
                 type: 'success',
                 title: 'Database backup saved',
-                description: `Saved SQLite backup to ${res.filePath}.`,
+                description: `Saved backup to ${res.filePath}.`,
               });
             } catch (err) {
               addToast({
@@ -692,6 +767,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             if (!window.tomsAPI) return { ok: false, error: 'Available in desktop app only.' };
             return window.tomsAPI.changePin(curr, next);
           }}
+          onToast={(type, title, description) => addToast({ type, title, description })}
         />
       )}
 

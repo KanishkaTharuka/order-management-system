@@ -1,10 +1,10 @@
-appId: com.toms.desktop
-productName: TOMS - TikTok Order Management
-copyright: Copyright © 2026 TOMS
+appId: com.kanibiz.privateprofit
+productName: PrivateProfit
+copyright: Copyright © 2026 KaniBiz
 
 directories:
   output: release
-  buildResources: resources
+  buildResources: assets
 
 asar: true
 asarUnpack:
@@ -41,24 +41,24 @@ win:
     - target: nsis
       arch:
         - x64
-  icon: resources/icon.ico
-  artifactName: TOMS-Setup-${version}-win-${arch}.${ext}
+  icon: assets/icon.ico
+  artifactName: PrivateProfit-Setup-${version}-win-${arch}.${ext}
 
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: TOMS
+  shortcutName: PrivateProfit
 
 mac:
   target:
     - target: dmg
       arch:
         - universal
-  icon: resources/icon.png
+  icon: assets/icon.png
   category: public.app-category.business
-  artifactName: TOMS-${version}-mac-${arch}.${ext}
+  artifactName: PrivateProfit-${version}-mac-${arch}.${ext}
 
 dmg:
-  title: TOMS Installer
+  title: PrivateProfit Installer

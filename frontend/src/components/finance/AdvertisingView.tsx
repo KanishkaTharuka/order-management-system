@@ -371,7 +371,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
                 <label htmlFor="ad-note" className="mb-1 block text-xs font-medium text-slate-600">
                   Note (optional)
                 </label>
-                <Input id="ad-note" {...register('note')} placeholder="e.g., TikTok daily ads" />
+                <Input id="ad-note" {...register('note')} placeholder="e.g., Daily social media ads" />
               </div>
 
               <div className="flex flex-col justify-between gap-2">
@@ -459,7 +459,7 @@ export function AdvertisingView({ runtimeConfig, onToast }: AdvertisingViewProps
                 <label htmlFor="campaign-note" className="mb-1 block text-xs font-medium text-slate-600">
                   Note (optional)
                 </label>
-                <Input id="campaign-note" {...registerCampaign('note')} placeholder="e.g., TikTok boost" />
+                <Input id="campaign-note" {...registerCampaign('note')} placeholder="e.g., Weekend campaign boost" />
               </div>
 
               <div className="flex flex-col justify-between gap-2">

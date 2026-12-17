@@ -408,6 +408,24 @@ export interface FinanceReportSummary {
   timeSeries: ReportTimeSeriesBucket[];
 }
 
+export interface AppProfileRecord {
+  configured: boolean;
+  companyName: string;
+  logoDataUrl: string | null;
+  wizardCompleted: boolean;
+  updatedAt: string | null;
+}
+
+export interface UpdateProfileRequest {
+  companyName: string;
+  wizardCompleted?: boolean;
+}
+
+export interface UploadProfileLogoRequest {
+  dataUrl: string;
+}
+
+
 
 
 

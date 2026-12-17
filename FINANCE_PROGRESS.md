@@ -229,3 +229,9 @@
 - Part 6 DONE: Pruned extraneous root `drizzle-orm` so only `@toms/backend`'s `drizzle-orm@0.45.4` remains.
 - Part 7 DONE: Updated `docs/ARCHITECTURE.md` and `docs/BUSINESS_RULES.md` to reflect SQLite instead of MongoDB.
 - Part 8 DONE: Updated `electron-builder.yml` and root `package.json` `dependencies` so `@toms/shared`, `backend/node_modules/drizzle-orm`, and all backend runtime `node_modules` are packaged into `app.asar` (and `better-sqlite3` unpacked).
+
+## PrivateProfit Rebranding & Onboarding
+- Branding & Assets DONE: Rebranded app to PrivateProfit (by KaniBiz), removed TikTok/SQLite UI labels, localized placeholders, kept `@toms/*`, `toms.db`, and dev `userData` (`toms-monorepo`), and wired placeholder `assets/icon.*` and `assets/kanibiz-logo.png`.
+- Profile API & Migration DONE: Added `app_profile` SQLite table (`0001_app_profile.sql`) and `GET/PUT /api/v1/profile` + `POST/DELETE /api/v1/profile/logo` (2MB PNG/JPG in `userData`) with tests.
+- Settings, About & Navigation DONE: Replaced Database & Runtime with Data & Backup, added Company Profile editor, About page (`0775397531` / `kanishkatharuka500@gmail.com`), and sidebar "Powered by KaniBiz" link.
+- Setup Wizard & Empty States DONE: Added first-run Setup Wizard (PIN, company name/logo, finance defaults) and friendly empty states with actions across Orders, Products, Suppliers/Purchases, Finance entries, and Reports.

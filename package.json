@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "main": "./electron/dist/main/main.js",
-  "author": "TOMS Desktop",
-  "description": "TikTok Order Management System (TOMS) — Cross-platform Desktop Application",
+  "author": "KaniBiz",
+  "description": "PrivateProfit by KaniBiz — Offline Order Management & Profit Tracking Desktop Application",
   "workspaces": [
     "shared",
     "backend",

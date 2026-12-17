@@ -524,7 +524,17 @@ export function StockPurchasesView({
                 ) : items.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="px-4 py-8 text-center text-sm text-slate-500">
-                      No stock purchases found.
+                      <div className="flex flex-col items-center gap-2">
+                        <span>No stock purchases recorded yet.</span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => document.getElementById('purchase-unit-cost')?.focus()}
+                        >
+                          Record your first purchase
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ) : (

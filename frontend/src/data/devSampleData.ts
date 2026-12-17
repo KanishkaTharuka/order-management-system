@@ -48,7 +48,7 @@ export const DEV_SAMPLE_ORDERS: OrderRecord[] = [
     status: 'PENDING',
     priority: 'HIGH',
     callOutcome: 'NONE',
-    notes: 'TikTok campaign lead — urgent delivery requested.',
+    notes: 'Campaign lead — urgent delivery requested.',
     importedDate: '2026-12-11T08:30:00.000Z',
     updatedDate: '2026-12-11T08:30:00.000Z',
     exportedAt: null,
@@ -218,7 +218,7 @@ export const DEV_SAMPLE_IMPORT_BATCHES: ImportBatchRecord[] = [
   {
     id: 'imp-002',
     importedAt: '2026-12-09T11:00:00.000Z',
-    sourceFilename: 'tiktok_campaign_dec_week1.xlsx',
+    sourceFilename: 'lead_orders_dec_week1.xlsx',
     sheetName: 'Sheet1',
     totalRows: 4,
     importedCount: 3,
@@ -232,7 +232,7 @@ export const DEV_SAMPLE_EXPORT_BATCHES: ExportBatchRecord[] = [
   {
     id: 'exp-001',
     exportedAt: '2026-12-10T17:00:00.000Z',
-    fileName: 'TOMS_Confirmed_Orders_2026-12-10.xlsx',
+    fileName: 'PrivateProfit_Confirmed_Orders_2026-12-10.xlsx',
     orderCount: 1,
     processingStatus: 'CONFIRMED_PROCESSED',
     confirmedAt: '2026-12-10T17:05:00.000Z',

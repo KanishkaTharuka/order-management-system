@@ -225,9 +225,21 @@ export function ProductsView({
                 {visibleProducts.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
-                      {products.length === 0
-                        ? 'No products added yet. Use the form above to add your first product.'
-                        : 'No products match your search.'}
+                      {products.length === 0 ? (
+                        <div className="flex flex-col items-center gap-2">
+                          <span>No products added yet. Add your first product to track stock and costs.</span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => document.getElementById('create-product-name')?.focus()}
+                          >
+                            Add your first product
+                          </Button>
+                        </div>
+                      ) : (
+                        'No products match your search.'
+                      )}
                     </td>
                   </tr>
                 ) : (

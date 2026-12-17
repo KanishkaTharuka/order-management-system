@@ -14,6 +14,7 @@ import { formatCurrencyLKR } from '@/utils/formatters';
 interface ReportsViewProps {
   runtimeConfig: DesktopRuntimeConfig | null;
   dbConnected: boolean;
+  companyName?: string;
 }
 
 const PRESET_BUTTONS: { id: Exclude<ReportDatePreset, 'custom'>; label: string }[] = [
@@ -46,9 +47,12 @@ function escapeCsvCell(value: string | number): string {
   return str;
 }
 
-function buildReportCsv(report: FinanceReportSummary): string {
+function buildReportCsv(report: FinanceReportSummary, companyName?: string): string {
+  const reportTitle = companyName?.trim()
+    ? `${companyName.trim()} — Finance Report`
+    : 'PrivateProfit Finance Report';
   const rows: (string | number)[][] = [
-    ['TOMS Finance Report', `${report.dateFrom} to ${report.dateTo}`, `Group: ${report.groupBy}`],
+    [reportTitle, `${report.dateFrom} to ${report.dateTo}`, `Group: ${report.groupBy}`],
     [],
     ['Summary', 'Amount (LKR)'],
     ['Total Income', centsToDecimal(report.totals.incomeCents)],
@@ -88,7 +92,7 @@ function buildReportCsv(report: FinanceReportSummary): string {
   return rows.map((row) => row.map(escapeCsvCell).join(',')).join('\n');
 }
 
-export function ReportsView({ runtimeConfig, dbConnected }: ReportsViewProps) {
+export function ReportsView({ runtimeConfig, dbConnected, companyName }: ReportsViewProps) {
   const initialRange = useMemo(() => getColomboPresetRange('this_month'), []);
   const [preset, setPreset] = useState<ReportDatePreset>('this_month');
   const [dateFrom, setDateFrom] = useState(initialRange.dateFrom);
@@ -139,12 +143,12 @@ export function ReportsView({ runtimeConfig, dbConnected }: ReportsViewProps) {
 
   const handleExportCsv = () => {
     if (!report) return;
-    const csv = buildReportCsv(report);
+    const csv = buildReportCsv(report, companyName);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `toms-finance-report-${report.dateFrom}-to-${report.dateTo}-${report.groupBy}.csv`;
+    link.download = `privateprofit-finance-report-${report.dateFrom}-to-${report.dateTo}-${report.groupBy}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -275,7 +279,7 @@ export function ReportsView({ runtimeConfig, dbConnected }: ReportsViewProps) {
       {!dbConnected && (
         <Card>
           <CardContent className="p-6 text-center text-sm text-amber-700">
-            Local SQLite database is not ready. Check Settings to view finance reports.
+            Local database is not ready. Check Settings to view finance reports.
           </CardContent>
         </Card>
       )}
@@ -301,6 +305,25 @@ export function ReportsView({ runtimeConfig, dbConnected }: ReportsViewProps) {
 
       {report && (
         <>
+          {report.totals.incomeCents === 0 &&
+            report.totals.expensesCents === 0 &&
+            report.counts.dispatchedOrders === 0 && (
+              <Card>
+                <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-slate-600">
+                  <span>
+                    No income, expenses, or dispatched orders recorded for this date range yet.
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handlePresetClick('last_month')}
+                  >
+                    Check Last Month
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <Card>
               <CardContent className="p-4">

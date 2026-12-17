@@ -17,6 +17,7 @@ import { createImportsRouter } from './routes/imports';
 import { createLocationsRouter } from './routes/locations';
 import { createOrdersRouter } from './routes/orders';
 import { createProductsRouter } from './routes/products';
+import { createProfileRouter } from './routes/profile';
 import { createPurchasesRouter } from './routes/purchases';
 import { createSuppliersRouter } from './routes/suppliers';
 import { createSystemRouter } from './routes/system';
@@ -44,7 +45,7 @@ export function createApp(env: BackendEnv): Express {
 
   const defaultJson = express.json({ limit: '2mb' });
   app.use((req, res, next) => {
-    if (req.path === '/api/v1/imports/stage') {
+    if (req.path === '/api/v1/imports/stage' || req.path === '/api/v1/profile/logo') {
       next();
       return;
     }
@@ -57,6 +58,7 @@ export function createApp(env: BackendEnv): Express {
   // Protected API routes requiring per-session Bearer token
   app.use('/api/v1', requireApiToken(env.TOMS_API_TOKEN));
   app.use('/api/v1/system', createSystemRouter());
+  app.use('/api/v1/profile', createProfileRouter(env));
   app.use('/api/v1/dashboard', createDashboardRouter());
   app.use('/api/v1/orders', createOrdersRouter());
   app.use('/api/v1/imports', createImportsRouter());

@@ -1,6 +1,6 @@
-# TikTok Order Management System (TOMS)
+# PrivateProfit (by KaniBiz)
 
-A secure, cross-platform desktop application (**Windows `.exe`** and **macOS `.dmg`**) for importing TikTok order/lead files (`.numbers`, `.xlsx`, `.xls`, `.csv`), managing manual customer confirmation calls, organizing Sri Lankan deliveries by **Province → District → City**, and exporting confirmed orders to Excel.
+A secure, offline-first cross-platform desktop application (**Windows `.exe`** and **macOS `.dmg`**) for importing order/lead files (`.numbers`, `.xlsx`, `.xls`, `.csv`), managing manual customer confirmation calls, organizing Sri Lankan deliveries by **Province → District → City**, exporting confirmed orders to Excel, and tracking stock, expenses, ad spend, and profit in a local SQLite database (`toms.db`).
 
 ---
 

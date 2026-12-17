@@ -20,7 +20,8 @@ import {
   Truck,
   XCircle,
 } from 'lucide-react';
-import { APP_SHORT_NAME, OrderListCounts } from '@toms/shared';
+import { APP_NAME, OrderListCounts } from '@toms/shared';
+import kanibizLogo from '../../../../assets/kanibiz-logo.png';
 import { cn } from '@/utils/formatters';
 
 export type NavSectionId =
@@ -53,6 +54,9 @@ interface SidebarProps {
   onSelect: (id: NavSectionId) => void;
   counts: NavCounts;
   dbConnected: boolean;
+  companyName?: string;
+  companyLogoUrl?: string | null;
+  onOpenAbout?: () => void;
 }
 
 interface NavItem {
@@ -106,16 +110,35 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
-export function Sidebar({ activeSection, onSelect, counts, dbConnected }: SidebarProps) {
+export function Sidebar({
+  activeSection,
+  onSelect,
+  counts,
+  dbConnected,
+  companyName,
+  companyLogoUrl,
+  onOpenAbout,
+}: SidebarProps) {
+  const displayName = companyName?.trim() || APP_NAME;
+  const fallbackLetter = displayName.charAt(0).toUpperCase() || 'P';
+
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
       <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
-          {APP_SHORT_NAME}
-        </div>
+        {companyLogoUrl ? (
+          <img
+            src={companyLogoUrl}
+            alt={displayName}
+            className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"
+          />
+        ) : (
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+            {fallbackLetter}
+          </div>
+        )}
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-slate-900">TikTok Orders</p>
-          <p className="truncate text-xs text-slate-500">Desktop Manager</p>
+          <p className="truncate text-sm font-bold text-slate-900">{displayName}</p>
+          <p className="truncate text-xs text-slate-500">{APP_NAME}</p>
         </div>
       </div>
 
@@ -172,7 +195,7 @@ export function Sidebar({ activeSection, onSelect, counts, dbConnected }: Sideba
         ))}
       </nav>
 
-      <div className="border-t border-slate-200 p-4">
+      <div className="space-y-2.5 border-t border-slate-200 p-4">
         <div
           className={cn(
             'rounded-lg border px-3 py-2 text-xs',
@@ -182,14 +205,23 @@ export function Sidebar({ activeSection, onSelect, counts, dbConnected }: Sideba
           )}
         >
           <p className="font-semibold">
-            {dbConnected ? 'SQLite Database Ready' : 'Database Unavailable'}
+            {dbConnected ? 'Database Ready' : 'Database Unavailable'}
           </p>
           <p className="mt-0.5 text-[11px] opacity-90">
             {dbConnected
               ? 'Local database initialized.'
-              : 'Local SQLite database is not ready.'}
+              : 'Local database is not ready.'}
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => onOpenAbout?.()}
+          className="flex w-full items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+        >
+          <img src={kanibizLogo} alt="KaniBiz" className="h-4 w-4 rounded object-cover" />
+          <span>Powered by KaniBiz</span>
+        </button>
       </div>
     </aside>
   );
