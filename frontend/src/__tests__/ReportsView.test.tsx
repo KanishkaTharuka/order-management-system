@@ -2,7 +2,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DesktopRuntimeConfig, FinanceReportSummary } from '@toms/shared';
-import { DashboardView } from '@/components/dashboard/DashboardView';
 import { ReportsView } from '@/components/finance/ReportsView';
 import * as apiClient from '@/services/apiClient';
 import { getColomboTodayDate } from '@/utils/colomboDates';
@@ -137,55 +136,5 @@ describe('Step 6: ReportsView and Dashboard finance cards', () => {
 
     expect(await screen.findByText('Report query failed')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
-  });
-
-  it('renders Today profit, This Month profit, and Stock Value cards on DashboardView', async () => {
-    const today = getColomboTodayDate();
-    vi.spyOn(apiClient, 'fetchFinanceReportSummaryApi').mockResolvedValue(
-      makeSummary({
-        totals: { incomeCents: 300000, expensesCents: 100000, profitCents: 200000 },
-        currentStockValueCents: 475000,
-        timeSeries: [
-          {
-            period: today,
-            label: today,
-            incomeCents: 125000,
-            expensesCents: 69500,
-            profitCents: 55500,
-          },
-        ],
-      }),
-    );
-
-    const onNavigate = vi.fn();
-    render(
-      <DashboardView
-        stats={{
-          totalOrders: 5,
-          pendingOrders: 1,
-          contactingOrders: 1,
-          confirmedOrders: 1,
-          dispatchedOrders: 1,
-          returnedOrders: 0,
-          cancelledOrders: 1,
-          highPriorityOrders: 0,
-          recentImportsCount: 0,
-          recentUpdatesCount: 0,
-        }}
-        orders={[]}
-        runtimeConfig={runtimeConfig}
-        dbConnected={true}
-        onNavigate={onNavigate}
-        onQuickFilter={vi.fn()}
-        onSelectOrder={vi.fn()}
-      />,
-    );
-
-    expect(await screen.findByText('Rs. 555.00')).toBeInTheDocument();
-    expect(screen.getByText('Rs. 2,000.00')).toBeInTheDocument();
-    expect(screen.getByText('Rs. 4,750.00')).toBeInTheDocument();
-    expect(screen.getByText("Today's Profit")).toBeInTheDocument();
-    expect(screen.getByText("This Month's Profit")).toBeInTheDocument();
-    expect(screen.getByText('Stock Value')).toBeInTheDocument();
   });
 });

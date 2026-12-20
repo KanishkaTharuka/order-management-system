@@ -77,3 +77,5 @@ export type OrderSortOption = (typeof ORDER_SORT_OPTIONS)[number];
 export const DEFAULT_BACKEND_HOST = '127.0.0.1';
 export const DEFAULT_BACKEND_PORT = 43110;
 export const DEFAULT_REFRESH_INTERVAL_MS = 8000;
+export const RETURN_RATE_ALERT_THRESHOLD_PCT = 20;
+export const DEFAULT_LOW_STOCK_THRESHOLD = 5;

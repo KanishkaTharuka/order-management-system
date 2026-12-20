@@ -15,6 +15,7 @@ import {
 import {
   AdCampaignBudgetRecord,
   AdSpendRuleRecord,
+  DEFAULT_LOW_STOCK_THRESHOLD,
   FinanceCategoryRecord,
   FinanceEntryListResponse,
   FinanceEntryRecord,
@@ -69,6 +70,7 @@ export function serializeFinanceSettingsRow(row: FinanceSettingsRow): FinanceSet
     id: row.id,
     packagingCostCents: row.packagingCostCents,
     shippingFeeCents: row.shippingFeeCents,
+    lowStockThreshold: row.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD,
     updatedAt: row.updatedAt,
   };
 }
@@ -236,6 +238,7 @@ export function getOrCreateFinanceSettingsSqlite(): FinanceSettingsRecord {
       key: 'DEFAULT',
       packagingCostCents: 0,
       shippingFeeCents: 0,
+      lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,
       createdAt: now,
       updatedAt: now,
     })
@@ -247,6 +250,7 @@ export function getOrCreateFinanceSettingsSqlite(): FinanceSettingsRecord {
 export function upsertFinanceSettingsSqlite(input: {
   packagingCostCents: number;
   shippingFeeCents: number;
+  lowStockThreshold?: number;
 }): FinanceSettingsRecord {
   const db = getDb();
   const now = new Date().toISOString();
@@ -262,6 +266,7 @@ export function upsertFinanceSettingsSqlite(input: {
       .set({
         packagingCostCents: input.packagingCostCents,
         shippingFeeCents: input.shippingFeeCents,
+        lowStockThreshold: input.lowStockThreshold ?? existing.lowStockThreshold,
         updatedAt: now,
       })
       .where(eq(financeSettings.id, existing.id))
@@ -277,6 +282,7 @@ export function upsertFinanceSettingsSqlite(input: {
       key: 'DEFAULT',
       packagingCostCents: input.packagingCostCents,
       shippingFeeCents: input.shippingFeeCents,
+      lowStockThreshold: input.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD,
       createdAt: now,
       updatedAt: now,
     })

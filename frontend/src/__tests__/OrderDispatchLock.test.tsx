@@ -68,6 +68,7 @@ describe('Step 4 Frontend: Dispatched Order Lock & Unmatched Products', () => {
       id: 'settings-1',
       packagingCostCents: 2000,
       shippingFeeCents: 30000,
+      lowStockThreshold: 5,
       updatedAt: '2026-12-14T00:00:00.000Z',
     });
     const onReturnOrder = vi.fn().mockResolvedValue(undefined);

@@ -235,3 +235,10 @@
 - Profile API & Migration DONE: Added `app_profile` SQLite table (`0001_app_profile.sql`) and `GET/PUT /api/v1/profile` + `POST/DELETE /api/v1/profile/logo` (2MB PNG/JPG in `userData`) with tests.
 - Settings, About & Navigation DONE: Replaced Database & Runtime with Data & Backup, added Company Profile editor, About page (`0775397531` / `kanishkatharuka500@gmail.com`), and sidebar "Powered by KaniBiz" link.
 - Setup Wizard & Empty States DONE: Added first-run Setup Wizard (PIN, company name/logo, finance defaults) and friendly empty states with actions across Orders, Products, Suppliers/Purchases, Finance entries, and Reports.
+
+## Dashboard Rebuild (Phase 1)
+- Migration & Settings DONE: Added `low_stock_threshold` (default `5`) to `finance_settings` via `0002_low_stock_threshold.sql` and exposed `lowStockThreshold` in `GET/PUT /api/v1/finance/settings`.
+- Dashboard Backend DONE: Added `GET /api/v1/dashboard/overview?from=&to=` via `dashboardService.ts` reusing `financeReportService` and Asia/Colombo SQL aggregations.
+- Dashboard UI DONE: Rebuilt `DashboardView.tsx` with Colombo date selector, Needs attention panel, Order & Money KPIs with previous-period deltas, and 4 Recharts/funnel visualizations.
+- Settings UI DONE: Added `Low stock alert level` (integer >= 0) field to `FinanceSettingsView.tsx`.
+- Tests & Verification DONE: Added backend `dashboardOverview.test.ts` and frontend `DashboardView.test.tsx`; updated `FinanceStep3Views.test.tsx`, `OrderDispatchLock.test.tsx`, `App.test.tsx`, and `ReportsView.test.tsx`.

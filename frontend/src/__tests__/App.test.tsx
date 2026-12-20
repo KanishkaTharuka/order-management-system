@@ -59,6 +59,38 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
       recentUpdatesCount: mockOrdersState.length,
     }));
 
+    vi.spyOn(apiClient, 'fetchDashboardOverviewApi').mockResolvedValue({
+      from: '2026-12-01',
+      to: '2026-12-20',
+      previousFrom: '2026-11-11',
+      previousTo: '2026-11-30',
+      groupBy: 'day',
+      kpis: {
+        totalOrders: { value: mockOrdersState.length, previousValue: 2, changePct: 50 },
+        pendingOrders: { value: 1, previousValue: 1, changePct: 0 },
+        dispatchedOrders: { value: 1, previousValue: 1, changePct: 0 },
+        returnRatePct: { value: 0, previousValue: 0, changePct: null },
+        incomeCents: { value: 150000, previousValue: 100000, changePct: 50 },
+        expensesCents: { value: 50000, previousValue: 40000, changePct: 25 },
+        netProfitCents: { value: 100000, previousValue: 60000, changePct: 66.7 },
+        profitMarginPct: { value: 66.7, previousValue: 60, changePct: 11.2 },
+      },
+      attention: {
+        pendingConfirmationCount: 1,
+        awaitingDispatchCount: 1,
+        lowStockThreshold: 5,
+        lowStockCount: 0,
+        lowStockProducts: [],
+        expensesExceedIncome: false,
+        returnRatePct: 0,
+        highReturnRate: false,
+      },
+      series: [],
+      funnel: { total: mockOrdersState.length, confirmed: 2, dispatched: 1, returned: 0, cancelled: 0 },
+      topProducts: [],
+      expenseCategories: [],
+    });
+
     vi.spyOn(apiClient, 'fetchOrders').mockImplementation(async (_cfg, filters, page, limit) => {
       const items = applyMockFilters(mockOrdersState, filters);
       return {
@@ -143,9 +175,10 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
     const main = screen.getByRole('main');
     await waitFor(() => {
       expect(within(main).getByText('Total Orders')).toBeInTheDocument();
-      expect(within(main).getByText('Confirmed Orders')).toBeInTheDocument();
-      expect(within(main).getByText('Cancelled Orders')).toBeInTheDocument();
-      expect(within(main).getByText('Pending Orders')).toBeInTheDocument();
+      expect(within(main).getByText('Pending')).toBeInTheDocument();
+      expect(within(main).getAllByText('Dispatched').length).toBeGreaterThan(0);
+      expect(within(main).getByText('Return Rate')).toBeInTheDocument();
+      expect(within(main).getByText('Net Profit')).toBeInTheDocument();
     });
     expect(within(main).queryByText('High-Priority Orders')).not.toBeInTheDocument();
     expect(within(main).queryByText('Recently Imported (48h)')).not.toBeInTheDocument();

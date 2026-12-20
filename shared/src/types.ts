@@ -350,6 +350,7 @@ export interface FinanceSettingsRecord {
   id: string;
   packagingCostCents: number;
   shippingFeeCents: number;
+  lowStockThreshold: number;
   updatedAt: string;
 }
 
@@ -423,6 +424,80 @@ export interface UpdateProfileRequest {
 
 export interface UploadProfileLogoRequest {
   dataUrl: string;
+}
+
+export type DashboardDatePreset =
+  | 'today'
+  | 'last_7_days'
+  | 'this_month'
+  | 'last_month'
+  | 'custom';
+
+export interface DashboardKpiValue {
+  value: number;
+  previousValue: number;
+  changePct: number | null;
+}
+
+export interface DashboardMarginKpiValue {
+  value: number | null;
+  previousValue: number | null;
+  changePct: number | null;
+}
+
+export interface DashboardAttentionLowStockProduct {
+  id: string;
+  name: string;
+  stockQuantity: number;
+}
+
+export interface DashboardAttentionItems {
+  pendingConfirmationCount: number;
+  awaitingDispatchCount: number;
+  lowStockThreshold: number;
+  lowStockCount: number;
+  lowStockProducts: DashboardAttentionLowStockProduct[];
+  expensesExceedIncome: boolean;
+  returnRatePct: number;
+  highReturnRate: boolean;
+}
+
+export interface DashboardFunnelCounts {
+  total: number;
+  confirmed: number;
+  dispatched: number;
+  returned: number;
+  cancelled: number;
+}
+
+export interface DashboardTopProduct {
+  productName: string;
+  quantity: number;
+  revenueCents: number;
+  profitCents: number | null;
+}
+
+export interface DashboardOverviewResponse {
+  from: string;
+  to: string;
+  previousFrom: string;
+  previousTo: string;
+  groupBy: ReportGroupBy;
+  kpis: {
+    totalOrders: DashboardKpiValue;
+    pendingOrders: DashboardKpiValue;
+    dispatchedOrders: DashboardKpiValue;
+    returnRatePct: DashboardKpiValue;
+    incomeCents: DashboardKpiValue;
+    expensesCents: DashboardKpiValue;
+    netProfitCents: DashboardKpiValue;
+    profitMarginPct: DashboardMarginKpiValue;
+  };
+  attention: DashboardAttentionItems;
+  series: ReportTimeSeriesBucket[];
+  funnel: DashboardFunnelCounts;
+  topProducts: DashboardTopProduct[];
+  expenseCategories: ReportCategoryTotal[];
 }
 
 

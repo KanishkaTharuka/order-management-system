@@ -21,6 +21,7 @@ export type ReportDatePreset =
   | 'today'
   | 'yesterday'
   | 'this_week'
+  | 'last_7_days'
   | 'this_month'
   | 'last_month'
   | 'custom';
@@ -44,6 +45,9 @@ export function getColomboPresetRange(
       const diffToMonday = day === 0 ? -6 : 1 - day;
       const monday = addDaysToColomboDate(today, diffToMonday);
       return { dateFrom: monday, dateTo: today };
+    }
+    case 'last_7_days': {
+      return { dateFrom: addDaysToColomboDate(today, -6), dateTo: today };
     }
     case 'this_month': {
       return { dateFrom: `${today.slice(0, 7)}-01`, dateTo: today };

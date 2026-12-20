@@ -233,12 +233,14 @@ describe('Finance Step 3 Views (Income/Expenses, Advertising, Finance Settings)'
       id: 'set-1',
       packagingCostCents: 5000,
       shippingFeeCents: 35000,
+      lowStockThreshold: 5,
       updatedAt: '2026-12-14T00:00:00.000Z',
     });
     const saveSpy = vi.spyOn(apiClient, 'saveFinanceSettingsApi').mockResolvedValue({
       id: 'set-1',
       packagingCostCents: 7500,
       shippingFeeCents: 40000,
+      lowStockThreshold: 10,
       updatedAt: '2026-12-14T00:00:00.000Z',
     });
 
@@ -246,17 +248,21 @@ describe('Finance Step 3 Views (Income/Expenses, Advertising, Finance Settings)'
 
     const pkgInput = await screen.findByLabelText('Packaging Cost per Order (LKR)');
     const shipInput = screen.getByLabelText('Customer Shipping Fee / Courier Cost (LKR)');
+    const lowStockInput = screen.getByLabelText('Low stock alert level');
 
     await user.clear(pkgInput);
     await user.type(pkgInput, '75');
     await user.clear(shipInput);
     await user.type(shipInput, '400');
+    await user.clear(lowStockInput);
+    await user.type(lowStockInput, '10');
     await user.click(screen.getByRole('button', { name: /Save Finance Settings/i }));
 
     await waitFor(() => {
       expect(saveSpy).toHaveBeenCalledWith(expect.anything(), {
         packagingCostCents: 7500,
         shippingFeeCents: 40000,
+        lowStockThreshold: 10,
       });
     });
   });

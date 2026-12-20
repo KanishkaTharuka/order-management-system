@@ -2,6 +2,7 @@ import {
   AdCampaignBudgetRecord,
   AdSpendRuleRecord,
   AppProfileRecord,
+  DashboardOverviewResponse,
   DashboardStats,
   DEFAULT_BACKEND_HOST,
   DEFAULT_BACKEND_PORT,
@@ -132,6 +133,20 @@ export async function fetchHealth(backendUrl: string): Promise<HealthResponse> {
 
 export function fetchDashboardStats(cfg: DesktopRuntimeConfig): Promise<DashboardStats> {
   return apiRequest<DashboardStats>(cfg, '/api/v1/dashboard/stats');
+}
+
+export function fetchDashboardOverviewApi(
+  cfg: DesktopRuntimeConfig,
+  query: { from: string; to: string },
+): Promise<DashboardOverviewResponse> {
+  const params = new URLSearchParams({
+    from: query.from,
+    to: query.to,
+  });
+  return apiRequest<DashboardOverviewResponse>(
+    cfg,
+    `/api/v1/dashboard/overview?${params.toString()}`,
+  );
 }
 
 export function fetchOrders(
@@ -708,7 +723,11 @@ export function fetchFinanceSettingsApi(
 
 export function saveFinanceSettingsApi(
   cfg: DesktopRuntimeConfig,
-  payload: { packagingCostCents: number; shippingFeeCents: number },
+  payload: {
+    packagingCostCents: number;
+    shippingFeeCents: number;
+    lowStockThreshold?: number;
+  },
 ): Promise<FinanceSettingsRecord> {
   return apiRequest<FinanceSettingsRecord>(cfg, '/api/v1/finance/settings', {
     method: 'PUT',

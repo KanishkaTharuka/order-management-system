@@ -208,6 +208,7 @@ export const financeSettings = sqliteTable(
     key: text('key').notNull(),
     packagingCostCents: integer('packaging_cost_cents').notNull().default(0),
     shippingFeeCents: integer('shipping_fee_cents').notNull().default(0),
+    lowStockThreshold: integer('low_stock_threshold').notNull().default(5),
     createdAt: text('created_at').notNull().$defaultFn(nowIso),
     updatedAt: text('updated_at').notNull().$defaultFn(nowIso),
   },

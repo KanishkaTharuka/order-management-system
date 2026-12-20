@@ -28,6 +28,13 @@ const settingsFormSchema = z.object({
     .refine((val) => /^\d+(\.\d{1,2})?$/.test(val) && Number(val) >= 0, {
       message: 'Shipping fee must be >= 0 (max 2 decimals)',
     }),
+  lowStockThreshold: z
+    .string()
+    .trim()
+    .min(1, 'Low stock alert level is required')
+    .refine((val) => /^\d+$/.test(val) && Number(val) >= 0, {
+      message: 'Low stock alert level must be an integer >= 0',
+    }),
 });
 
 type SettingsFormValues = z.infer<typeof settingsFormSchema>;
@@ -48,6 +55,7 @@ export function FinanceSettingsView({ runtimeConfig, onToast }: FinanceSettingsV
     defaultValues: {
       packagingCostLkr: '0.00',
       shippingFeeLkr: '0.00',
+      lowStockThreshold: '5',
     },
   });
 
@@ -61,6 +69,7 @@ export function FinanceSettingsView({ runtimeConfig, onToast }: FinanceSettingsV
         reset({
           packagingCostLkr: (data.packagingCostCents / 100).toFixed(2),
           shippingFeeLkr: (data.shippingFeeCents / 100).toFixed(2),
+          lowStockThreshold: String(data.lowStockThreshold ?? 5),
         });
       } catch (err) {
         if (!active) return;
@@ -82,6 +91,7 @@ export function FinanceSettingsView({ runtimeConfig, onToast }: FinanceSettingsV
       await saveFinanceSettingsApi(cfg, {
         packagingCostCents: Math.round(Number(values.packagingCostLkr) * 100),
         shippingFeeCents: Math.round(Number(values.shippingFeeLkr) * 100),
+        lowStockThreshold: Number(values.lowStockThreshold),
       });
       onToast(
         'success',
@@ -128,6 +138,20 @@ export function FinanceSettingsView({ runtimeConfig, onToast }: FinanceSettingsV
             <Input id="shipping-fee" {...register('shippingFeeLkr')} inputMode="decimal" />
             {errors.shippingFeeLkr && (
               <p className="mt-1 text-xs text-red-600">{errors.shippingFeeLkr.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="low-stock-threshold" className="mb-1 block text-xs font-medium text-slate-600">
+              Low stock alert level
+            </label>
+            <Input
+              id="low-stock-threshold"
+              {...register('lowStockThreshold')}
+              inputMode="numeric"
+            />
+            {errors.lowStockThreshold && (
+              <p className="mt-1 text-xs text-red-600">{errors.lowStockThreshold.message}</p>
             )}
           </div>
 

@@ -118,6 +118,11 @@ export const upsertFinanceSettingsSchema = z.object({
     .number()
     .int('Shipping fee must be an integer in cents')
     .min(0, 'Shipping fee must be >= 0'),
+  lowStockThreshold: z
+    .number()
+    .int('Low stock alert level must be an integer')
+    .min(0, 'Low stock alert level must be >= 0')
+    .optional(),
 });
 
 function isValidCalendarDate(dateStr: string): boolean {
