@@ -260,17 +260,17 @@ export function StockPurchasesView({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <h2 className="text-base font-semibold text-slate-900">Record Stock Purchase</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-semibold text-foreground">Record Stock Purchase</h2>
+          <p className="text-xs text-muted-foreground">
             Increases product stock and updates the product&apos;s unit cost to{' '}
-            <span className="font-medium text-slate-700">unit price + (transport / qty)</span>.
+            <span className="font-medium text-foreground">unit price + (transport / qty)</span>.
           </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleCreateSubmit(onCreateSubmit)} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-4">
               <div>
-                <label htmlFor="purchase-product" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="purchase-product" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Product
                 </label>
                 <Select id="purchase-product" {...registerCreate('productId')}>
@@ -282,12 +282,12 @@ export function StockPurchasesView({
                   ))}
                 </Select>
                 {createErrors.productId && (
-                  <p className="mt-1 text-xs text-red-600">{createErrors.productId.message}</p>
+                  <p className="mt-1 text-xs text-destructive">{createErrors.productId.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="purchase-supplier" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="purchase-supplier" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Supplier (Active)
                 </label>
                 <Select id="purchase-supplier" {...registerCreate('supplierId')}>
@@ -299,22 +299,22 @@ export function StockPurchasesView({
                   ))}
                 </Select>
                 {createErrors.supplierId && (
-                  <p className="mt-1 text-xs text-red-600">{createErrors.supplierId.message}</p>
+                  <p className="mt-1 text-xs text-destructive">{createErrors.supplierId.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="purchase-quantity" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="purchase-quantity" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Quantity
                 </label>
-                <Input id="purchase-quantity" {...registerCreate('quantity')} inputMode="numeric" />
+                <Input id="purchase-quantity" {...registerCreate('quantity')} inputMode="numeric" className="tabular-nums" />
                 {createErrors.quantity && (
-                  <p className="mt-1 text-xs text-red-600">{createErrors.quantity.message}</p>
+                  <p className="mt-1 text-xs text-destructive">{createErrors.quantity.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="purchase-unit-price" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="purchase-unit-price" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Unit Price (LKR)
                 </label>
                 <Input
@@ -322,14 +322,15 @@ export function StockPurchasesView({
                   {...registerCreate('unitPriceLkr')}
                   inputMode="decimal"
                   placeholder="e.g., 350.00"
+                  className="tabular-nums"
                 />
                 {createErrors.unitPriceLkr && (
-                  <p className="mt-1 text-xs text-red-600">{createErrors.unitPriceLkr.message}</p>
+                  <p className="mt-1 text-xs text-destructive">{createErrors.unitPriceLkr.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="purchase-transport" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="purchase-transport" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Transport Cost (LKR)
                 </label>
                 <Input
@@ -337,24 +338,25 @@ export function StockPurchasesView({
                   {...registerCreate('transportCostLkr')}
                   inputMode="decimal"
                   placeholder="0"
+                  className="tabular-nums"
                 />
                 {createErrors.transportCostLkr && (
-                  <p className="mt-1 text-xs text-red-600">{createErrors.transportCostLkr.message}</p>
+                  <p className="mt-1 text-xs text-destructive">{createErrors.transportCostLkr.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="purchase-date" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="purchase-date" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Purchase Date
                 </label>
-                <Input id="purchase-date" type="date" {...registerCreate('purchaseDate')} />
+                <Input id="purchase-date" type="date" {...registerCreate('purchaseDate')} className="tabular-nums" />
                 {createErrors.purchaseDate && (
-                  <p className="mt-1 text-xs text-red-600">{createErrors.purchaseDate.message}</p>
+                  <p className="mt-1 text-xs text-destructive">{createErrors.purchaseDate.message}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="purchase-status" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="purchase-status" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Payment Status
                 </label>
                 <Select id="purchase-status" {...registerCreate('paymentStatus')}>
@@ -364,7 +366,7 @@ export function StockPurchasesView({
               </div>
 
               <div>
-                <label htmlFor="purchase-notes" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="purchase-notes" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Notes (optional)
                 </label>
                 <Input
@@ -375,17 +377,17 @@ export function StockPurchasesView({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-4 py-3">
               <div className="flex flex-wrap gap-6 text-sm">
                 <div>
-                  <span className="text-slate-500">Total Cost: </span>
-                  <span className="font-semibold text-slate-900" data-testid="purchase-total-preview">
+                  <span className="text-muted-foreground">Total Cost: </span>
+                  <span className="font-semibold text-foreground tabular-nums" data-testid="purchase-total-preview">
                     {formatCurrencyLKR(preview.totalCents / 100)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">New Unit Cost: </span>
-                  <span className="font-semibold text-primary" data-testid="purchase-unit-cost-preview">
+                  <span className="text-muted-foreground">New Unit Cost: </span>
+                  <span className="font-semibold text-brand tabular-nums" data-testid="purchase-unit-cost-preview">
                     {formatCurrencyLKR(preview.newUnitCostCents / 100)}
                   </span>
                 </div>
@@ -396,7 +398,7 @@ export function StockPurchasesView({
                 {isCreating ? 'Saving...' : 'Save Purchase'}
               </Button>
             </div>
-            {createError && <p className="text-xs text-red-600">{createError}</p>}
+            {createError && <p className="text-xs text-destructive">{createError}</p>}
           </form>
         </CardContent>
       </Card>
@@ -405,15 +407,15 @@ export function StockPurchasesView({
         <CardHeader className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 text-primary" />
-              <h2 className="text-base font-semibold text-slate-900">
+              <ShoppingBag className="h-4 w-4 text-brand" />
+              <h2 className="text-base font-semibold text-foreground tabular-nums">
                 Stock Purchases ({total})
               </h2>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-52">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   aria-label="Search purchases"
                   value={search}
@@ -501,7 +503,7 @@ export function StockPurchasesView({
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="border-b border-border bg-muted/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Product</th>
@@ -514,23 +516,23 @@ export function StockPurchasesView({
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border/70">
                 {loading && items.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={9} className="px-4 py-8 text-center text-sm text-muted-foreground">
                       Loading stock purchases...
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={9} className="px-4 py-8 text-center text-sm text-muted-foreground">
                       <div className="flex flex-col items-center gap-2">
                         <span>No stock purchases recorded yet.</span>
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          onClick={() => document.getElementById('purchase-unit-cost')?.focus()}
+                          onClick={() => document.getElementById('purchase-unit-price')?.focus()}
                         >
                           Record your first purchase
                         </Button>
@@ -539,12 +541,12 @@ export function StockPurchasesView({
                   </tr>
                 ) : (
                   items.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 text-slate-600">
+                    <tr key={item.id} className="hover:bg-muted/50">
+                      <td className="px-4 py-2.5 text-muted-foreground tabular-nums">
                         {formatColomboDate(item.purchaseDate)}
                       </td>
-                      <td className="px-4 py-2.5 font-medium text-slate-900">{item.productName}</td>
-                      <td className="px-4 py-2.5 text-slate-700">{item.supplierName}</td>
+                      <td className="px-4 py-2.5 font-medium text-foreground">{item.productName}</td>
+                      <td className="px-4 py-2.5 text-muted-foreground">{item.supplierName}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">{item.quantity}</td>
                       <td className="px-4 py-2.5 text-right tabular-nums">
                         {formatCurrencyLKR(item.unitPriceCents / 100)}
@@ -552,15 +554,15 @@ export function StockPurchasesView({
                       <td className="px-4 py-2.5 text-right tabular-nums">
                         {formatCurrencyLKR(item.transportCostCents / 100)}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-medium tabular-nums text-slate-900">
+                      <td className="px-4 py-2.5 text-right font-medium tabular-nums text-foreground">
                         {formatCurrencyLKR(item.totalCostCents / 100)}
                       </td>
                       <td className="px-4 py-2.5">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                          className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${
                             item.paymentStatus === 'PAID'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-amber-50 text-amber-700'
+                              ? 'border-success-border bg-success-soft text-success'
+                              : 'border-warning-border bg-warning-soft text-warning'
                           }`}
                         >
                           {item.paymentStatus}
@@ -583,7 +585,7 @@ export function StockPurchasesView({
             </table>
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
             <span>
               Page {page} of {totalPages}
             </span>
@@ -620,18 +622,18 @@ export function StockPurchasesView({
       >
         {editingPurchase && (
           <form onSubmit={handleEditSubmit(onEditSubmit)} className="space-y-4">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
-              <p className="font-semibold text-slate-800">
+            <div className="rounded-lg border border-border bg-muted/50 p-3 text-xs text-muted-foreground">
+              <p className="font-semibold text-foreground">
                 {editingPurchase.productName} ({editingPurchase.quantity} units)
               </p>
-              <p>
+              <p className="tabular-nums">
                 Supplier: {editingPurchase.supplierName} · Total:{' '}
                 {formatCurrencyLKR(editingPurchase.totalCostCents / 100)}
               </p>
             </div>
 
             <div>
-              <label htmlFor="edit-purchase-status" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="edit-purchase-status" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Payment Status
               </label>
               <Select id="edit-purchase-status" {...registerEdit('paymentStatus')}>
@@ -641,13 +643,13 @@ export function StockPurchasesView({
             </div>
 
             <div>
-              <label htmlFor="edit-purchase-notes" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="edit-purchase-notes" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Notes
               </label>
               <Textarea id="edit-purchase-notes" {...registerEdit('notes')} />
             </div>
 
-            {editError && <p className="text-xs text-red-600">{editError}</p>}
+            {editError && <p className="text-xs text-destructive">{editError}</p>}
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setEditingPurchase(null)}>

@@ -4,102 +4,133 @@
 
 @layer base {
   /*
-   * Centralized Design Tokens
-   * Tweak --brand to change the accent color globally (#ed352b).
-   * Tweak --font-sans in tailwind.config.js / body font-family to change typography globally.
+   * PrivateProfit Design System — "Crisp Operational Precision"
+   * Semantic CSS variables for Light and Dark themes.
    */
   :root {
-    --background: #fafafa;
-    --surface: #ffffff;
-    --elevated: #ffffff;
-    --foreground: #111827;
-    --muted: #f3f4f6;
-    --muted-foreground: #6b7280;
-    --border: #e5e7eb;
-    --input: #d1d5db;
+    --background: #F8FAFC;
+    --surface: #FFFFFF;
+    --elevated: #FFFFFF;
+    --foreground: #0F172A;
+    --muted: #F1F5F9;
+    --muted-foreground: #64748B;
+    --border: #E2E8F0;
+    --input: #CBD5E1;
 
-    /* Brand accent (use sparingly: logo, active indicator, focus ring, links, chart highlight) */
-    --brand: #ed352b;
-    --brand-hover: #d42b22;
+    /* Brand accent */
+    --brand: #ED352B;
+    --brand-hover: #D42B22;
     --brand-soft: rgba(237, 53, 43, 0.08);
     --brand-soft-hover: rgba(237, 53, 43, 0.14);
     --brand-border: rgba(237, 53, 43, 0.28);
-    --brand-foreground: #ffffff;
-    --ring: #ed352b;
+    --brand-foreground: #FFFFFF;
+    --ring: #ED352B;
 
-    /* Primary action (dark charcoal in light mode) */
-    --primary: #111827;
-    --primary-hover: #1f2937;
-    --primary-foreground: #ffffff;
+    /* Primary action */
+    --primary: #0F172A;
+    --primary-hover: #1E293B;
+    --primary-foreground: #FFFFFF;
 
     /* Secondary action */
-    --secondary: #f3f4f6;
-    --secondary-hover: #e5e7eb;
-    --secondary-foreground: #111827;
+    --secondary: #F1F5F9;
+    --secondary-hover: #E2E8F0;
+    --secondary-foreground: #0F172A;
 
-    /* Destructive / Expense / Loss (deep red, distinct from brand accent) */
-    --destructive: #b91c1c;
-    --destructive-hover: #991b1b;
-    --destructive-soft: rgba(185, 28, 28, 0.08);
-    --destructive-border: rgba(185, 28, 28, 0.25);
-    --destructive-foreground: #ffffff;
+    /* Semantic statuses */
+    --success: #059669;
+    --success-hover: #047857;
+    --success-soft: rgba(5, 150, 105, 0.09);
+    --success-border: rgba(5, 150, 105, 0.25);
+    --success-foreground: #FFFFFF;
 
-    /* Semantic chart & status tokens */
-    --chart-grid: #e5e7eb;
-    --chart-axis: #6b7280;
-    --chart-tooltip-bg: #ffffff;
-    --chart-tooltip-border: #e5e7eb;
-    --chart-income: #16a34a;
-    --chart-expense: #b91c1c;
-    --chart-profit: #ed352b;
+    --warning: #D97706;
+    --warning-hover: #B45309;
+    --warning-soft: rgba(217, 119, 6, 0.09);
+    --warning-border: rgba(217, 119, 6, 0.25);
+    --warning-foreground: #FFFFFF;
 
-    --radius: 0.625rem; /* 10px */
+    --destructive: #DC2626;
+    --destructive-hover: #B91C1C;
+    --destructive-soft: rgba(220, 38, 38, 0.08);
+    --destructive-border: rgba(220, 38, 38, 0.25);
+    --destructive-foreground: #FFFFFF;
+
+    --info: #2563EB;
+    --info-soft: rgba(37, 99, 235, 0.08);
+    --info-border: rgba(37, 99, 235, 0.25);
+
+    /* Semantic chart tokens */
+    --chart-grid: #E2E8F0;
+    --chart-axis: #64748B;
+    --chart-tooltip-bg: #FFFFFF;
+    --chart-tooltip-border: #E2E8F0;
+    --chart-income: #059669;
+    --chart-expense: #DC2626;
+    --chart-profit: #ED352B;
+
+    --radius: 0.5rem; /* 8px for controls; cards use 12px (rounded-xl) */
   }
 
   .dark {
-    --background: #0b0f14;
-    --surface: #121821;
-    --elevated: #18202b;
-    --foreground: #e5e7eb;
-    --muted: #18202b;
-    --muted-foreground: #9ca3af;
-    --border: #243041;
+    --background: #090D12;
+    --surface: #11161D;
+    --elevated: #171E27;
+    --foreground: #F1F5F9;
+    --muted: #171E27;
+    --muted-foreground: #94A3B8;
+    --border: #1E293B;
     --input: #334155;
 
-    /* Slightly lighter brand accent in dark mode for WCAG AA contrast */
-    --brand: #f85249;
-    --brand-hover: #ff6b63;
+    /* Brand accent (adjusted for WCAG AA contrast on dark surfaces) */
+    --brand: #F85249;
+    --brand-hover: #FF6B63;
     --brand-soft: rgba(248, 82, 73, 0.14);
     --brand-soft-hover: rgba(248, 82, 73, 0.22);
     --brand-border: rgba(248, 82, 73, 0.35);
-    --brand-foreground: #ffffff;
-    --ring: #f85249;
+    --brand-foreground: #FFFFFF;
+    --ring: #F85249;
 
-    /* Primary action (near-white with dark text in dark mode) */
-    --primary: #f3f4f6;
-    --primary-hover: #ffffff;
-    --primary-foreground: #111827;
+    /* Primary action */
+    --primary: #F8FAFC;
+    --primary-hover: #FFFFFF;
+    --primary-foreground: #0F172A;
 
     /* Secondary action */
-    --secondary: #18202b;
-    --secondary-hover: #243041;
-    --secondary-foreground: #e5e7eb;
+    --secondary: #171E27;
+    --secondary-hover: #1E293B;
+    --secondary-foreground: #F1F5F9;
 
-    /* Destructive / Expense / Loss */
-    --destructive: #dc2626;
-    --destructive-hover: #ef4444;
-    --destructive-soft: rgba(220, 38, 38, 0.14);
-    --destructive-border: rgba(220, 38, 38, 0.35);
-    --destructive-foreground: #ffffff;
+    /* Semantic statuses */
+    --success: #34D399;
+    --success-hover: #10B981;
+    --success-soft: rgba(52, 211, 153, 0.12);
+    --success-border: rgba(52, 211, 153, 0.28);
+    --success-foreground: #090D12;
 
-    /* Semantic chart & status tokens */
-    --chart-grid: #243041;
-    --chart-axis: #9ca3af;
-    --chart-tooltip-bg: #18202b;
-    --chart-tooltip-border: #243041;
-    --chart-income: #22c55e;
-    --chart-expense: #ef4444;
-    --chart-profit: #f85249;
+    --warning: #FBBF24;
+    --warning-hover: #F59E0B;
+    --warning-soft: rgba(251, 191, 36, 0.12);
+    --warning-border: rgba(251, 191, 36, 0.28);
+    --warning-foreground: #090D12;
+
+    --destructive: #F87171;
+    --destructive-hover: #EF4444;
+    --destructive-soft: rgba(248, 113, 113, 0.14);
+    --destructive-border: rgba(248, 113, 113, 0.32);
+    --destructive-foreground: #090D12;
+
+    --info: #60A5FA;
+    --info-soft: rgba(96, 165, 250, 0.12);
+    --info-border: rgba(96, 165, 250, 0.28);
+
+    /* Semantic chart tokens */
+    --chart-grid: #1E293B;
+    --chart-axis: #94A3B8;
+    --chart-tooltip-bg: #171E27;
+    --chart-tooltip-border: #1E293B;
+    --chart-income: #34D399;
+    --chart-expense: #F87171;
+    --chart-profit: #F85249;
   }
 }
 
@@ -113,13 +144,44 @@ html.dark {
 
 body {
   font-family: 'Inter', 'Noto Sans Sinhala', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
   background-color: var(--background);
   color: var(--foreground);
-  transition: background-color 180ms ease, color 180ms ease;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+select option {
+  background-color: var(--elevated);
+  color: var(--foreground);
+}
+
+::selection {
+  background-color: var(--brand-soft-hover);
+  color: var(--foreground);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars for desktop feel */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
 }
 
 @keyframes drawer-slide-in {

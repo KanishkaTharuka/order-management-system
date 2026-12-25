@@ -115,15 +115,15 @@ export function SuppliersView({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <h2 className="text-base font-semibold text-slate-900">Add Supplier</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-semibold text-foreground">Add Supplier</h2>
+          <p className="text-xs text-muted-foreground">
             Register suppliers for stock purchases. Suppliers can be archived without losing purchase history.
           </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleCreateSubmit(onCreateSubmit)} className="grid gap-3 sm:grid-cols-4">
             <div>
-              <label htmlFor="create-supplier-name" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="create-supplier-name" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Supplier Name
               </label>
               <Input
@@ -132,26 +132,27 @@ export function SuppliersView({
                 placeholder="e.g., Lanka Wholesale"
               />
               {createErrors.name && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.name.message}</p>
+                <p className="mt-1 text-xs text-destructive">{createErrors.name.message}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="create-supplier-phone" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="create-supplier-phone" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Phone (optional)
               </label>
               <Input
                 id="create-supplier-phone"
                 {...registerCreate('phone')}
                 placeholder="e.g., 0771234567"
+                className="font-mono tabular-nums"
               />
               {createErrors.phone && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.phone.message}</p>
+                <p className="mt-1 text-xs text-destructive">{createErrors.phone.message}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="create-supplier-notes" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="create-supplier-notes" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Notes (optional)
               </label>
               <Input
@@ -160,7 +161,7 @@ export function SuppliersView({
                 placeholder="e.g., Colombo Pettah"
               />
               {createErrors.notes && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.notes.message}</p>
+                <p className="mt-1 text-xs text-destructive">{createErrors.notes.message}</p>
               )}
             </div>
 
@@ -171,22 +172,22 @@ export function SuppliersView({
               </Button>
             </div>
           </form>
-          {createError && <p className="mt-2 text-xs text-red-600">{createError}</p>}
+          {createError && <p className="mt-2 text-xs text-destructive">{createError}</p>}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4 text-primary" />
-            <h2 className="text-base font-semibold text-slate-900">
+            <Truck className="h-4 w-4 text-brand" />
+            <h2 className="text-base font-semibold text-foreground tabular-nums">
               Suppliers ({visibleSuppliers.length})
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-56">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 aria-label="Search suppliers"
                 value={search}
@@ -212,7 +213,7 @@ export function SuppliersView({
         <CardContent className="p-0">
           <div className="max-h-[460px] overflow-y-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="sticky top-0 border-b border-border bg-muted/90 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
                 <tr>
                   <th className="px-4 py-3">Supplier</th>
                   <th className="px-4 py-3">Phone</th>
@@ -221,10 +222,10 @@ export function SuppliersView({
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border/70">
                 {visibleSuppliers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={5} className="px-4 py-8 text-center text-sm text-muted-foreground">
                       {suppliers.length === 0 ? (
                         <div className="flex flex-col items-center gap-2">
                           <span>No suppliers added yet.</span>
@@ -244,16 +245,18 @@ export function SuppliersView({
                   </tr>
                 ) : (
                   visibleSuppliers.map((supplier) => (
-                    <tr key={supplier.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 font-medium text-slate-900">{supplier.name}</td>
-                      <td className="px-4 py-2.5 text-slate-700">{supplier.phone || '—'}</td>
-                      <td className="px-4 py-2.5 text-xs text-slate-500">{supplier.notes || '—'}</td>
+                    <tr key={supplier.id} className="hover:bg-muted/50">
+                      <td className="px-4 py-2.5 font-medium text-foreground">{supplier.name}</td>
+                      <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground tabular-nums">
+                        {supplier.phone || '—'}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-muted-foreground">{supplier.notes || '—'}</td>
                       <td className="px-4 py-2.5">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                          className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${
                             supplier.isActive
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'border-success-border bg-success-soft text-success'
+                              : 'border-border bg-muted text-muted-foreground'
                           }`}
                         >
                           {supplier.isActive ? 'Active' : 'Archived'}
@@ -308,30 +311,30 @@ export function SuppliersView({
       >
         <form onSubmit={handleEditSubmit(onEditSubmit)} className="space-y-4">
           <div>
-            <label htmlFor="edit-supplier-name" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="edit-supplier-name" className="mb-1 block text-xs font-medium text-muted-foreground">
               Supplier Name
             </label>
             <Input id="edit-supplier-name" {...registerEdit('name')} />
             {editErrors.name && (
-              <p className="mt-1 text-xs text-red-600">{editErrors.name.message}</p>
+              <p className="mt-1 text-xs text-destructive">{editErrors.name.message}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="edit-supplier-phone" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="edit-supplier-phone" className="mb-1 block text-xs font-medium text-muted-foreground">
               Phone (optional)
             </label>
-            <Input id="edit-supplier-phone" {...registerEdit('phone')} />
+            <Input id="edit-supplier-phone" {...registerEdit('phone')} className="font-mono tabular-nums" />
           </div>
 
           <div>
-            <label htmlFor="edit-supplier-notes" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="edit-supplier-notes" className="mb-1 block text-xs font-medium text-muted-foreground">
               Notes (optional)
             </label>
             <Textarea id="edit-supplier-notes" {...registerEdit('notes')} />
           </div>
 
-          {editError && <p className="text-xs text-red-600">{editError}</p>}
+          {editError && <p className="text-xs text-destructive">{editError}</p>}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setEditingSupplier(null)}>

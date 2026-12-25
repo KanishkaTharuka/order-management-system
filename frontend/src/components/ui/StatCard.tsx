@@ -30,7 +30,7 @@ function DeltaChip({
   if (changePct === null) {
     if (value !== null && value !== undefined && value > 0) {
       return (
-        <span className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+        <span className="inline-flex items-center rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
           new
         </span>
       );
@@ -50,10 +50,10 @@ function DeltaChip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+        'inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums',
         isGood
-          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-          : 'bg-red-50 text-destructive dark:bg-red-950/60 dark:text-red-300',
+          ? 'border-success-border bg-success-soft text-success'
+          : 'border-destructive-border bg-destructive-soft text-destructive',
       )}
     >
       <Arrow className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -83,7 +83,7 @@ function MiniSparkline({ data }: { data: number[] }) {
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
-      className="shrink-0 text-brand opacity-80"
+      className="shrink-0 text-brand opacity-85"
       aria-hidden="true"
     >
       <polyline
@@ -115,7 +115,7 @@ export function StatCard({
   const content = (
     <div
       className={cn(
-        'flex h-full flex-col justify-between rounded-xl border border-border bg-surface p-5 text-left shadow-soft transition-all duration-150',
+        'flex h-full flex-col justify-between rounded-xl border border-border bg-surface p-4 text-left shadow-soft transition-colors duration-150',
         onClick &&
           'cursor-pointer hover:border-brand-border hover:bg-elevated focus-visible:outline-none',
       )}
@@ -125,10 +125,10 @@ export function StatCard({
         {Icon && <Icon className={cn('h-4 w-4 shrink-0 text-muted-foreground', iconClassName)} />}
       </div>
 
-      <div className="mt-2.5 flex items-baseline justify-between gap-2">
+      <div className="mt-2 flex items-baseline justify-between gap-2">
         <span
           className={cn(
-            'truncate text-2xl font-semibold tracking-tight text-foreground tabular-nums',
+            'truncate text-xl font-semibold tracking-tight text-foreground tabular-nums',
             valueClassName,
           )}
         >
@@ -137,14 +137,16 @@ export function StatCard({
         <DeltaChip value={rawValueForNew} changePct={changePct} invertGood={invertGood} />
       </div>
 
-      <div className="mt-2 flex items-center justify-between gap-2">
-        {previousLabel ? (
-          <span className="text-[11px] text-muted-foreground tabular-nums">{previousLabel}</span>
-        ) : (
-          <span />
-        )}
-        {sparkline && sparkline.length >= 2 && <MiniSparkline data={sparkline} />}
-      </div>
+      {(previousLabel || (sparkline && sparkline.length >= 2)) && (
+        <div className="mt-2 flex items-center justify-between gap-2">
+          {previousLabel ? (
+            <span className="text-[11px] text-muted-foreground tabular-nums">{previousLabel}</span>
+          ) : (
+            <span />
+          )}
+          {sparkline && sparkline.length >= 2 && <MiniSparkline data={sparkline} />}
+        </div>
+      )}
       {footer}
     </div>
   );

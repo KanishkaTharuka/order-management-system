@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Download, FileSpreadsheet, History, Loader2, PackageCheck } from 'lucide-react';
 import {
   DesktopRuntimeConfig,
   ExportBatchRecord,
@@ -12,7 +12,7 @@ import {
   generateExportApi,
   getRuntimeConfig,
 } from '@/services/apiClient';
-import { formatCurrencyLKR } from '@/utils/formatters';
+import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
 
 interface ExportExcelViewProps {
   dbConnected: boolean;
@@ -42,6 +42,7 @@ function downloadBase64Xlsx(base64: string, fileName: string): void {
 export function ExportExcelView({
   dbConnected,
   runtimeConfig,
+  exportBatches,
   onRefreshStore,
   onToast,
 }: ExportExcelViewProps) {
@@ -49,6 +50,14 @@ export function ExportExcelView({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
+
+  const selectedTotalLkr = useMemo(
+    () =>
+      eligibleOrders
+        .filter((o) => selectedIds.has(o.id))
+        .reduce((sum, o) => sum + o.orderAmount, 0),
+    [eligibleOrders, selectedIds],
+  );
 
   const loadEligible = useCallback(async () => {
     if (!dbConnected) {
@@ -139,92 +148,195 @@ export function ExportExcelView({
   };
 
   return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900">
-            Export Confirmed Orders (.xlsx)
-          </h2>
-          <p className="text-xs text-slate-500">
-            Select confirmed orders and download as an Excel / Apple Numbers compatible spreadsheet.
-          </p>
-        </div>
-
-        <Button
-          onClick={() => void handleExport()}
-          disabled={exporting || selectedIds.size === 0 || !dbConnected}
-        >
-          <Download className="h-4 w-4" />
-          {exporting ? 'Downloading...' : `Download Selected (${selectedIds.size})`}
-        </Button>
-      </CardHeader>
-
-      <CardContent>
-        {loading ? (
-          <div className="flex items-center justify-center py-8 text-sm text-slate-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading confirmed orders...
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card className="p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Confirmed Ready</span>
+            <PackageCheck className="h-4 w-4 text-success" />
           </div>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
-                <tr>
-                  <th className="px-4 py-2.5">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all confirmed orders"
-                      checked={
-                        eligibleOrders.length > 0 && selectedIds.size === eligibleOrders.length
-                      }
-                      onChange={(e) => toggleAll(e.target.checked)}
-                    />
-                  </th>
-                  <th className="px-4 py-2.5">Order ID</th>
-                  <th className="px-4 py-2.5">Customer</th>
-                  <th className="px-4 py-2.5">Phone</th>
-                  <th className="px-4 py-2.5">District / City</th>
-                  <th className="px-4 py-2.5">Product</th>
-                  <th className="px-4 py-2.5">Amount</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {eligibleOrders.length === 0 ? (
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            {eligibleOrders.length}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">Eligible confirmed orders</p>
+        </Card>
+
+        <Card className="p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Selected for Export</span>
+            <CheckCircle2 className="h-4 w-4 text-brand" />
+          </div>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            {selectedIds.size}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            {eligibleOrders.length > 0
+              ? `${Math.round((selectedIds.size / eligibleOrders.length) * 100)}% of ready orders`
+              : 'No orders selected'}
+          </p>
+        </Card>
+
+        <Card className="p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Selected COD Total</span>
+            <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+            {formatCurrencyLKR(selectedTotalLkr)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">Courier upload workbook (.xlsx)</p>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-semibold text-foreground">
+              Export Confirmed Orders (.xlsx)
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Select confirmed orders and download as an Excel / Apple Numbers compatible spreadsheet.
+            </p>
+          </div>
+
+          <Button
+            variant="primary"
+            onClick={() => void handleExport()}
+            disabled={exporting || selectedIds.size === 0 || !dbConnected}
+            loading={exporting}
+          >
+            <Download className="h-4 w-4 shrink-0" />
+            <span>{exporting ? 'Downloading...' : `Download Selected (${selectedIds.size})`}</span>
+          </Button>
+        </CardHeader>
+
+        <CardContent className="p-0">
+          {loading ? (
+            <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading confirmed orders...
+            </div>
+          ) : eligibleOrders.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-muted/60">
+                <FileSpreadsheet className="h-6 w-6 text-muted-foreground" />
+              </div>
+              <h3 className="mt-4 text-sm font-semibold text-foreground">
+                No confirmed orders ready to export
+              </h3>
+              <p className="mt-1 max-w-md text-xs text-muted-foreground">
+                Only orders with status <span className="font-medium text-foreground">Confirmed</span>{' '}
+                appear here. Confirm pending orders after customer verification, then return to
+                generate your courier Excel sheet.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead className="border-b border-border bg-muted/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-xs text-slate-500">
-                      No confirmed orders found.
-                    </td>
+                    <th className="w-10 px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label="Select all confirmed orders"
+                        checked={
+                          eligibleOrders.length > 0 && selectedIds.size === eligibleOrders.length
+                        }
+                        onChange={(e) => toggleAll(e.target.checked)}
+                        className="h-4 w-4 rounded border-border accent-brand"
+                      />
+                    </th>
+                    <th className="px-4 py-3">Order ID</th>
+                    <th className="px-4 py-3">Customer</th>
+                    <th className="px-4 py-3">Phone</th>
+                    <th className="px-4 py-3">District / City</th>
+                    <th className="px-4 py-3">Product</th>
+                    <th className="px-4 py-3 text-right">Amount</th>
                   </tr>
-                ) : (
-                  eligibleOrders.map((o) => (
-                    <tr key={o.id} className="hover:bg-slate-50">
+                </thead>
+                <tbody className="divide-y divide-border/70">
+                  {eligibleOrders.map((o) => (
+                    <tr key={o.id} className="transition-colors hover:bg-muted/50">
                       <td className="px-4 py-2.5">
                         <input
                           type="checkbox"
                           aria-label={`Select order ${o.orderId}`}
                           checked={selectedIds.has(o.id)}
                           onChange={() => toggleRow(o.id)}
+                          className="h-4 w-4 rounded border-border accent-brand"
                         />
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs font-semibold">{o.orderId}</td>
-                      <td className="px-4 py-2.5 text-xs font-medium">{o.customerName}</td>
-                      <td className="px-4 py-2.5 font-mono text-xs">{o.phoneNumber}</td>
-                      <td className="px-4 py-2.5 text-xs">
+                      <td className="px-4 py-2.5 font-mono text-xs font-semibold tabular-nums text-foreground">
+                        {o.orderId}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs font-medium text-foreground">
+                        {o.customerName}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-xs tabular-nums text-muted-foreground">
+                        {o.phoneNumber}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-muted-foreground">
                         {o.district} / {o.city}
                       </td>
-                      <td className="px-4 py-2.5 text-xs">
+                      <td className="px-4 py-2.5 text-xs tabular-nums text-foreground">
                         {o.product} (×{o.quantity})
                       </td>
-                      <td className="px-4 py-2.5 text-xs font-medium">
+                      <td className="px-4 py-2.5 text-right text-xs font-semibold tabular-nums text-foreground">
                         {formatCurrencyLKR(o.orderAmount)}
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {exportBatches.length > 0 && (
+        <Card>
+          <CardHeader className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <History className="h-4 w-4 text-muted-foreground" />
+              <h3 className="text-sm font-semibold text-foreground">Recent Export Batches</h3>
+            </div>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {exportBatches.length} total
+            </span>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead className="border-b border-border bg-muted/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2.5">File Name</th>
+                    <th className="px-4 py-2.5">Orders</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5 text-right">Exported At</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border/70">
+                  {exportBatches.slice(0, 5).map((batch) => (
+                    <tr key={batch.id} className="hover:bg-muted/50">
+                      <td className="px-4 py-2.5 text-xs font-medium text-foreground">
+                        {batch.fileName}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs tabular-nums text-foreground">
+                        {batch.orderCount}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-muted-foreground">
+                        {batch.processingStatus === 'CONFIRMED_PROCESSED' ? 'Processed' : 'Generated'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right text-xs tabular-nums text-muted-foreground">
+                        {formatDateTime(batch.exportedAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
   );
 }

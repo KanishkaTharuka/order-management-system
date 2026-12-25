@@ -140,15 +140,15 @@ export function ProductsView({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <h2 className="text-base font-semibold text-slate-900">Add Product</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-semibold text-foreground">Add Product</h2>
+          <p className="text-xs text-muted-foreground">
             Stock and cost are added through Stock Purchases.
           </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleCreateSubmit(onCreateSubmit)} className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="create-product-name" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="create-product-name" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Product Name
               </label>
               <Input
@@ -157,12 +157,12 @@ export function ProductsView({
                 placeholder="e.g., Glow Serum"
               />
               {createErrors.name && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.name.message}</p>
+                <p className="mt-1 text-xs text-destructive">{createErrors.name.message}</p>
               )}
             </div>
 
             <div>
-              <label htmlFor="create-product-selling-price" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="create-product-selling-price" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Selling Price (LKR)
               </label>
               <Input
@@ -170,9 +170,10 @@ export function ProductsView({
                 {...registerCreate('sellingPriceLkr')}
                 inputMode="decimal"
                 placeholder="e.g., 950.00"
+                className="tabular-nums"
               />
               {createErrors.sellingPriceLkr && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.sellingPriceLkr.message}</p>
+                <p className="mt-1 text-xs text-destructive">{createErrors.sellingPriceLkr.message}</p>
               )}
             </div>
 
@@ -183,21 +184,21 @@ export function ProductsView({
               </Button>
             </div>
           </form>
-          {createError && <p className="mt-2 text-xs text-red-600">{createError}</p>}
+          {createError && <p className="mt-2 text-xs text-destructive">{createError}</p>}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Package className="h-4 w-4 text-primary" />
-            <h2 className="text-base font-semibold text-slate-900">
+            <Package className="h-4 w-4 text-brand" />
+            <h2 className="text-base font-semibold text-foreground tabular-nums">
               Products ({visibleProducts.length})
             </h2>
           </div>
 
           <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               aria-label="Search products"
               value={search}
@@ -211,7 +212,7 @@ export function ProductsView({
         <CardContent className="p-0">
           <div className="max-h-[460px] overflow-y-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="sticky top-0 border-b border-border bg-muted/90 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
                 <tr>
                   <th className="px-4 py-3">Product</th>
                   <th className="px-4 py-3 text-right">Selling Price (LKR)</th>
@@ -221,10 +222,10 @@ export function ProductsView({
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border/70">
                 {visibleProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">
                       {products.length === 0 ? (
                         <div className="flex flex-col items-center gap-2">
                           <span>No products added yet. Add your first product to track stock and costs.</span>
@@ -244,18 +245,18 @@ export function ProductsView({
                   </tr>
                 ) : (
                   visibleProducts.map((product) => (
-                    <tr key={product.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 font-medium text-slate-900">{product.name}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-800">
+                    <tr key={product.id} className="hover:bg-muted/50">
+                      <td className="px-4 py-2.5 font-medium text-foreground">{product.name}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                         {formatCurrencyLKR((product.sellingPriceCents ?? 0) / 100)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-800">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                         {formatCurrencyLKR(product.costPriceCents / 100)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-800">
+                      <td className="px-4 py-2.5 text-right tabular-nums text-foreground">
                         {product.stockQuantity}
                       </td>
-                      <td className="px-4 py-2.5 text-xs text-slate-500">
+                      <td className="px-4 py-2.5 text-xs text-muted-foreground tabular-nums">
                         {formatDateTime(product.updatedAt)}
                       </td>
                       <td className="px-4 py-2.5 text-right">
@@ -281,28 +282,28 @@ export function ProductsView({
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-amber-600" />
-              <h2 className="text-base font-semibold text-slate-900">
+              <AlertCircle className="h-4 w-4 text-warning" />
+              <h2 className="text-base font-semibold text-foreground">
                 Order product names not found in Products ({unmatched.length})
               </h2>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               Create matching products above before dispatching orders with these names.
             </p>
           </CardHeader>
           <CardContent className="p-0">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="border-b border-border bg-muted/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2.5">Order Product Name</th>
                   <th className="px-4 py-2.5 text-right">Orders</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border/70">
                 {unmatched.map((item) => (
-                  <tr key={item.name} className="hover:bg-slate-50">
-                    <td className="px-4 py-2 font-medium text-slate-900">{item.name}</td>
-                    <td className="px-4 py-2 text-right tabular-nums text-slate-700">
+                  <tr key={item.name} className="hover:bg-muted/50">
+                    <td className="px-4 py-2 font-medium text-foreground">{item.name}</td>
+                    <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
                       {item.orderCount}
                     </td>
                   </tr>
@@ -322,32 +323,33 @@ export function ProductsView({
       >
         <form onSubmit={handleEditSubmit(onEditSubmit)} className="space-y-4">
           <div>
-            <label htmlFor="edit-product-name" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="edit-product-name" className="mb-1 block text-xs font-medium text-muted-foreground">
               Product Name
             </label>
             <Input id="edit-product-name" {...registerEdit('name')} />
             {editErrors.name && (
-              <p className="mt-1 text-xs text-red-600">{editErrors.name.message}</p>
+              <p className="mt-1 text-xs text-destructive">{editErrors.name.message}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="edit-product-selling-price" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="edit-product-selling-price" className="mb-1 block text-xs font-medium text-muted-foreground">
               Selling Price (LKR)
             </label>
             <Input
               id="edit-product-selling-price"
               {...registerEdit('sellingPriceLkr')}
               inputMode="decimal"
+              className="tabular-nums"
             />
             {editErrors.sellingPriceLkr && (
-              <p className="mt-1 text-xs text-red-600">{editErrors.sellingPriceLkr.message}</p>
+              <p className="mt-1 text-xs text-destructive">{editErrors.sellingPriceLkr.message}</p>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-muted/50 p-3">
             <div>
-              <label htmlFor="edit-product-cost" className="mb-1 block text-xs font-medium text-slate-500">
+              <label htmlFor="edit-product-cost" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Cost Price (LKR)
               </label>
               <Input
@@ -355,11 +357,11 @@ export function ProductsView({
                 value={editingProduct ? (editingProduct.costPriceCents / 100).toFixed(2) : ''}
                 readOnly
                 disabled
-                className="bg-slate-100 text-slate-600"
+                className="tabular-nums"
               />
             </div>
             <div>
-              <label htmlFor="edit-product-stock" className="mb-1 block text-xs font-medium text-slate-500">
+              <label htmlFor="edit-product-stock" className="mb-1 block text-xs font-medium text-muted-foreground">
                 Stock Quantity
               </label>
               <Input
@@ -367,15 +369,15 @@ export function ProductsView({
                 value={editingProduct ? String(editingProduct.stockQuantity) : ''}
                 readOnly
                 disabled
-                className="bg-slate-100 text-slate-600"
+                className="tabular-nums"
               />
             </div>
-            <p className="col-span-2 text-xs text-slate-500">
+            <p className="col-span-2 text-xs text-muted-foreground">
               Cost price and stock quantity are updated automatically through Stock Purchases, dispatch, and returns.
             </p>
           </div>
 
-          {editError && <p className="text-xs text-red-600">{editError}</p>}
+          {editError && <p className="text-xs text-destructive">{editError}</p>}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setEditingProduct(null)}>

@@ -80,8 +80,8 @@ export function LocationManagementView({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <h2 className="text-base font-semibold text-slate-900">Add Province / District / City</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-semibold text-foreground">Add Province / District / City</h2>
+          <p className="text-xs text-muted-foreground">
             Keep District and City/Town strictly separate for accurate delivery routing and Excel
             import validation.
           </p>
@@ -97,18 +97,18 @@ export function LocationManagementView({
                 ))}
               </Select>
               {errors.province && (
-                <p className="mt-1 text-xs text-red-600">{errors.province.message}</p>
+                <p className="mt-1 text-xs text-destructive">{errors.province.message}</p>
               )}
             </div>
             <div>
               <Input {...register('district')} placeholder="District (e.g., Kandy)" />
               {errors.district && (
-                <p className="mt-1 text-xs text-red-600">{errors.district.message}</p>
+                <p className="mt-1 text-xs text-destructive">{errors.district.message}</p>
               )}
             </div>
             <div>
               <Input {...register('city')} placeholder="City / Town (e.g., Peradeniya)" />
-              {errors.city && <p className="mt-1 text-xs text-red-600">{errors.city.message}</p>}
+              {errors.city && <p className="mt-1 text-xs text-destructive">{errors.city.message}</p>}
             </div>
             <Button type="submit" className="h-9">
               <Plus className="h-4 w-4" />
@@ -121,8 +121,8 @@ export function LocationManagementView({
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-primary" />
-            <h2 className="text-base font-semibold text-slate-900">
+            <MapPin className="h-4 w-4 text-brand" />
+            <h2 className="text-base font-semibold text-foreground tabular-nums">
               Registered Locations ({visibleLocations.length})
             </h2>
           </div>
@@ -163,7 +163,7 @@ export function LocationManagementView({
         <CardContent className="p-0">
           <div className="max-h-[440px] overflow-y-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="sticky top-0 border-b border-border bg-muted/90 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
                 <tr>
                   <th className="px-4 py-3">Province</th>
                   <th className="px-4 py-3">District</th>
@@ -172,18 +172,18 @@ export function LocationManagementView({
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border/70">
                 {visibleLocations.map((loc) => (
-                  <tr key={loc.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-2.5 text-slate-600">{loc.province}</td>
-                    <td className="px-4 py-2.5 font-medium text-slate-900">{loc.district}</td>
-                    <td className="px-4 py-2.5 text-slate-800">{loc.city}</td>
+                  <tr key={loc.id} className="hover:bg-muted/50">
+                    <td className="px-4 py-2.5 text-muted-foreground">{loc.province}</td>
+                    <td className="px-4 py-2.5 font-medium text-foreground">{loc.district}</td>
+                    <td className="px-4 py-2.5 text-foreground">{loc.city}</td>
                     <td className="px-4 py-2.5">
                       <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                        className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${
                           loc.isActive
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-500'
+                            ? 'border-success-border bg-success-soft text-success'
+                            : 'border-border bg-muted text-muted-foreground'
                         }`}
                       >
                         {loc.isActive ? 'Active' : 'Disabled'}

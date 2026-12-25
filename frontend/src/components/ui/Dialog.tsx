@@ -9,6 +9,7 @@ interface DialogProps {
   title: string;
   description?: string;
   children: ReactNode;
+  footer?: ReactNode;
   maxWidthClass?: string;
   variant?: 'modal' | 'drawer';
 }
@@ -22,7 +23,8 @@ export function Dialog({
   title,
   description,
   children,
-  maxWidthClass = 'max-w-2xl',
+  footer,
+  maxWidthClass,
   variant = 'modal',
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -72,6 +74,7 @@ export function Dialog({
   if (!open) return null;
 
   const isDrawer = variant === 'drawer';
+  const resolvedWidth = maxWidthClass ?? (isDrawer ? 'max-w-[580px]' : 'max-w-2xl');
 
   return (
     <div
@@ -91,11 +94,11 @@ export function Dialog({
         className={cn(
           'relative flex flex-col overflow-hidden border border-border bg-surface text-foreground shadow-popover',
           isDrawer
-            ? 'animate-drawer-in h-full w-full max-w-[400px] border-l'
-            : `max-h-[90vh] w-full rounded-xl ${maxWidthClass}`,
+            ? `animate-drawer-in h-full w-full border-l ${resolvedWidth}`
+            : `max-h-[90vh] w-full rounded-xl ${resolvedWidth}`,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-foreground">{title}</h2>
             {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
@@ -105,8 +108,45 @@ export function Dialog({
           </Button>
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        {footer && (
+          <div className="shrink-0 border-t border-border bg-surface px-6 py-3.5">{footer}</div>
+        )}
       </div>
     </div>
+  );
+}
+
+interface SlideOverDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  widthClass?: string;
+}
+
+export function SlideOverDrawer({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  widthClass = 'max-w-[600px]',
+}: SlideOverDrawerProps) {
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={description}
+      footer={footer}
+      maxWidthClass={widthClass}
+      variant="drawer"
+    >
+      {children}
+    </Dialog>
   );
 }
 

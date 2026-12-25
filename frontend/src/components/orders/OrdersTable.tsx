@@ -30,6 +30,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Select } from '@/components/ui/FormControls';
+import { SkeletonLoader } from '@/components/ui/Skeleton';
 import { cn, formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
 import {
   DEFAULT_ORDER_COLUMN_VISIBILITY,
@@ -419,9 +420,9 @@ export function OrdersTable({
 
   if (isLoading && orders.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface p-12 text-center shadow-soft">
-        <Loader2 className="h-7 w-7 animate-spin text-brand" />
-        <p className="mt-2 text-sm text-muted-foreground">Loading orders...</p>
+      <div className="rounded-xl border border-border bg-surface p-4 shadow-soft">
+        <p className="mb-3 text-xs text-muted-foreground">Loading orders...</p>
+        <SkeletonLoader rows={6} />
       </div>
     );
   }

@@ -8,10 +8,14 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  Download,
+  FileSpreadsheet,
   Layers,
   Package,
   Percent,
   PieChart as PieChartIcon,
+  Plus,
+  RefreshCw,
   RotateCcw,
   TrendingDown,
   TrendingUp,
@@ -337,7 +341,7 @@ export function DashboardView({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             {preset === 'custom' ? (
               <>
                 <label className="flex items-center gap-1.5">
@@ -374,6 +378,17 @@ export function DashboardView({
               type="button"
               variant="outline"
               size="sm"
+              onClick={() => void loadOverview()}
+              disabled={loading}
+              aria-label="Refresh dashboard"
+            >
+              <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setAlertsOpen(true)}
               aria-label={`Needs attention (${attentionItems.length})`}
               className="relative"
@@ -389,6 +404,31 @@ export function DashboardView({
           </div>
         </CardContent>
       </Card>
+
+      {/* Quick Actions Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 shadow-soft">
+        <span className="text-xs font-medium text-muted-foreground">
+          Today ({todayColombo}) · Quick Actions
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" onClick={() => onNavigate('import')}>
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            Import Orders
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onNavigate('all-orders')}>
+            <Plus className="h-3.5 w-3.5" />
+            Manage Orders
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onNavigate('pending')}>
+            <Clock className="h-3.5 w-3.5 text-warning" />
+            View Pending
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => onNavigate('export')}>
+            <Download className="h-3.5 w-3.5" />
+            Export Confirmed
+          </Button>
+        </div>
+      </div>
 
       {error && (
         <div

@@ -200,7 +200,7 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5" role="group" aria-label="Group by">
+              <div className="inline-flex rounded-lg border border-border bg-muted p-0.5" role="group" aria-label="Group by">
                 {GROUP_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
@@ -208,8 +208,8 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
                     onClick={() => setGroupBy(opt.id)}
                     className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
                       groupBy === opt.id
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-surface text-foreground shadow-soft'
+                        : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
                     {opt.label}
@@ -241,9 +241,9 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
             </div>
           </div>
 
-          <div className="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3">
             <div>
-              <label htmlFor="report-date-from" className="block text-xs font-medium text-slate-600">
+              <label htmlFor="report-date-from" className="block text-xs font-medium text-muted-foreground">
                 From (Asia/Colombo)
               </label>
               <input
@@ -254,11 +254,11 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
                   setPreset('custom');
                   setDateFrom(e.target.value);
                 }}
-                className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                className="mt-1 rounded-lg border border-input bg-surface px-3 py-1.5 text-sm text-foreground tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-ring/20"
               />
             </div>
             <div>
-              <label htmlFor="report-date-to" className="block text-xs font-medium text-slate-600">
+              <label htmlFor="report-date-to" className="block text-xs font-medium text-muted-foreground">
                 To (Asia/Colombo)
               </label>
               <input
@@ -269,7 +269,7 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
                   setPreset('custom');
                   setDateTo(e.target.value);
                 }}
-                className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                className="mt-1 rounded-lg border border-input bg-surface px-3 py-1.5 text-sm text-foreground tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-ring/20"
               />
             </div>
           </div>
@@ -278,15 +278,15 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
       {!dbConnected && (
         <Card>
-          <CardContent className="p-6 text-center text-sm text-amber-700">
+          <CardContent className="p-6 text-center text-sm text-warning">
             Local database is not ready. Check Settings to view finance reports.
           </CardContent>
         </Card>
       )}
 
       {error && (
-        <Card className="border-rose-200 bg-rose-50">
-          <CardContent className="flex items-center justify-between gap-3 p-4 text-sm text-rose-800">
+        <Card className="border-destructive-border bg-destructive-soft">
+          <CardContent className="flex items-center justify-between gap-3 p-4 text-sm text-destructive">
             <span>{error}</span>
             <Button type="button" size="sm" variant="outline" onClick={() => void loadReport()}>
               Retry
@@ -297,7 +297,7 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
       {loading && !report && (
         <Card>
-          <CardContent className="p-8 text-center text-sm text-slate-500">
+          <CardContent className="p-8 text-center text-sm text-muted-foreground">
             Loading finance report…
           </CardContent>
         </Card>
@@ -309,7 +309,7 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
             report.totals.expensesCents === 0 &&
             report.counts.dispatchedOrders === 0 && (
               <Card>
-                <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-slate-600">
+                <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-muted-foreground">
                   <span>
                     No income, expenses, or dispatched orders recorded for this date range yet.
                   </span>
@@ -327,11 +327,11 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-slate-500">Income</p>
-                <p className="mt-1 text-lg font-bold text-emerald-700">
+                <p className="text-xs font-medium text-muted-foreground">Income</p>
+                <p className="mt-1 text-lg font-bold text-success tabular-nums">
                   {centsToLkr(report.totals.incomeCents)}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
                   Dispatched: {report.counts.dispatchedOrders}
                 </p>
               </CardContent>
@@ -339,11 +339,11 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-slate-500">Expenses</p>
-                <p className="mt-1 text-lg font-bold text-rose-700">
+                <p className="text-xs font-medium text-muted-foreground">Expenses</p>
+                <p className="mt-1 text-lg font-bold text-destructive tabular-nums">
                   {centsToLkr(report.totals.expensesCents)}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
                   Product Cost: {centsToLkr(report.highlights.productCostTotalCents)}
                 </p>
               </CardContent>
@@ -351,15 +351,15 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-slate-500">Profit</p>
+                <p className="text-xs font-medium text-muted-foreground">Profit</p>
                 <p
-                  className={`mt-1 text-lg font-bold ${
-                    report.totals.profitCents >= 0 ? 'text-slate-900' : 'text-rose-700'
+                  className={`mt-1 text-lg font-bold tabular-nums ${
+                    report.totals.profitCents >= 0 ? 'text-foreground' : 'text-destructive'
                   }`}
                 >
                   {centsToLkr(report.totals.profitCents)}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
                   Packaging: {centsToLkr(report.highlights.packagingTotalCents)}
                 </p>
               </CardContent>
@@ -367,21 +367,21 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-slate-500">Ads</p>
-                <p className="mt-1 text-lg font-bold text-slate-900">
+                <p className="text-xs font-medium text-muted-foreground">Ads</p>
+                <p className="mt-1 text-lg font-bold text-foreground tabular-nums">
                   {centsToLkr(report.highlights.adsTotalCents)}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">Included in expenses</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">Included in expenses</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-slate-500">Return Loss</p>
-                <p className="mt-1 text-lg font-bold text-orange-700">
+                <p className="text-xs font-medium text-muted-foreground">Return Loss</p>
+                <p className="mt-1 text-lg font-bold text-warning tabular-nums">
                   {centsToLkr(report.returnLoss.totalCents)}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
                   Returns: {report.counts.returnedOrders} ({report.counts.returnedResellableOrders}{' '}
                   resellable, {report.counts.returnedDamagedOrders} damaged)
                 </p>
@@ -390,11 +390,11 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-slate-500">Stock Value</p>
-                <p className="mt-1 text-lg font-bold text-primary">
+                <p className="text-xs font-medium text-muted-foreground">Stock Value</p>
+                <p className="mt-1 text-lg font-bold text-brand tabular-nums">
                   {centsToLkr(report.currentStockValueCents)}
                 </p>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
                   Purchases (info): {centsToLkr(report.stockPurchases.totalCents)}
                 </p>
               </CardContent>
@@ -402,14 +402,14 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
           </div>
 
           <Card>
-            <CardContent className="flex flex-wrap items-center justify-between gap-4 px-5 py-3 text-xs text-slate-600">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 px-5 py-3 text-xs text-muted-foreground tabular-nums">
               <span>
-                <strong className="text-slate-800">Return Loss Breakdown:</strong> Damaged Product
+                <strong className="text-foreground">Return Loss Breakdown:</strong> Damaged Product
                 Cost {centsToLkr(report.returnLoss.damagedProductCostCents)} + Return Courier{' '}
                 {centsToLkr(report.returnLoss.returnCourierCents)}
               </span>
               <span>
-                <strong className="text-slate-800">Stock Purchases (Info Only):</strong>{' '}
+                <strong className="text-foreground">Stock Purchases (Info Only):</strong>{' '}
                 {centsToLkr(report.stockPurchases.totalCents)} (Unpaid:{' '}
                 {centsToLkr(report.stockPurchases.unpaidTotalCents)})
               </span>
@@ -418,7 +418,7 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
           {isEmptyReport && (
             <Card>
-              <CardContent className="p-6 text-center text-sm text-slate-500">
+              <CardContent className="p-6 text-center text-sm text-muted-foreground">
                 No income, expense, or order activity recorded for {report.dateFrom} to{' '}
                 {report.dateTo}.
               </CardContent>
@@ -428,25 +428,25 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <h2 className="text-base font-semibold text-slate-900">Income by Category</h2>
-                <p className="text-xs text-slate-500">Net of reversal entries</p>
+                <h2 className="text-base font-semibold text-foreground">Income by Category</h2>
+                <p className="text-xs text-muted-foreground">Net of reversal entries</p>
               </CardHeader>
               <CardContent className="p-0">
                 {report.incomeByCategory.length === 0 ? (
-                  <p className="p-5 text-center text-sm text-slate-500">No income entries in range.</p>
+                  <p className="p-5 text-center text-sm text-muted-foreground">No income entries in range.</p>
                 ) : (
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+                    <thead className="border-b border-border bg-muted/70 text-[11px] uppercase tracking-wider text-muted-foreground">
                       <tr>
                         <th className="px-5 py-2.5">Category</th>
                         <th className="px-5 py-2.5 text-right">Amount</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-border/70">
                       {report.incomeByCategory.map((item) => (
-                        <tr key={item.category}>
-                          <td className="px-5 py-2.5 font-medium text-slate-800">{item.category}</td>
-                          <td className="px-5 py-2.5 text-right font-mono text-emerald-700">
+                        <tr key={item.category} className="hover:bg-muted/40">
+                          <td className="px-5 py-2.5 font-medium text-foreground">{item.category}</td>
+                          <td className="px-5 py-2.5 text-right font-mono text-success tabular-nums">
                             {centsToLkr(item.amountCents)}
                           </td>
                         </tr>
@@ -459,27 +459,27 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
             <Card>
               <CardHeader>
-                <h2 className="text-base font-semibold text-slate-900">Expenses by Category</h2>
-                <p className="text-xs text-slate-500">Net of reversal entries</p>
+                <h2 className="text-base font-semibold text-foreground">Expenses by Category</h2>
+                <p className="text-xs text-muted-foreground">Net of reversal entries</p>
               </CardHeader>
               <CardContent className="p-0">
                 {report.expensesByCategory.length === 0 ? (
-                  <p className="p-5 text-center text-sm text-slate-500">
+                  <p className="p-5 text-center text-sm text-muted-foreground">
                     No expense entries in range.
                   </p>
                 ) : (
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+                    <thead className="border-b border-border bg-muted/70 text-[11px] uppercase tracking-wider text-muted-foreground">
                       <tr>
                         <th className="px-5 py-2.5">Category</th>
                         <th className="px-5 py-2.5 text-right">Amount</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-border/70">
                       {report.expensesByCategory.map((item) => (
-                        <tr key={item.category}>
-                          <td className="px-5 py-2.5 font-medium text-slate-800">{item.category}</td>
-                          <td className="px-5 py-2.5 text-right font-mono text-rose-700">
+                        <tr key={item.category} className="hover:bg-muted/40">
+                          <td className="px-5 py-2.5 font-medium text-foreground">{item.category}</td>
+                          <td className="px-5 py-2.5 text-right font-mono text-destructive tabular-nums">
                             {centsToLkr(item.amountCents)}
                           </td>
                         </tr>
@@ -493,8 +493,8 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
           <Card>
             <CardHeader>
-              <h2 className="text-base font-semibold text-slate-900">Profit Over Time</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-base font-semibold text-foreground">Profit Over Time</h2>
+              <p className="text-xs text-muted-foreground">
                 Grouped by {groupBy} in Asia/Colombo ({report.dateFrom} to {report.dateTo})
               </p>
             </CardHeader>
@@ -508,20 +508,20 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
                         : 0;
                     return (
                       <div key={bucket.period} className="grid grid-cols-12 items-center gap-3 text-xs">
-                        <span className="col-span-3 truncate font-mono text-slate-600">
+                        <span className="col-span-3 truncate font-mono text-muted-foreground tabular-nums">
                           {bucket.label}
                         </span>
-                        <div className="col-span-6 h-3 overflow-hidden rounded-full bg-slate-100">
+                        <div className="col-span-6 h-3 overflow-hidden rounded-full bg-muted">
                           <div
                             className={`h-full rounded-full ${
-                              bucket.profitCents >= 0 ? 'bg-emerald-500' : 'bg-rose-500'
+                              bucket.profitCents >= 0 ? 'bg-success' : 'bg-destructive'
                             }`}
                             style={{ width: `${widthPct}%` }}
                           />
                         </div>
                         <span
-                          className={`col-span-3 text-right font-mono font-medium ${
-                            bucket.profitCents >= 0 ? 'text-slate-800' : 'text-rose-700'
+                          className={`col-span-3 text-right font-mono font-medium tabular-nums ${
+                            bucket.profitCents >= 0 ? 'text-foreground' : 'text-destructive'
                           }`}
                         >
                           {centsToLkr(bucket.profitCents)}
@@ -532,9 +532,9 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
                 </div>
               )}
 
-              <div className="overflow-x-auto border-t border-slate-100 pt-4">
+              <div className="overflow-x-auto border-t border-border pt-4">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+                  <thead className="border-b border-border bg-muted/70 text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th className="px-4 py-2.5">Period</th>
                       <th className="px-4 py-2.5 text-right">Income</th>
@@ -542,21 +542,21 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
                       <th className="px-4 py-2.5 text-right">Profit</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-border/70">
                     {report.timeSeries.map((bucket) => (
-                      <tr key={bucket.period}>
-                        <td className="px-4 py-2.5 font-mono text-xs text-slate-700">
+                      <tr key={bucket.period} className="hover:bg-muted/40">
+                        <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground tabular-nums">
                           {bucket.label}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-emerald-700">
+                        <td className="px-4 py-2.5 text-right font-mono text-success tabular-nums">
                           {centsToLkr(bucket.incomeCents)}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-rose-700">
+                        <td className="px-4 py-2.5 text-right font-mono text-destructive tabular-nums">
                           {centsToLkr(bucket.expensesCents)}
                         </td>
                         <td
-                          className={`px-4 py-2.5 text-right font-mono font-semibold ${
-                            bucket.profitCents >= 0 ? 'text-slate-900' : 'text-rose-700'
+                          className={`px-4 py-2.5 text-right font-mono font-semibold tabular-nums ${
+                            bucket.profitCents >= 0 ? 'text-foreground' : 'text-destructive'
                           }`}
                         >
                           {centsToLkr(bucket.profitCents)}

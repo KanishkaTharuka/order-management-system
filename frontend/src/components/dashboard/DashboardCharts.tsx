@@ -41,13 +41,13 @@ export function IncomeExpenseComposedChart({ data }: { data: SeriesChartPoint[] 
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
 
-  const gridColor = isDark ? '#243041' : '#E5E7EB';
-  const axisColor = isDark ? '#9CA3AF' : '#6B7280';
-  const tooltipBg = isDark ? '#18202B' : '#FFFFFF';
-  const tooltipBorder = isDark ? '#243041' : '#E5E7EB';
-  const tooltipText = isDark ? '#E5E7EB' : '#111827';
-  const incomeColor = isDark ? '#22C55E' : '#16A34A';
-  const expenseColor = isDark ? '#EF4444' : '#B91C1C';
+  const gridColor = isDark ? '#1E293B' : '#E2E8F0';
+  const axisColor = isDark ? '#94A3B8' : '#64748B';
+  const tooltipBg = isDark ? '#171E27' : '#FFFFFF';
+  const tooltipBorder = isDark ? '#1E293B' : '#E2E8F0';
+  const tooltipText = isDark ? '#F1F5F9' : '#0F172A';
+  const incomeColor = isDark ? '#34D399' : '#059669';
+  const expenseColor = isDark ? '#F87171' : '#DC2626';
   const profitColor = isDark ? '#F85249' : '#ED352B';
 
   return (
@@ -72,7 +72,7 @@ export function IncomeExpenseComposedChart({ data }: { data: SeriesChartPoint[] 
             contentStyle={{
               backgroundColor: tooltipBg,
               borderColor: tooltipBorder,
-              borderRadius: '10px',
+              borderRadius: '8px',
               color: tooltipText,
               fontSize: '12px',
               boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.16)',
@@ -90,14 +90,14 @@ export function IncomeExpenseComposedChart({ data }: { data: SeriesChartPoint[] 
             name="Income"
             fill={incomeColor}
             radius={[4, 4, 0, 0]}
-            maxBarSize={28}
+            maxBarSize={26}
           />
           <Bar
             dataKey="expensesLkr"
             name="Expenses"
             fill={expenseColor}
             radius={[4, 4, 0, 0]}
-            maxBarSize={28}
+            maxBarSize={26}
           />
           <Line
             type="monotone"
@@ -124,9 +124,9 @@ export function ExpenseCategoryDonutChart({
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
 
-  const tooltipBg = isDark ? '#18202B' : '#FFFFFF';
-  const tooltipBorder = isDark ? '#243041' : '#E5E7EB';
-  const tooltipText = isDark ? '#E5E7EB' : '#111827';
+  const tooltipBg = isDark ? '#171E27' : '#FFFFFF';
+  const tooltipBorder = isDark ? '#1E293B' : '#E2E8F0';
+  const tooltipText = isDark ? '#F1F5F9' : '#0F172A';
 
   return (
     <div className="h-52 w-full min-w-0">
@@ -136,10 +136,10 @@ export function ExpenseCategoryDonutChart({
             data={data}
             dataKey="valueLkr"
             nameKey="category"
-            innerRadius={50}
+            innerRadius={52}
             outerRadius={78}
             paddingAngle={2}
-            stroke={isDark ? '#121821' : '#FFFFFF'}
+            stroke={isDark ? '#11161D' : '#FFFFFF'}
             strokeWidth={2}
           >
             {data.map((entry, idx) => (
@@ -150,7 +150,7 @@ export function ExpenseCategoryDonutChart({
             contentStyle={{
               backgroundColor: tooltipBg,
               borderColor: tooltipBorder,
-              borderRadius: '10px',
+              borderRadius: '8px',
               color: tooltipText,
               fontSize: '12px',
               boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.16)',

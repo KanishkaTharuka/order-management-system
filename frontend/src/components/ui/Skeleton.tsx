@@ -10,3 +10,19 @@ export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>
     />
   );
 }
+
+export function SkeletonLoader({
+  rows = 5,
+  className,
+}: {
+  rows?: number;
+  className?: string;
+}) {
+  return (
+    <div className={cn('space-y-2.5', className)} aria-hidden="true">
+      {Array.from({ length: rows }).map((_, idx) => (
+        <Skeleton key={idx} className="h-10 w-full" />
+      ))}
+    </div>
+  );
+}

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { ReturnConditionBadge, StatusBadge } from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
-import { ConfirmDialog, Dialog } from '@/components/ui/Dialog';
+import { ConfirmDialog, SlideOverDrawer } from '@/components/ui/Dialog';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';
 import { OrderUpdatePatch } from '@/hooks/useTomsStore';
 import {
@@ -280,17 +280,103 @@ export function OrderDetailModal({
     }
   };
 
+  const footerActions = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap gap-1.5">
+        {!isDispatchLocked &&
+          order.status !== 'CONTACTING_CUSTOMER' &&
+          order.status !== 'CONFIRMED' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isSaving}
+              onClick={handleSubmit((values) => void submitForm(values, 'CONTACTING_CUSTOMER'))}
+            >
+              <PhoneCall className="h-3.5 w-3.5" />
+              Mark Contacting
+            </Button>
+          )}
+
+        {!isDispatchLocked && order.status !== 'CONFIRMED' && (
+          <Button
+            type="button"
+            size="sm"
+            variant="success"
+            disabled={isSaving}
+            onClick={handleSubmit((values) => void submitForm(values, 'CONFIRMED'))}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Confirm Order
+          </Button>
+        )}
+
+        {!isDispatchLocked && order.status !== 'DISPATCHED' && (
+          <Button
+            type="button"
+            size="sm"
+            variant="primary"
+            disabled={isSaving}
+            onClick={handleSubmit((values) => void submitForm(values, 'DISPATCHED'))}
+          >
+            <Truck className="h-3.5 w-3.5" />
+            Dispatch Order
+          </Button>
+        )}
+
+        {!isDispatchLocked && order.status !== 'CANCELLED' && (
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            disabled={isSaving}
+            onClick={() => setConfirmCancelOpen(true)}
+          >
+            <XCircle className="h-3.5 w-3.5" />
+            Cancel Order
+          </Button>
+        )}
+
+        {canMarkReturned && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isSaving || isReturning}
+            onClick={() => void openReturnDialog()}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Mark as Returned
+          </Button>
+        )}
+      </div>
+
+      <div className="flex gap-2">
+        <Button type="button" size="sm" variant="ghost" disabled={isSaving} onClick={onClose}>
+          Close
+        </Button>
+        {!isReturnedLocked && (
+          <Button type="submit" size="sm" form="order-detail-form" loading={isSaving}>
+            <Save className="h-3.5 w-3.5" />
+            {isSaving ? 'Saving...' : 'Save Changes'}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <>
-      <Dialog
+      <SlideOverDrawer
         open={Boolean(order)}
         onClose={onClose}
         title={`Order ${order.orderId}`}
         description={`Imported ${formatDateTime(order.importedDate)} • Last updated ${formatDateTime(order.updatedDate)}`}
-        maxWidthClass="max-w-3xl"
+        widthClass="max-w-[620px]"
+        footer={footerActions}
       >
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 p-3.5">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={order.status} />
               <span className="text-xs text-muted-foreground tabular-nums">
@@ -321,7 +407,7 @@ export function OrderDetailModal({
           </div>
 
           {isReturnedLocked ? (
-            <div className="space-y-1.5 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-xs text-orange-950 dark:border-orange-800/60 dark:bg-orange-950/40 dark:text-orange-200">
+            <div className="space-y-1.5 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs text-foreground">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">
                   Returned orders are locked and cannot be edited.
@@ -330,9 +416,9 @@ export function OrderDetailModal({
                   <ReturnConditionBadge condition={order.returnCondition} />
                 )}
               </div>
-              <p className="text-orange-800 dark:text-orange-300 tabular-nums">
+              <p className="text-muted-foreground tabular-nums">
                 Return courier fee:{' '}
-                <span className="font-semibold">
+                <span className="font-semibold text-foreground">
                   {formatCurrencyLKR((order.returnCourierFeeCents ?? 0) / 100)}
                 </span>
                 {order.returnedAt ? ` • Returned ${formatDateTime(order.returnedAt)}` : ''}
@@ -340,7 +426,7 @@ export function OrderDetailModal({
               </p>
             </div>
           ) : isDispatchLocked ? (
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs font-medium text-indigo-900 dark:border-indigo-800/60 dark:bg-indigo-950/40 dark:text-indigo-200">
+            <div className="rounded-xl border border-info-border bg-info-soft px-4 py-3 text-xs font-medium text-foreground">
               Dispatched orders are locked. Use Mark as Returned if the customer returns this order.
             </div>
           ) : null}
@@ -348,17 +434,17 @@ export function OrderDetailModal({
           {saveError && (
             <div
               role="alert"
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft p-3.5 text-xs text-foreground"
             >
               <div className="flex items-start gap-2">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <div>
                   <p className="font-semibold">
                     {saveError.isConflict
                       ? `Sync Conflict (Latest server version: #${order.version})`
                       : 'Unable to Save Changes'}
                   </p>
-                  <p className="mt-0.5 opacity-90">{saveError.message}</p>
+                  <p className="mt-0.5 text-muted-foreground">{saveError.message}</p>
                 </div>
               </div>
               {saveError.isConflict && (
@@ -371,274 +457,219 @@ export function OrderDetailModal({
           )}
 
           <form
+            id="order-detail-form"
             onSubmit={handleSubmit((values) => void submitForm(values))}
-            className="space-y-4"
+            className="space-y-5"
           >
-            <fieldset disabled={isReturnedLocked} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">Customer Name</label>
-                  <Input {...register('customerName')} className="mt-1" />
-                  {errors.customerName && (
-                    <p className="mt-1 text-xs text-destructive">{errors.customerName.message}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">Primary Phone</label>
-                  <Input {...register('phoneNumber')} className="mt-1 font-mono tabular-nums" />
-                  {errors.phoneNumber && (
-                    <p className="mt-1 text-xs text-destructive">{errors.phoneNumber.message}</p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">
-                    Secondary Phone
-                  </label>
-                  <Input
-                    {...register('secondaryPhoneNumber')}
-                    placeholder="Optional"
-                    className="mt-1 font-mono tabular-nums"
-                  />
-                  {errors.secondaryPhoneNumber && (
-                    <p className="mt-1 text-xs text-destructive">
-                      {errors.secondaryPhoneNumber.message}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-muted-foreground">Delivery Address</label>
-                <Input {...register('address')} className="mt-1" />
-                {errors.address && (
-                  <p className="mt-1 text-xs text-destructive">{errors.address.message}</p>
-                )}
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">Province</label>
-                  <Select
-                    {...register('province', {
-                      onChange: () => {
-                        setValue('district', '');
-                        setValue('city', '');
-                      },
-                    })}
-                    className="mt-1"
-                  >
-                    <option value="">Select Province</option>
-                    {selectedProvince === 'Unassigned' && (
-                      <option value="Unassigned">Unassigned</option>
+            <fieldset disabled={isReturnedLocked} className="space-y-5">
+              {/* 1. Customer & Contact Details */}
+              <div className="space-y-3 rounded-xl border border-border bg-background/50 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Customer &amp; Contact Details
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">Customer Name</label>
+                    <Input {...register('customerName')} className="mt-1" />
+                    {errors.customerName && (
+                      <p className="mt-1 text-xs text-destructive">{errors.customerName.message}</p>
                     )}
-                    {provinces.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </Select>
-                  {errors.province && (
-                    <p className="mt-1 text-xs text-destructive">{errors.province.message}</p>
-                  )}
-                </div>
+                  </div>
 
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">District</label>
-                  <Select
-                    {...register('district', {
-                      onChange: () => setValue('city', ''),
-                    })}
-                    className="mt-1"
-                  >
-                    <option value="">Select District</option>
-                    {selectedDistrict === 'Unassigned' && (
-                      <option value="Unassigned">Unassigned</option>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">Primary Phone</label>
+                    <Input {...register('phoneNumber')} className="mt-1 font-mono tabular-nums" />
+                    {errors.phoneNumber && (
+                      <p className="mt-1 text-xs text-destructive">{errors.phoneNumber.message}</p>
                     )}
-                    {districts.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </Select>
-                  {errors.district && (
-                    <p className="mt-1 text-xs text-destructive">{errors.district.message}</p>
-                  )}
-                </div>
+                  </div>
 
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">City / Town</label>
-                  <Select {...register('city')} className="mt-1">
-                    <option value="">Select City / Town</option>
-                    {watch('city') === 'Unassigned' && (
-                      <option value="Unassigned">Unassigned</option>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">
+                      Secondary Phone
+                    </label>
+                    <Input
+                      {...register('secondaryPhoneNumber')}
+                      placeholder="Optional"
+                      className="mt-1 font-mono tabular-nums"
+                    />
+                    {errors.secondaryPhoneNumber && (
+                      <p className="mt-1 text-xs text-destructive">
+                        {errors.secondaryPhoneNumber.message}
+                      </p>
                     )}
-                    {cities.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </Select>
-                  {errors.city && (
-                    <p className="mt-1 text-xs text-destructive">{errors.city.message}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Delivery Address & Location */}
+              <div className="space-y-3 rounded-xl border border-border bg-background/50 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Delivery Address &amp; Location
+                </h3>
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Delivery Address</label>
+                  <Input {...register('address')} className="mt-1" />
+                  {errors.address && (
+                    <p className="mt-1 text-xs text-destructive">{errors.address.message}</p>
                   )}
                 </div>
-              </div>
 
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">Product</label>
-                  <Input value={order.product} disabled className="mt-1" />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">Quantity</label>
-                  <Input
-                    type="number"
-                    min={1}
-                    disabled={isDispatchLocked}
-                    {...register('quantity')}
-                    className="mt-1 tabular-nums"
-                  />
-                  {errors.quantity && (
-                    <p className="mt-1 text-xs text-destructive">{errors.quantity.message}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-muted-foreground">
-                    Order Amount (LKR) — {formatCurrencyLKR(order.orderAmount)}
-                  </label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    disabled={isDispatchLocked}
-                    {...register('orderAmount')}
-                    className="mt-1 tabular-nums"
-                  />
-                  {errors.orderAmount && (
-                    <p className="mt-1 text-xs text-destructive">{errors.orderAmount.message}</p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-muted-foreground">Call Outcome</label>
-                <Select {...register('callOutcome')} className="mt-1">
-                  {CALL_OUTCOMES.map((outcome) => (
-                    <option key={outcome} value={outcome}>
-                      {CALL_OUTCOME_LABELS[outcome]}
-                    </option>
-                  ))}
-                </Select>
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Note: Failed or unanswered call outcomes keep the order pending — never auto-cancelled.
-                </p>
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-muted-foreground">
-                  Call &amp; Delivery Notes
-                </label>
-                <Textarea
-                  {...register('notes')}
-                  placeholder="Record call attempts, customer delivery instructions, or landmarks..."
-                  className="mt-1"
-                />
-                {errors.notes && (
-                  <p className="mt-1 text-xs text-destructive">{errors.notes.message}</p>
-                )}
-              </div>
-
-              {order.status === 'CANCELLED' && order.cancellationReason && (
-                <div className="rounded-lg border border-destructive-border bg-destructive-soft px-3 py-2 text-xs text-destructive">
-                  <span className="font-semibold">Cancellation Reason:</span>{' '}
-                  {order.cancellationReason}
-                </div>
-              )}
-            </fieldset>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
-              <div className="flex flex-wrap gap-2">
-                {!isDispatchLocked &&
-                  order.status !== 'CONTACTING_CUSTOMER' &&
-                  order.status !== 'CONFIRMED' && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isSaving}
-                      onClick={handleSubmit((values) =>
-                        void submitForm(values, 'CONTACTING_CUSTOMER'),
-                      )}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">Province</label>
+                    <Select
+                      {...register('province', {
+                        onChange: () => {
+                          setValue('district', '');
+                          setValue('city', '');
+                        },
+                      })}
+                      className="mt-1"
                     >
-                      <PhoneCall className="h-4 w-4" />
-                      Mark Contacting
-                    </Button>
+                      <option value="">Select Province</option>
+                      {selectedProvince === 'Unassigned' && (
+                        <option value="Unassigned">Unassigned</option>
+                      )}
+                      {provinces.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </Select>
+                    {errors.province && (
+                      <p className="mt-1 text-xs text-destructive">{errors.province.message}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">District</label>
+                    <Select
+                      {...register('district', {
+                        onChange: () => setValue('city', ''),
+                      })}
+                      className="mt-1"
+                    >
+                      <option value="">Select District</option>
+                      {selectedDistrict === 'Unassigned' && (
+                        <option value="Unassigned">Unassigned</option>
+                      )}
+                      {districts.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </Select>
+                    {errors.district && (
+                      <p className="mt-1 text-xs text-destructive">{errors.district.message}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">City / Town</label>
+                    <Select {...register('city')} className="mt-1">
+                      <option value="">Select City / Town</option>
+                      {watch('city') === 'Unassigned' && (
+                        <option value="Unassigned">Unassigned</option>
+                      )}
+                      {cities.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </Select>
+                    {errors.city && (
+                      <p className="mt-1 text-xs text-destructive">{errors.city.message}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Order & Financial Information */}
+              <div className="space-y-3 rounded-xl border border-border bg-background/50 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Order &amp; Financial Information
+                </h3>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">Product</label>
+                    <Input value={order.product} disabled className="mt-1" />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">Quantity</label>
+                    <Input
+                      type="number"
+                      min={1}
+                      disabled={isDispatchLocked}
+                      {...register('quantity')}
+                      className="mt-1 tabular-nums"
+                    />
+                    {errors.quantity && (
+                      <p className="mt-1 text-xs text-destructive">{errors.quantity.message}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground">
+                      Order Amount (LKR) — {formatCurrencyLKR(order.orderAmount)}
+                    </label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      disabled={isDispatchLocked}
+                      {...register('orderAmount')}
+                      className="mt-1 tabular-nums"
+                    />
+                    {errors.orderAmount && (
+                      <p className="mt-1 text-xs text-destructive">{errors.orderAmount.message}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Call Outcome & Notes */}
+              <div className="space-y-3 rounded-xl border border-border bg-background/50 p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Notes &amp; Call History
+                </h3>
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">Call Outcome</label>
+                  <Select {...register('callOutcome')} className="mt-1">
+                    {CALL_OUTCOMES.map((outcome) => (
+                      <option key={outcome} value={outcome}>
+                        {CALL_OUTCOME_LABELS[outcome]}
+                      </option>
+                    ))}
+                  </Select>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Note: Failed or unanswered call outcomes keep the order pending — never auto-cancelled.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Call &amp; Delivery Notes
+                  </label>
+                  <Textarea
+                    {...register('notes')}
+                    placeholder="Record call attempts, customer delivery instructions, or landmarks..."
+                    className="mt-1"
+                  />
+                  {errors.notes && (
+                    <p className="mt-1 text-xs text-destructive">{errors.notes.message}</p>
                   )}
+                </div>
 
-                {!isDispatchLocked && order.status !== 'CONFIRMED' && (
-                  <Button
-                    type="button"
-                    variant="success"
-                    disabled={isSaving}
-                    onClick={handleSubmit((values) => void submitForm(values, 'CONFIRMED'))}
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    Confirm Order
-                  </Button>
-                )}
-
-                {!isDispatchLocked && order.status !== 'DISPATCHED' && (
-                  <Button
-                    type="button"
-                    variant="primary"
-                    disabled={isSaving}
-                    onClick={handleSubmit((values) => void submitForm(values, 'DISPATCHED'))}
-                  >
-                    <Truck className="h-4 w-4" />
-                    Dispatch Order
-                  </Button>
-                )}
-
-                {!isDispatchLocked && order.status !== 'CANCELLED' && (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={isSaving}
-                    onClick={() => setConfirmCancelOpen(true)}
-                  >
-                    <XCircle className="h-4 w-4" />
-                    Cancel Order
-                  </Button>
-                )}
-
-                {canMarkReturned && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isSaving || isReturning}
-                    onClick={() => void openReturnDialog()}
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    Mark as Returned
-                  </Button>
+                {order.status === 'CANCELLED' && order.cancellationReason && (
+                  <div className="rounded-lg border border-destructive-border bg-destructive-soft px-3 py-2 text-xs text-destructive">
+                    <span className="font-semibold">Cancellation Reason:</span>{' '}
+                    {order.cancellationReason}
+                  </div>
                 )}
               </div>
-
-              <div className="flex gap-2">
-                <Button type="button" variant="ghost" disabled={isSaving} onClick={onClose}>
-                  Close
-                </Button>
-                {!isReturnedLocked && (
-                  <Button type="submit" loading={isSaving}>
-                    <Save className="h-4 w-4" />
-                    {isSaving ? 'Saving...' : 'Save Changes'}
-                  </Button>
-                )}
-              </div>
-            </div>
+            </fieldset>
           </form>
         </div>
-      </Dialog>
+      </SlideOverDrawer>
 
       <ConfirmDialog
         open={confirmCancelOpen}

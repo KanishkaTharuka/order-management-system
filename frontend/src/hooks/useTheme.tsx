@@ -28,6 +28,8 @@ function applyThemeToDocument(resolved: ResolvedTheme) {
   } else {
     root.classList.remove('dark');
   }
+  root.dataset.theme = resolved;
+  root.style.colorScheme = resolved;
 }
 
 interface ThemeContextValue {
@@ -60,6 +62,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
+    const nextResolved: ResolvedTheme = next === 'system' ? getSystemTheme() : next;
+    applyThemeToDocument(nextResolved);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {

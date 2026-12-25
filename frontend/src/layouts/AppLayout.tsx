@@ -17,6 +17,7 @@ interface AppLayoutProps {
   lastSyncedAt: string;
   onRefresh: () => void;
   onLockApp: () => void;
+  onOpenCommandPalette?: () => void;
   children: ReactNode;
 }
 
@@ -35,6 +36,7 @@ export function AppLayout({
   lastSyncedAt,
   onRefresh,
   onLockApp,
+  onOpenCommandPalette,
   children,
 }: AppLayoutProps) {
   return (
@@ -58,8 +60,11 @@ export function AppLayout({
           dbConnected={dbConnected}
           isRefreshing={isRefreshing}
           lastSyncedAt={lastSyncedAt}
+          counts={counts}
           onRefresh={onRefresh}
           onLockApp={onLockApp}
+          onOpenCommandPalette={onOpenCommandPalette}
+          onOpenPending={() => onSelectSection('pending')}
           onOpenSettings={() => onSelectSection('settings')}
           onOpenAbout={onOpenAbout}
         />

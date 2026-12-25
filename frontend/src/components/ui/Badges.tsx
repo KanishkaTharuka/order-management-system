@@ -14,13 +14,10 @@ export type BadgeVariant = 'neutral' | 'brand' | 'success' | 'warning' | 'danger
 const badgeVariants: Record<BadgeVariant, string> = {
   neutral: 'border-border bg-muted text-muted-foreground',
   brand: 'border-brand-border bg-brand-soft text-brand',
-  success:
-    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300',
-  warning:
-    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300',
-  danger:
-    'border-red-200 bg-red-50 text-red-800 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300',
-  info: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-300',
+  success: 'border-success-border bg-success-soft text-success',
+  warning: 'border-warning-border bg-warning-soft text-warning',
+  danger: 'border-destructive-border bg-destructive-soft text-destructive',
+  info: 'border-info-border bg-info-soft text-info',
 };
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -31,7 +28,7 @@ export function Badge({ variant = 'neutral', className, ...props }: BadgeProps) 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
         badgeVariants[variant],
         className,
       )}
@@ -41,41 +38,36 @@ export function Badge({ variant = 'neutral', className, ...props }: BadgeProps) 
 }
 
 const statusStyles: Record<OrderStatus, string> = {
-  PENDING:
-    'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
-  CONTACTING_CUSTOMER:
-    'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
-  CONFIRMED:
-    'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
+  PENDING: 'border-warning-border bg-warning-soft text-warning',
+  CONTACTING_CUSTOMER: 'border-info-border bg-info-soft text-info',
+  CONFIRMED: 'border-success-border bg-success-soft text-success',
   DISPATCHED:
-    'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60',
+    'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300',
   RETURNED:
-    'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800/60',
-  CANCELLED:
-    'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
+    'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/60 dark:bg-orange-950/50 dark:text-orange-300',
+  CANCELLED: 'border-destructive-border bg-destructive-soft text-destructive',
 };
 
 const statusDotColors: Record<OrderStatus, string> = {
-  PENDING: 'bg-amber-500',
-  CONTACTING_CUSTOMER: 'bg-blue-500',
-  CONFIRMED: 'bg-emerald-500',
-  DISPATCHED: 'bg-indigo-500',
-  RETURNED: 'bg-orange-500',
-  CANCELLED: 'bg-rose-500',
+  PENDING: 'bg-warning',
+  CONTACTING_CUSTOMER: 'bg-info',
+  CONFIRMED: 'bg-success',
+  DISPATCHED: 'bg-indigo-500 dark:bg-indigo-400',
+  RETURNED: 'bg-orange-500 dark:bg-orange-400',
+  CANCELLED: 'bg-destructive',
 };
 
 const priorityStyles: Record<OrderPriority, string> = {
-  HIGH: 'bg-red-50 text-red-800 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800/60',
-  MEDIUM:
-    'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
-  LOW: 'bg-muted text-muted-foreground border-border',
+  HIGH: 'border-destructive-border bg-destructive-soft text-destructive',
+  MEDIUM: 'border-warning-border bg-warning-soft text-warning',
+  LOW: 'border-border bg-muted text-muted-foreground',
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
         statusStyles[status],
       )}
     >
@@ -108,11 +100,11 @@ export function CallOutcomeBadge({ outcome }: { outcome: CallOutcome }) {
 
 export function ReturnConditionBadge({ condition }: { condition: 'RESELLABLE' | 'DAMAGED' }) {
   return condition === 'DAMAGED' ? (
-    <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 whitespace-nowrap dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-300">
+    <span className="inline-flex items-center rounded-md border border-destructive-border bg-destructive-soft px-2 py-0.5 text-[11px] font-semibold text-destructive whitespace-nowrap">
       Return Loss (Damaged)
     </span>
   ) : (
-    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 whitespace-nowrap dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+    <span className="inline-flex items-center rounded-md border border-success-border bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success whitespace-nowrap">
       Resellable Return
     </span>
   );

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { OrderRecord, OrderStatus, PinStatusResponse } from '@toms/shared';
 import { Database } from 'lucide-react';
 import { PinLockScreen } from '@/components/auth/PinLockScreen';
+import { CommandPalette } from '@/components/layout/CommandPalette';
 import { DashboardView } from '@/components/dashboard/DashboardView';
 import { ExportExcelView } from '@/components/import-export/ExportExcelView';
 import {
@@ -148,6 +149,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
   const [pageSize, setPageSize] = useState(10);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [createOrderOpen, setCreateOrderOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [updatingOrderIds, setUpdatingOrderIds] = useState<string[]>([]);
   const [density, setDensity] = useState<TableDensity>(() => loadTableDensity());
   const [columnVisibility, setColumnVisibility] = useState<OrderColumnVisibility>(() =>
@@ -166,6 +168,18 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
         // Keep locked safely if status check fails
       });
   }, [initialUnlocked]);
+
+  useEffect(() => {
+    if (!isUnlocked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isUnlocked]);
 
   const lockedStatusForTab: OrderStatus | null = useMemo(() => {
     switch (activeSection) {
@@ -489,14 +503,15 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
       lastSyncedAt={lastSyncedAt}
       onRefresh={() => void handleRefresh()}
       onLockApp={() => void handleLockApp()}
+      onOpenCommandPalette={() => setCommandPaletteOpen(true)}
     >
       {!dbConnected && activeSection !== 'settings' && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft p-4 text-sm text-foreground">
           <div className="flex items-center gap-2.5">
-            <Database className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <Database className="h-5 w-5 shrink-0 text-warning" />
             <div>
               <p className="font-semibold">Database Connection Issue</p>
-              <p className="text-xs opacity-90">{dbMessage}</p>
+              <p className="text-xs text-muted-foreground">{dbMessage}</p>
             </div>
           </div>
           <Button size="sm" variant="outline" onClick={() => handleSelectSection('settings')}>
@@ -819,6 +834,33 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             if (!window.tomsAPI) return { ok: false, error: 'Available in desktop app only.' };
             return window.tomsAPI.changePin(curr, next);
           }}
+          locations={locations}
+          onAddLocation={(province, district, city) => {
+            addLocation(province, district, city)
+              .then(() =>
+                addToast({
+                  type: 'success',
+                  title: 'Location saved',
+                  description: `${province} → ${district} → ${city}`,
+                }),
+              )
+              .catch((err) =>
+                addToast({
+                  type: 'error',
+                  title: 'Unable to save location',
+                  description: err instanceof Error ? err.message : 'Request failed.',
+                }),
+              );
+          }}
+          onToggleLocationActive={(id) => {
+            toggleLocationActive(id).catch((err) =>
+              addToast({
+                type: 'error',
+                title: 'Update failed',
+                description: err instanceof Error ? err.message : 'Unable to update location.',
+              }),
+            );
+          }}
           onToast={(type, title, description) => addToast({ type, title, description })}
         />
       )}
@@ -862,6 +904,14 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             throw err;
           }
         }}
+      />
+      <CommandPalette
+        open={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        onNavigate={handleSelectSection}
+        onCreateOrder={() => setCreateOrderOpen(true)}
+        onRefresh={() => void handleRefresh()}
+        onLockApp={() => void handleLockApp()}
       />
     </AppLayout>
   );

@@ -321,8 +321,8 @@ export function FinanceEntriesView({
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Add {label}</h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="text-base font-semibold text-foreground">Add {label}</h2>
+            <p className="text-xs text-muted-foreground">
               Record a manual {label.toLowerCase()} entry in LKR (Asia/Colombo date).
             </p>
           </div>
@@ -332,19 +332,19 @@ export function FinanceEntriesView({
           </Button>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleCreateSubmit(onCreateSubmit)} className="grid gap-3 sm:grid-cols-5">
-            <div>
-              <label htmlFor={`${type}-date`} className="mb-1 block text-xs font-medium text-slate-600">
+          <form onSubmit={handleCreateSubmit(onCreateSubmit)} className="grid grid-cols-1 gap-4 md:grid-cols-12">
+            <div className="md:col-span-2">
+              <label htmlFor={`${type}-date`} className="mb-1.5 block text-xs font-medium text-muted-foreground">
                 Date
               </label>
-              <Input id={`${type}-date`} type="date" {...registerCreate('date')} />
+              <Input id={`${type}-date`} type="date" {...registerCreate('date')} className="tabular-nums" />
               {createErrors.date && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.date.message}</p>
+                <p className="mt-1 text-xs text-destructive">{createErrors.date.message}</p>
               )}
             </div>
 
-            <div>
-              <label htmlFor={`${type}-category`} className="mb-1 block text-xs font-medium text-slate-600">
+            <div className="md:col-span-3">
+              <label htmlFor={`${type}-category`} className="mb-1.5 block text-xs font-medium text-muted-foreground">
                 Category
               </label>
               <Select id={`${type}-category`} {...registerCreate('category')}>
@@ -356,12 +356,12 @@ export function FinanceEntriesView({
                 ))}
               </Select>
               {createErrors.category && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.category.message}</p>
+                <p className="mt-1 text-xs text-destructive">{createErrors.category.message}</p>
               )}
             </div>
 
-            <div>
-              <label htmlFor={`${type}-amount`} className="mb-1 block text-xs font-medium text-slate-600">
+            <div className="md:col-span-2">
+              <label htmlFor={`${type}-amount`} className="mb-1.5 block text-xs font-medium text-muted-foreground">
                 Amount (LKR)
               </label>
               <Input
@@ -369,23 +369,24 @@ export function FinanceEntriesView({
                 {...registerCreate('amountLkr')}
                 inputMode="decimal"
                 placeholder="e.g., 1500.00"
+                className="tabular-nums"
               />
               {createErrors.amountLkr && (
-                <p className="mt-1 text-xs text-red-600">{createErrors.amountLkr.message}</p>
+                <p className="mt-1 text-xs text-destructive">{createErrors.amountLkr.message}</p>
               )}
             </div>
 
-            <div>
-              <label htmlFor={`${type}-note`} className="mb-1 block text-xs font-medium text-slate-600">
+            <div className="md:col-span-3">
+              <label htmlFor={`${type}-note`} className="mb-1.5 block text-xs font-medium text-muted-foreground">
                 Note (optional)
               </label>
               <Input id={`${type}-note`} {...registerCreate('note')} placeholder="Details..." />
             </div>
 
-            <div className="flex items-end">
-              <Button type="submit" className="h-9 w-full" disabled={isCreating}>
-                <Plus className="h-4 w-4" />
-                {isCreating ? 'Saving...' : `Add ${label}`}
+            <div className="flex items-end md:col-span-2">
+              <Button type="submit" variant="primary" className="w-full whitespace-nowrap" loading={isCreating}>
+                <Plus className="h-4 w-4 shrink-0" />
+                <span>{isCreating ? 'Saving...' : `Add ${label}`}</span>
               </Button>
             </div>
           </form>
@@ -393,54 +394,89 @@ export function FinanceEntriesView({
       </Card>
 
       <Card>
-        <CardHeader className="space-y-3">
+        <CardHeader className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Wallet className="h-4 w-4 text-primary" />
-              <h2 className="text-base font-semibold text-gray-900">
-                {pluralLabel} ({total})
-              </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-muted/60">
+                <Wallet className={type === 'INCOME' ? 'h-4 w-4 text-success' : 'h-4 w-4 text-brand'} />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-foreground tabular-nums">
+                  {pluralLabel} ({total})
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {type === 'INCOME'
+                    ? 'Manual and order-linked income ledger'
+                    : 'Manual, ad-auto, and order expense ledger'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {(search || filterCategory || dateFrom || dateTo) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSearch('');
+                    setFilterCategory('');
+                    setDateFrom('');
+                    setDateTo('');
+                    setPage(1);
+                  }}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Clear filters
+                </Button>
+              )}
               <span
-                className="rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary"
+                className={`rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums ${
+                  type === 'INCOME'
+                    ? 'border-success-border bg-success-soft text-success'
+                    : 'border-destructive-border bg-destructive-soft text-destructive'
+                }`}
                 data-testid="filtered-total"
               >
                 Total: {formatCurrencyLKR(filteredTotalCents / 100)}
               </span>
             </div>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative w-48">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                <Input
-                  aria-label={`Search ${pluralLabel.toLowerCase()}`}
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Search note/category..."
-                  className="pl-9"
-                />
-              </div>
-
-              <Select
-                aria-label="Filter by category"
-                value={filterCategory}
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-border/70 pt-3">
+            <div className="relative min-w-[200px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                aria-label={`Search ${pluralLabel.toLowerCase()}`}
+                value={search}
                 onChange={(e) => {
-                  setFilterCategory(e.target.value);
+                  setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-40"
-              >
-                <option value="">All Categories</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name}
-                    {!c.isActive ? ' (Archived)' : ''}
-                  </option>
-                ))}
-              </Select>
+                placeholder="Search note or category..."
+                className="pl-9"
+              />
+            </div>
 
+            <Select
+              aria-label="Filter by category"
+              value={filterCategory}
+              onChange={(e) => {
+                setFilterCategory(e.target.value);
+                setPage(1);
+              }}
+              className="w-full sm:w-44"
+            >
+              <option value="">All Categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.name}>
+                  {c.name}
+                  {!c.isActive ? ' (Archived)' : ''}
+                </option>
+              ))}
+            </Select>
+
+            <div className="flex items-center gap-1.5">
               <Input
                 aria-label="Date from"
                 type="date"
@@ -449,8 +485,9 @@ export function FinanceEntriesView({
                   setDateFrom(e.target.value);
                   setPage(1);
                 }}
-                className="w-36"
+                className="w-36 tabular-nums"
               />
+              <span className="text-xs text-muted-foreground">to</span>
               <Input
                 aria-label="Date to"
                 type="date"
@@ -459,30 +496,30 @@ export function FinanceEntriesView({
                   setDateTo(e.target.value);
                   setPage(1);
                 }}
-                className="w-36"
+                className="w-36 tabular-nums"
               />
-
-              <Select
-                aria-label="Sort entries"
-                value={sortBy}
-                onChange={(e) => {
-                  setSortBy(e.target.value as 'NEWEST' | 'OLDEST' | 'HIGHEST_AMOUNT');
-                  setPage(1);
-                }}
-                className="w-36"
-              >
-                <option value="NEWEST">Newest First</option>
-                <option value="OLDEST">Oldest First</option>
-                <option value="HIGHEST_AMOUNT">Highest Amount</option>
-              </Select>
             </div>
+
+            <Select
+              aria-label="Sort entries"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value as 'NEWEST' | 'OLDEST' | 'HIGHEST_AMOUNT');
+                setPage(1);
+              }}
+              className="w-full sm:w-40"
+            >
+              <option value="NEWEST">Newest First</option>
+              <option value="OLDEST">Oldest First</option>
+              <option value="HIGHEST_AMOUNT">Highest Amount</option>
+            </Select>
           </div>
         </CardHeader>
 
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+              <thead className="border-b border-border bg-muted/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Category</th>
@@ -492,16 +529,16 @@ export function FinanceEntriesView({
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border/70">
                 {loading && entries.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">
                       Loading...
                     </td>
                   </tr>
                 ) : entries.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted-foreground">
                       <div className="flex flex-col items-center gap-2">
                         <span>No {pluralLabel.toLowerCase()} recorded yet.</span>
                         <Button
@@ -520,21 +557,21 @@ export function FinanceEntriesView({
                     const locked =
                       entry.source === 'ORDER_DISPATCH' || entry.source === 'ORDER_RETURN';
                     return (
-                      <tr key={entry.id} className="hover:bg-slate-50">
-                        <td className="px-4 py-2.5 text-slate-700">{entry.date}</td>
-                        <td className="px-4 py-2.5 font-medium text-slate-900">
+                      <tr key={entry.id} className="hover:bg-muted/50">
+                        <td className="px-4 py-2.5 text-muted-foreground tabular-nums">{entry.date}</td>
+                        <td className="px-4 py-2.5 font-medium text-foreground">
                           <div className="flex items-center gap-2">
                             <span>{entry.category}</span>
                             {entry.isReversal && (
-                              <span className="inline-flex rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                              <span className="inline-flex rounded-md border border-destructive-border bg-destructive-soft px-2 py-0.5 text-[11px] font-semibold text-destructive">
                                 Reversal
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 text-xs text-slate-500">{entry.note || '—'}</td>
+                        <td className="px-4 py-2.5 text-xs text-muted-foreground">{entry.note || '—'}</td>
                         <td className="px-4 py-2.5">
-                          <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                          <span className="inline-flex rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                             {entry.source === 'MANUAL'
                               ? 'Manual'
                               : entry.source === 'AD_AUTO'
@@ -545,11 +582,15 @@ export function FinanceEntriesView({
                           </span>
                         </td>
                         <td
-                          className={`px-4 py-2.5 text-right font-medium tabular-nums ${
-                            entry.isReversal ? 'text-rose-700' : 'text-slate-900'
+                          className={`px-4 py-2.5 text-right font-semibold tabular-nums ${
+                            entry.isReversal
+                              ? 'text-destructive'
+                              : type === 'INCOME'
+                                ? 'text-success'
+                                : 'text-destructive'
                           }`}
                         >
-                          {entry.isReversal ? '-' : ''}
+                          {entry.isReversal ? '-' : type === 'INCOME' ? '+' : '-'}
                           {formatCurrencyLKR(entry.amountCents / 100)}
                         </td>
                         <td className="px-4 py-2.5 text-right">
@@ -568,7 +609,7 @@ export function FinanceEntriesView({
                                 size="sm"
                                 onClick={() => setDeletingEntry(entry)}
                               >
-                                <Trash2 className="h-3.5 w-3.5 text-red-600" />
+                                <Trash2 className="h-3.5 w-3.5 text-destructive" />
                                 Delete
                               </Button>
                             </div>
@@ -582,7 +623,7 @@ export function FinanceEntriesView({
             </table>
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
             <span>
               Page {page} of {totalPages}
             </span>
@@ -620,16 +661,16 @@ export function FinanceEntriesView({
           {editingEntry?.source !== 'AD_AUTO' && (
             <>
               <div>
-                <label htmlFor="edit-entry-date" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="edit-entry-date" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Date
                 </label>
-                <Input id="edit-entry-date" type="date" {...registerEdit('date')} />
+                <Input id="edit-entry-date" type="date" {...registerEdit('date')} className="tabular-nums" />
                 {editErrors.date && (
-                  <p className="mt-1 text-xs text-red-600">{editErrors.date.message}</p>
+                  <p className="mt-1 text-xs text-destructive">{editErrors.date.message}</p>
                 )}
               </div>
               <div>
-                <label htmlFor="edit-entry-category" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="edit-entry-category" className="mb-1 block text-xs font-medium text-muted-foreground">
                   Category
                 </label>
                 <Select id="edit-entry-category" {...registerEdit('category')}>
@@ -644,17 +685,17 @@ export function FinanceEntriesView({
           )}
 
           <div>
-            <label htmlFor="edit-entry-amount" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="edit-entry-amount" className="mb-1 block text-xs font-medium text-muted-foreground">
               Amount (LKR)
             </label>
-            <Input id="edit-entry-amount" {...registerEdit('amountLkr')} inputMode="decimal" />
+            <Input id="edit-entry-amount" {...registerEdit('amountLkr')} inputMode="decimal" className="tabular-nums" />
             {editErrors.amountLkr && (
-              <p className="mt-1 text-xs text-red-600">{editErrors.amountLkr.message}</p>
+              <p className="mt-1 text-xs text-destructive">{editErrors.amountLkr.message}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="edit-entry-note" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="edit-entry-note" className="mb-1 block text-xs font-medium text-muted-foreground">
               Note
             </label>
             <Textarea id="edit-entry-note" {...registerEdit('note')} />
@@ -678,7 +719,7 @@ export function FinanceEntriesView({
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-muted-foreground">
             Delete this {label.toLowerCase()} entry ({deletingEntry?.category} ·{' '}
             {deletingEntry ? formatCurrencyLKR(deletingEntry.amountCents / 100) : ''}) on{' '}
             {deletingEntry?.date}?
@@ -715,7 +756,7 @@ export function FinanceEntriesView({
             </Button>
           </div>
 
-          <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+          <div className="divide-y divide-border/70 rounded-lg border border-border">
             {categories.map((cat) => (
               <div key={cat.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                 <div className="flex items-center gap-2">
@@ -726,12 +767,12 @@ export function FinanceEntriesView({
                       className="h-8 w-44"
                     />
                   ) : (
-                    <span className={cat.isActive ? 'font-medium text-slate-900' : 'text-slate-400 line-through'}>
+                    <span className={cat.isActive ? 'font-medium text-foreground' : 'text-muted-foreground line-through'}>
                       {cat.name}
                     </span>
                   )}
                   {cat.isSystem && (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                    <span className="rounded-md border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                       System
                     </span>
                   )}

@@ -18,6 +18,7 @@ import {
   saveOrderColumnVisibility,
 } from '@/components/orders/orderColumns';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { Button } from '@/components/ui/Button';
 import { DEV_SAMPLE_LOCATIONS, DEV_SAMPLE_ORDERS } from '@/data/devSampleData';
 import { DEFAULT_ORDER_FILTERS } from '@/hooks/useTomsStore';
 import { THEME_STORAGE_KEY, ThemeProvider } from '@/hooks/useTheme';
@@ -223,6 +224,49 @@ describe('UI Redesign: Theme, Column Customization & Phone Cell', () => {
     expect(screen.getByRole('button', { name: 'Toggle filters' })).toHaveAttribute(
       'aria-expanded',
       'true',
+    );
+  });
+
+  it('preserves Button foreground text color classes alongside custom text-13 size class', () => {
+    render(
+      <div>
+        <Button variant="primary">Primary Action</Button>
+        <Button variant="secondary">Secondary Action</Button>
+        <Button variant="outline">Outline Action</Button>
+        <Button variant="ghost">Ghost Action</Button>
+        <Button variant="destructive">Destructive Action</Button>
+        <Button variant="success">Success Action</Button>
+      </div>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Primary Action' })).toHaveClass(
+      'bg-primary',
+      'text-primary-foreground',
+      'text-13',
+    );
+    expect(screen.getByRole('button', { name: 'Secondary Action' })).toHaveClass(
+      'bg-secondary',
+      'text-secondary-foreground',
+      'text-13',
+    );
+    expect(screen.getByRole('button', { name: 'Outline Action' })).toHaveClass(
+      'bg-surface',
+      'text-foreground',
+      'text-13',
+    );
+    expect(screen.getByRole('button', { name: 'Ghost Action' })).toHaveClass(
+      'text-muted-foreground',
+      'text-13',
+    );
+    expect(screen.getByRole('button', { name: 'Destructive Action' })).toHaveClass(
+      'bg-destructive',
+      'text-destructive-foreground',
+      'text-13',
+    );
+    expect(screen.getByRole('button', { name: 'Success Action' })).toHaveClass(
+      'bg-success',
+      'text-success-foreground',
+      'text-13',
     );
   });
 });

@@ -111,10 +111,10 @@ export function FinanceSettingsView({ runtimeConfig, onToast }: FinanceSettingsV
     <Card className="max-w-xl">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 text-primary" />
-          <h2 className="text-base font-semibold text-slate-900">Default Per-Order Costs</h2>
+          <SlidersHorizontal className="h-4 w-4 text-brand" />
+          <h2 className="text-base font-semibold text-foreground">Default Per-Order Costs</h2>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted-foreground">
           Used automatically when orders become DISPATCHED (Step 4). Changing these values never
           affects past entries.
         </p>
@@ -122,36 +122,37 @@ export function FinanceSettingsView({ runtimeConfig, onToast }: FinanceSettingsV
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <label htmlFor="packaging-cost" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="packaging-cost" className="mb-1 block text-xs font-medium text-muted-foreground">
               Packaging Cost per Order (LKR)
             </label>
-            <Input id="packaging-cost" {...register('packagingCostLkr')} inputMode="decimal" />
+            <Input id="packaging-cost" {...register('packagingCostLkr')} inputMode="decimal" className="tabular-nums" />
             {errors.packagingCostLkr && (
-              <p className="mt-1 text-xs text-red-600">{errors.packagingCostLkr.message}</p>
+              <p className="mt-1 text-xs text-destructive">{errors.packagingCostLkr.message}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="shipping-fee" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="shipping-fee" className="mb-1 block text-xs font-medium text-muted-foreground">
               Customer Shipping Fee / Courier Cost (LKR)
             </label>
-            <Input id="shipping-fee" {...register('shippingFeeLkr')} inputMode="decimal" />
+            <Input id="shipping-fee" {...register('shippingFeeLkr')} inputMode="decimal" className="tabular-nums" />
             {errors.shippingFeeLkr && (
-              <p className="mt-1 text-xs text-red-600">{errors.shippingFeeLkr.message}</p>
+              <p className="mt-1 text-xs text-destructive">{errors.shippingFeeLkr.message}</p>
             )}
           </div>
 
           <div>
-            <label htmlFor="low-stock-threshold" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="low-stock-threshold" className="mb-1 block text-xs font-medium text-muted-foreground">
               Low stock alert level
             </label>
             <Input
               id="low-stock-threshold"
               {...register('lowStockThreshold')}
               inputMode="numeric"
+              className="tabular-nums"
             />
             {errors.lowStockThreshold && (
-              <p className="mt-1 text-xs text-red-600">{errors.lowStockThreshold.message}</p>
+              <p className="mt-1 text-xs text-destructive">{errors.lowStockThreshold.message}</p>
             )}
           </div>
 

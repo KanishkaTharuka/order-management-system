@@ -243,32 +243,38 @@ export function ImportOrdersView({
         ].map((item) => (
           <div
             key={item.num}
-            className={`rounded-xl border p-3.5 ${
+            className={`rounded-xl border p-3.5 transition-colors ${
               step === item.num
-                ? 'border-primary bg-primary-soft'
+                ? 'border-brand-border bg-brand-soft'
                 : step > item.num
-                  ? 'border-emerald-200 bg-emerald-50/60'
-                  : 'border-slate-200 bg-white'
+                  ? 'border-success-border bg-success-soft'
+                  : 'border-border bg-surface'
             }`}
           >
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Step {item.num}
             </p>
-            <p className="mt-0.5 text-sm font-semibold text-slate-900">{item.title}</p>
-            <p className="text-xs text-slate-600">{item.desc}</p>
+            <p className="mt-0.5 text-sm font-semibold text-foreground">{item.title}</p>
+            <p className="text-xs text-muted-foreground">{item.desc}</p>
           </div>
         ))}
       </div>
 
       {step === 1 && (
         <Card>
-          <CardHeader>
-            <h2 className="text-base font-semibold text-slate-900">Lead form / Excel import</h2>
-            <p className="text-xs text-slate-500">
-              Supports Apple Numbers (<code>.numbers</code>), Excel (<code>.xlsx</code>,{' '}
-              <code>.xls</code>), and CSV (<code>.csv</code>). Raw files are parsed locally and never
-              stored in the database.
-            </p>
+          <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-foreground">Lead form / Excel import</h2>
+              <p className="text-xs text-muted-foreground">
+                Supports Apple Numbers (<code>.numbers</code>), Excel (<code>.xlsx</code>,{' '}
+                <code>.xls</code>), and CSV (<code>.csv</code>). Raw files are parsed locally and never
+                stored in the database.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={onNavigateHistory}>
+              <History className="h-3.5 w-3.5" />
+              Import History
+            </Button>
           </CardHeader>
           <CardContent className="space-y-4">
             <input
@@ -307,10 +313,10 @@ export function ImportOrdersView({
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-foreground">
                 Configure Worksheet &amp; Column Mapping — {inspectData.fileName}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground tabular-nums">
                 {inspectData.totalRows} data rows detected. Required fields are marked with *.
               </p>
             </div>
@@ -321,7 +327,7 @@ export function ImportOrdersView({
           <CardContent className="space-y-5">
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label className="text-xs font-semibold text-slate-700">Worksheet</label>
+                <label className="text-xs font-semibold text-muted-foreground">Worksheet</label>
                 <Select
                   value={selectedSheet}
                   onChange={(e) => void inspectFile(inspectData.filePath, e.target.value)}
@@ -336,7 +342,9 @@ export function ImportOrdersView({
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700">Default Product (if unmapped)</label>
+                <label className="text-xs font-semibold text-muted-foreground">
+                  Default Product (if unmapped)
+                </label>
                 <Input
                   value={defaultProduct}
                   onChange={(e) => setDefaultProduct(e.target.value)}
@@ -346,8 +354,8 @@ export function ImportOrdersView({
             </div>
 
             {inspectData.presets.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                <span className="font-semibold text-slate-700">Load Saved Preset:</span>
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/60 p-3 text-xs">
+                <span className="font-semibold text-foreground">Load Saved Preset:</span>
                 {inspectData.presets.map((preset) => (
                   <Button
                     key={preset.id}
@@ -365,13 +373,13 @@ export function ImportOrdersView({
               {TARGET_FIELDS.map((field) => (
                 <div
                   key={field.key}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-border bg-background/40 p-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900">
-                      {field.label} {field.required && <span className="text-red-600">*</span>}
+                    <p className="text-xs font-semibold text-foreground">
+                      {field.label} {field.required && <span className="text-destructive">*</span>}
                     </p>
-                    <p className="truncate text-[11px] text-slate-500">{field.hint}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{field.hint}</p>
                   </div>
                   <Select
                     aria-label={`Map ${field.label}`}
@@ -395,7 +403,7 @@ export function ImportOrdersView({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               <div className="flex items-center gap-2">
                 <Input
                   value={presetName}
@@ -427,10 +435,10 @@ export function ImportOrdersView({
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-foreground">
                 Import Validation Summary — {previewData.fileName}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground">
                 Review valid, invalid, and duplicate rows before confirming. Existing orders are
                 never overwritten silently.
               </p>
@@ -456,46 +464,54 @@ export function ImportOrdersView({
               <button
                 type="button"
                 onClick={() => setPreviewFilter('ALL')}
-                className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-left"
+                className="rounded-lg border border-border bg-muted/50 p-3 text-left transition-colors hover:bg-muted"
               >
-                <p className="text-xs text-slate-500">Total Non-Empty Rows</p>
-                <p className="text-xl font-bold text-slate-900">{previewData.totalRows}</p>
+                <p className="text-xs text-muted-foreground">Total Non-Empty Rows</p>
+                <p className="text-xl font-bold text-foreground tabular-nums">
+                  {previewData.totalRows}
+                </p>
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewFilter('VALID')}
-                className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-left"
+                className="rounded-lg border border-success-border bg-success-soft p-3 text-left transition-opacity hover:opacity-90"
               >
-                <p className="text-xs text-emerald-700">Valid (Will Import)</p>
-                <p className="text-xl font-bold text-emerald-800">{previewData.validCount}</p>
+                <p className="text-xs text-success">Valid (Will Import)</p>
+                <p className="text-xl font-bold text-success tabular-nums">
+                  {previewData.validCount}
+                </p>
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewFilter('INVALID')}
-                className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-left"
+                className="rounded-lg border border-destructive-border bg-destructive-soft p-3 text-left transition-opacity hover:opacity-90"
               >
-                <p className="text-xs text-rose-700">Invalid (Skipped)</p>
-                <p className="text-xl font-bold text-rose-800">{previewData.invalidCount}</p>
+                <p className="text-xs text-destructive">Invalid (Skipped)</p>
+                <p className="text-xl font-bold text-destructive tabular-nums">
+                  {previewData.invalidCount}
+                </p>
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewFilter('DUPLICATE')}
-                className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-left"
+                className="rounded-lg border border-warning-border bg-warning-soft p-3 text-left transition-opacity hover:opacity-90"
               >
-                <p className="text-xs text-amber-700">Duplicates (Skipped)</p>
-                <p className="text-xl font-bold text-amber-800">{previewData.duplicateCount}</p>
+                <p className="text-xs text-warning">Duplicates (Skipped)</p>
+                <p className="text-xl font-bold text-warning tabular-nums">
+                  {previewData.duplicateCount}
+                </p>
               </button>
             </div>
 
             {previewData.emptyRowsSkipped > 0 && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted-foreground tabular-nums">
                 Skipped {previewData.emptyRowsSkipped} blank row(s).
               </p>
             )}
 
-            <div className="max-h-[420px] overflow-auto rounded-lg border border-slate-200">
+            <div className="max-h-[420px] overflow-auto rounded-lg border border-border">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 font-semibold uppercase text-slate-600">
+                <thead className="sticky top-0 border-b border-border bg-muted/90 font-semibold uppercase text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th className="px-3 py-2.5">Row</th>
                     <th className="px-3 py-2.5">Check</th>
@@ -507,33 +523,37 @@ export function ImportOrdersView({
                     <th className="px-3 py-2.5">Reason / Details</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-border/70">
                   {visiblePreviewRows.map((row) => (
-                    <tr key={row.rowNumber} className="hover:bg-slate-50">
-                      <td className="px-3 py-2 font-mono">{row.rowNumber}</td>
+                    <tr key={row.rowNumber} className="hover:bg-muted/50">
+                      <td className="px-3 py-2 font-mono tabular-nums">{row.rowNumber}</td>
                       <td className="px-3 py-2">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 font-semibold ${
+                          className={`inline-flex rounded-md border px-2 py-0.5 font-semibold ${
                             row.status === 'VALID'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'border-success-border bg-success-soft text-success'
                               : row.status === 'DUPLICATE'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-rose-100 text-rose-800'
+                                ? 'border-warning-border bg-warning-soft text-warning'
+                                : 'border-destructive-border bg-destructive-soft text-destructive'
                           }`}
                         >
                           {row.status}
                         </span>
                       </td>
-                      <td className="px-3 py-2 font-mono">{row.orderId || '—'}</td>
-                      <td className="px-3 py-2 font-medium">{row.customerName || '—'}</td>
-                      <td className="px-3 py-2 font-mono">{row.phoneNumber || '—'}</td>
+                      <td className="px-3 py-2 font-mono tabular-nums">{row.orderId || '—'}</td>
+                      <td className="px-3 py-2 font-medium text-foreground">
+                        {row.customerName || '—'}
+                      </td>
+                      <td className="px-3 py-2 font-mono tabular-nums">
+                        {row.phoneNumber || '—'}
+                      </td>
                       <td className="px-3 py-2">
                         {row.district} / {row.city}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 tabular-nums">
                         {row.product} (×{row.quantity}) • {formatCurrencyLKR(row.orderAmount)}
                       </td>
-                      <td className="px-3 py-2 text-slate-600">
+                      <td className="px-3 py-2 text-muted-foreground">
                         {row.errors.length > 0
                           ? row.errors.join('; ')
                           : row.duplicateReason ?? 'Ready'}
@@ -550,19 +570,19 @@ export function ImportOrdersView({
       {step === 4 && commitResult && (
         <Card>
           <CardContent className="p-8 text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
-            <h2 className="mt-3 text-xl font-bold text-slate-900">Import Completed</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Saved <span className="font-semibold">{commitResult.importedCount}</span> new orders
-              from <span className="font-mono">{commitResult.batch.sourceFilename}</span> into
+            <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
+            <h2 className="mt-3 text-xl font-bold text-foreground">Import Completed</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Saved <span className="font-semibold text-foreground">{commitResult.importedCount}</span> new orders
+              from <span className="font-mono text-foreground">{commitResult.batch.sourceFilename}</span> into
               the local database.
             </p>
-            <div className="mx-auto mt-4 flex max-w-md justify-center gap-6 text-xs text-slate-600">
+            <div className="mx-auto mt-4 flex max-w-md justify-center gap-6 text-xs text-muted-foreground tabular-nums">
               <span>Invalid skipped: {commitResult.skippedInvalidCount}</span>
               <span>Duplicates skipped: {commitResult.skippedDuplicateCount}</span>
             </div>
             {(commitResult.skippedInvalidCount > 0 || commitResult.skippedDuplicateCount > 0) && (
-              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-amber-700">
+              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-warning">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Skipped rows were logged in Import History without modifying existing orders.
               </p>
@@ -591,15 +611,15 @@ export function ImportHistoryView({ batches }: { batches: ImportBatchRecord[] })
   return (
     <Card>
       <CardHeader>
-        <h2 className="text-base font-semibold text-slate-900">Import Batch History</h2>
-        <p className="text-xs text-slate-500">
+        <h2 className="text-base font-semibold text-foreground">Import Batch History</h2>
+        <p className="text-xs text-muted-foreground">
           Audit log of imported order files (original files are not stored in the database).
         </p>
       </CardHeader>
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+            <thead className="border-b border-border bg-muted/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Import Date</th>
                 <th className="px-4 py-3">Source Filename</th>
@@ -611,35 +631,35 @@ export function ImportHistoryView({ batches }: { batches: ImportBatchRecord[] })
                 <th className="px-4 py-3">Result</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border/70">
               {batches.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-xs text-slate-500">
+                  <td colSpan={8} className="px-4 py-8 text-center text-xs text-muted-foreground">
                     No files have been imported yet.
                   </td>
                 </tr>
               ) : (
                 batches.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3 text-xs text-slate-600">
+                  <tr key={b.id} className="hover:bg-muted/50">
+                    <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums">
                       {formatDateTime(b.importedAt)}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs font-medium text-slate-900">
+                    <td className="px-4 py-3 font-mono text-xs font-medium text-foreground">
                       {b.sourceFilename}
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-700">{b.sheetName}</td>
-                    <td className="px-4 py-3 text-xs font-medium">{b.totalRows}</td>
-                    <td className="px-4 py-3 text-xs font-semibold text-emerald-700">
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{b.sheetName}</td>
+                    <td className="px-4 py-3 text-xs font-medium tabular-nums">{b.totalRows}</td>
+                    <td className="px-4 py-3 text-xs font-semibold text-success tabular-nums">
                       {b.importedCount}
                     </td>
-                    <td className="px-4 py-3 text-xs font-semibold text-rose-700">
+                    <td className="px-4 py-3 text-xs font-semibold text-destructive tabular-nums">
                       {b.failedCount}
                     </td>
-                    <td className="px-4 py-3 text-xs font-semibold text-amber-700">
+                    <td className="px-4 py-3 text-xs font-semibold text-warning tabular-nums">
                       {b.duplicateCount}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                      <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
                         {b.status}
                       </span>
                     </td>
