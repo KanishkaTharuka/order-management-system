@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { OrderRecord, OrderStatus, PinStatusResponse } from '@toms/shared';
-import { Database, Plus } from 'lucide-react';
+import { Database } from 'lucide-react';
 import { PinLockScreen } from '@/components/auth/PinLockScreen';
 import { DashboardView } from '@/components/dashboard/DashboardView';
 import { ExportExcelView } from '@/components/import-export/ExportExcelView';
@@ -21,6 +21,18 @@ import { CreateOrderModal } from '@/components/orders/CreateOrderModal';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
 import { OrderFilterToolbar } from '@/components/orders/OrderFilterToolbar';
 import { OrdersTable } from '@/components/orders/OrdersTable';
+import {
+  ALL_ORDER_COLUMNS_VISIBLE,
+  DEFAULT_ORDER_COLUMN_VISIBILITY,
+  loadOrderColumnVisibility,
+  loadTableDensity,
+  OrderColumnId,
+  OrderColumnVisibility,
+  saveOrderColumnVisibility,
+  saveTableDensity,
+  TableDensity,
+} from '@/components/orders/orderColumns';
+import { ThemeProvider } from '@/hooks/useTheme';
 import { SetupWizard } from '@/components/onboarding/SetupWizard';
 import { SettingsTab, SettingsView } from '@/components/settings/SettingsView';
 import { Button } from '@/components/ui/Button';
@@ -137,6 +149,10 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [createOrderOpen, setCreateOrderOpen] = useState(false);
   const [updatingOrderIds, setUpdatingOrderIds] = useState<string[]>([]);
+  const [density, setDensity] = useState<TableDensity>(() => loadTableDensity());
+  const [columnVisibility, setColumnVisibility] = useState<OrderColumnVisibility>(() =>
+    loadOrderColumnVisibility('default'),
+  );
 
   useEffect(() => {
     if (initialUnlocked || !window.tomsAPI) return;
@@ -236,13 +252,48 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     setPage(1);
   }, []);
 
+  const columnUserKey = profile.companyName?.trim() || 'default';
+
+  useEffect(() => {
+    setColumnVisibility(loadOrderColumnVisibility(columnUserKey));
+  }, [columnUserKey]);
+
+  const handleToggleColumn = useCallback(
+    (id: OrderColumnId) => {
+      setColumnVisibility((prev) => {
+        if (id === 'customerName' || id === 'status') return prev;
+        const next = { ...prev, [id]: !prev[id] };
+        saveOrderColumnVisibility(next, columnUserKey);
+        return next;
+      });
+    },
+    [columnUserKey],
+  );
+
+  const handleResetColumns = useCallback(() => {
+    const next = { ...DEFAULT_ORDER_COLUMN_VISIBILITY };
+    setColumnVisibility(next);
+    saveOrderColumnVisibility(next, columnUserKey);
+  }, [columnUserKey]);
+
+  const handleShowAllColumns = useCallback(() => {
+    const next = { ...ALL_ORDER_COLUMNS_VISIBLE };
+    setColumnVisibility(next);
+    saveOrderColumnVisibility(next, columnUserKey);
+  }, [columnUserKey]);
+
+  const handleChangeDensity = useCallback((next: TableDensity) => {
+    setDensity(next);
+    saveTableDensity(next);
+  }, []);
+
   const handleCopyPhone = useCallback(
     async (phone: string) => {
       try {
         await navigator.clipboard.writeText(phone);
         addToast({
           type: 'success',
-          title: 'Phone number copied',
+          title: 'Copied',
           description: `${phone} copied to clipboard.`,
         });
       } catch {
@@ -440,12 +491,12 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
       onLockApp={() => void handleLockApp()}
     >
       {!dbConnected && activeSection !== 'settings' && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <div className="flex items-center gap-2.5">
-            <Database className="h-5 w-5 shrink-0 text-amber-600" />
+            <Database className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
             <div>
               <p className="font-semibold">Database Connection Issue</p>
-              <p className="text-xs text-amber-800">{dbMessage}</p>
+              <p className="text-xs opacity-90">{dbMessage}</p>
             </div>
           </div>
           <Button size="sm" variant="outline" onClick={() => handleSelectSection('settings')}>
@@ -472,23 +523,22 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
 
       {isOrderTableSection && (
         <div className="space-y-4">
-          <div className="flex justify-end">
-            <Button
-              size="sm"
-              onClick={() => setCreateOrderOpen(true)}
-              disabled={!dbConnected}
-            >
-              <Plus className="h-4 w-4" />
-              Add Manual Order
-            </Button>
-          </div>
           <OrderFilterToolbar
+            title={meta.title}
             filters={effectiveFilters}
             onChange={handleFiltersChange}
             onReset={() => handleFiltersChange(DEFAULT_ORDER_FILTERS)}
             locations={locations}
             products={products}
             hideStatusFilter={Boolean(lockedStatusForTab)}
+            columnVisibility={columnVisibility}
+            onToggleColumn={handleToggleColumn}
+            onResetColumns={handleResetColumns}
+            onShowAllColumns={handleShowAllColumns}
+            density={density}
+            onChangeDensity={handleChangeDensity}
+            onAddOrder={() => setCreateOrderOpen(true)}
+            addOrderDisabled={!dbConnected}
           />
           <OrdersTable
             orders={orders}
@@ -510,6 +560,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             onChangeStatus={(id, status) => void handleStatusChange(id, status)}
             onCopyPhone={(phone) => void handleCopyPhone(phone)}
             updatingOrderIds={updatingOrderIds}
+            columnVisibility={columnVisibility}
+            density={density}
           />
         </div>
       )}
@@ -817,9 +869,11 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
 
 export function App({ initialUnlocked = false }: { initialUnlocked?: boolean }) {
   return (
-    <ToastProvider>
-      <TomsWorkspace initialUnlocked={initialUnlocked} />
-    </ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <TomsWorkspace initialUnlocked={initialUnlocked} />
+      </ToastProvider>
+    </ThemeProvider>
   );
 }
 

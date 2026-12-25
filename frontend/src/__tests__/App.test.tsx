@@ -190,6 +190,7 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
       expect(screen.getByText('Nuwan Bandara')).toBeInTheDocument();
     });
 
+    await user.click(screen.getByRole('button', { name: 'Toggle filters' }));
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'PENDING');
     await user.selectOptions(screen.getByLabelText('Filter by district'), 'Kandy');
 

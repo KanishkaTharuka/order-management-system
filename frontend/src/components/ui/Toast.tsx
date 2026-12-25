@@ -44,29 +44,29 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             className={cn(
-              'flex items-start gap-3 rounded-xl border bg-white p-3.5 shadow-lg',
-              toast.type === 'success' && 'border-emerald-200',
-              toast.type === 'error' && 'border-red-200',
-              toast.type === 'info' && 'border-primary-border',
+              'flex items-start gap-3 rounded-xl border bg-elevated p-3.5 text-foreground shadow-popover transition-all duration-150',
+              toast.type === 'success' && 'border-emerald-200 dark:border-emerald-800/60',
+              toast.type === 'error' && 'border-destructive-border',
+              toast.type === 'info' && 'border-border',
             )}
           >
             {toast.type === 'success' && (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             )}
             {toast.type === 'error' && (
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
             )}
-            {toast.type === 'info' && <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />}
+            {toast.type === 'info' && <Info className="mt-0.5 h-5 w-5 shrink-0 text-brand" />}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-gray-900">{toast.title}</p>
+              <p className="text-sm font-semibold text-foreground">{toast.title}</p>
               {toast.description && (
-                <p className="mt-0.5 text-xs text-gray-600">{toast.description}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{toast.description}</p>
               )}
             </div>
             <button
               type="button"
               onClick={() => dismiss(toast.id)}
-              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               aria-label="Dismiss notification"
             >
               <X className="h-4 w-4" />

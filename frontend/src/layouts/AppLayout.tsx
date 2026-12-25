@@ -38,7 +38,7 @@ export function AppLayout({
   children,
 }: AppLayoutProps) {
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background">
+    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
       <Sidebar
         activeSection={activeSection}
         onSelect={onSelectSection}
@@ -60,8 +60,12 @@ export function AppLayout({
           lastSyncedAt={lastSyncedAt}
           onRefresh={onRefresh}
           onLockApp={onLockApp}
+          onOpenSettings={() => onSelectSection('settings')}
+          onOpenAbout={onOpenAbout}
         />
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-5 lg:p-6">
+          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+        </main>
       </div>
     </div>
   );

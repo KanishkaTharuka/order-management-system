@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-table';
 import {
   AlertCircle,
+  ArrowUpDown,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -21,19 +22,20 @@ import {
   OrderRecord,
   OrderStatus,
 } from '@toms/shared';
-import { CallOutcomeBadge, ReturnConditionBadge } from '@/components/ui/Badges';
+import {
+  CallOutcomeBadge,
+  PriorityBadge,
+  ReturnConditionBadge,
+} from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Select } from '@/components/ui/FormControls';
-import { formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
-
-const ROW_STATUS_CLASSES: Record<OrderStatus, string> = {
-  PENDING: 'bg-amber-50/70 hover:bg-amber-100/70',
-  CONTACTING_CUSTOMER: 'bg-blue-50/70 hover:bg-blue-100/70',
-  CONFIRMED: 'bg-emerald-50/70 hover:bg-emerald-100/70',
-  DISPATCHED: 'bg-indigo-50/70 hover:bg-indigo-100/70',
-  RETURNED: 'bg-orange-50/70 hover:bg-orange-100/70',
-  CANCELLED: 'bg-rose-50/70 hover:bg-rose-100/70',
-};
+import { cn, formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
+import {
+  DEFAULT_ORDER_COLUMN_VISIBILITY,
+  OrderColumnVisibility,
+  TableDensity,
+} from './orderColumns';
 
 interface OrdersTableProps {
   orders: OrderRecord[];
@@ -52,6 +54,8 @@ interface OrdersTableProps {
   onChangeStatus: (orderId: string, status: OrderStatus) => void;
   onCopyPhone: (phone: string) => void;
   updatingOrderIds?: string[];
+  columnVisibility?: OrderColumnVisibility;
+  density?: TableDensity;
 }
 
 export function OrdersTable({
@@ -71,150 +75,326 @@ export function OrdersTable({
   onChangeStatus,
   onCopyPhone,
   updatingOrderIds = [],
+  columnVisibility = DEFAULT_ORDER_COLUMN_VISIBILITY,
+  density = 'comfortable',
 }: OrdersTableProps) {
-  const columns = useMemo<ColumnDef<OrderRecord>[]>(
-    () => [
+  const isCompact = density === 'compact';
+  const cellPadding = isCompact ? 'px-3 py-2' : 'px-4 py-3';
+  const headPadding = isCompact ? 'px-3 py-2.5' : 'px-4 py-3';
+
+  const columns = useMemo<ColumnDef<OrderRecord>[]>(() => {
+    const allDefs: Array<{ id: string; def: ColumnDef<OrderRecord> }> = [
       {
-        accessorKey: 'orderId',
-        header: 'Order ID',
-        cell: ({ row }) => (
-          <span className="font-mono text-xs font-semibold text-slate-800">
-            {row.original.orderId}
-          </span>
-        ),
+        id: 'customerName',
+        def: {
+          id: 'customerName',
+          accessorKey: 'customerName',
+          header: 'Customer',
+          cell: ({ row }) => (
+            <div className="min-w-[160px] max-w-[220px]">
+              <p className="truncate font-medium text-foreground" title={row.original.customerName}>
+                {row.original.customerName}
+              </p>
+              {!columnVisibility.address && row.original.address && (
+                <p
+                  className="truncate text-xs text-muted-foreground"
+                  title={row.original.address}
+                >
+                  {row.original.address}
+                </p>
+              )}
+            </div>
+          ),
+        },
       },
       {
-        accessorKey: 'customerName',
-        header: 'Customer',
-        cell: ({ row }) => (
-          <div className="min-w-[140px]">
-            <p className="font-medium text-slate-900">{row.original.customerName}</p>
-            <p className="max-w-[190px] truncate text-xs text-slate-500" title={row.original.address}>
-              {row.original.address}
-            </p>
-          </div>
-        ),
-      },
-      {
-        accessorKey: 'phoneNumber',
-        header: 'Phone',
-        cell: ({ row }) => (
-          <div className="flex items-center gap-1.5">
-            <span className="font-mono text-xs font-medium text-slate-800">
-              {row.original.phoneNumber}
+        id: 'orderId',
+        def: {
+          id: 'orderId',
+          accessorKey: 'orderId',
+          header: 'Order ID',
+          cell: ({ row }) => (
+            <span className="whitespace-nowrap font-mono text-xs font-medium text-foreground tabular-nums">
+              {row.original.orderId}
             </span>
-            <button
-              type="button"
-              onClick={() => onCopyPhone(row.original.phoneNumber)}
-              title="Copy phone number"
-              aria-label={`Copy phone ${row.original.phoneNumber}`}
-              className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          ),
+        },
+      },
+      {
+        id: 'phoneNumber',
+        def: {
+          id: 'phoneNumber',
+          accessorKey: 'phoneNumber',
+          header: 'Phone',
+          cell: ({ row }) => (
+            <div
+              className="group/phone min-w-[165px]"
+              onClick={(e) => e.stopPropagation()}
             >
-              <Copy className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ),
-      },
-      {
-        id: 'location',
-        header: 'District / City',
-        cell: ({ row }) => (
-          <div className="min-w-[110px]">
-            <p className="text-xs font-medium text-slate-800">{row.original.district}</p>
-            <p className="text-xs text-slate-500">{row.original.city}</p>
-          </div>
-        ),
-      },
-      {
-        accessorKey: 'product',
-        header: 'Product & Amount',
-        cell: ({ row }) => (
-          <div className="min-w-[150px]">
-            <p className="text-xs font-medium text-slate-900">
-              {row.original.product} (×{row.original.quantity})
-            </p>
-            <p className="text-xs font-semibold text-slate-700">
-              {formatCurrencyLKR(row.original.orderAmount)}
-            </p>
-            {row.original.status === 'RETURNED' && row.original.returnCondition && (
-              <div className="mt-1">
-                <ReturnConditionBadge condition={row.original.returnCondition} />
+              <div className="flex items-center gap-1.5 whitespace-nowrap">
+                <a
+                  href={`tel:${row.original.phoneNumber}`}
+                  className="font-mono text-xs font-medium text-foreground tabular-nums hover:text-brand hover:underline"
+                  title={`Call ${row.original.phoneNumber}`}
+                >
+                  {row.original.phoneNumber}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => onCopyPhone(row.original.phoneNumber)}
+                  title="Copy phone number"
+                  aria-label={`Copy phone ${row.original.phoneNumber}`}
+                  className="rounded p-1 text-muted-foreground opacity-60 transition-opacity hover:bg-muted hover:text-foreground group-hover/phone:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
               </div>
-            )}
-          </div>
-        ),
+              {row.original.secondaryPhoneNumber && (
+                <p className="mt-0.5 whitespace-nowrap font-mono text-[11px] text-muted-foreground tabular-nums">
+                  {row.original.secondaryPhoneNumber}
+                </p>
+              )}
+            </div>
+          ),
+        },
       },
       {
-        accessorKey: 'status',
-        header: 'Status',
-        cell: ({ row }) => (
-          <Select
-            aria-label={`Change status for ${row.original.orderId}`}
-            value={row.original.status}
-            disabled={
-              updatingOrderIds.includes(row.original.id) ||
-              row.original.financeRecorded ||
-              row.original.status === 'RETURNED'
-            }
-            title={
-              row.original.status === 'RETURNED'
-                ? 'Returned orders are locked and cannot be edited.'
-                : row.original.financeRecorded
-                  ? 'Dispatched orders are locked. Open order details to mark as returned.'
-                  : undefined
-            }
-            onChange={(e) =>
-              onChangeStatus(row.original.id, e.target.value as OrderStatus)
-            }
-            className="h-8 min-w-[155px] px-2 text-xs font-medium"
-          >
-            {ORDER_STATUSES.map((st) => (
-              <option key={st} value={st}>
-                {ORDER_STATUS_LABELS[st]}
-              </option>
-            ))}
-          </Select>
-        ),
+        id: 'address',
+        def: {
+          id: 'address',
+          accessorKey: 'address',
+          header: 'Address',
+          cell: ({ row }) => (
+            <span
+              className="block max-w-[220px] truncate text-xs text-muted-foreground"
+              title={row.original.address}
+            >
+              {row.original.address}
+            </span>
+          ),
+        },
       },
       {
-        accessorKey: 'callOutcome',
-        header: 'Call Outcome',
-        cell: ({ row }) => <CallOutcomeBadge outcome={row.original.callOutcome} />,
+        id: 'district',
+        def: {
+          id: 'district',
+          accessorKey: 'district',
+          header: 'District',
+          cell: ({ row }) => (
+            <div className="min-w-[100px]">
+              <p className="text-xs font-medium text-foreground">{row.original.district}</p>
+              {!columnVisibility.city && (
+                <p className="text-[11px] text-muted-foreground">{row.original.city}</p>
+              )}
+            </div>
+          ),
+        },
       },
       {
-        accessorKey: 'updatedDate',
-        header: 'Updated',
-        cell: ({ row }) => (
-          <span className="whitespace-nowrap text-xs text-slate-500">
-            {formatDateTime(row.original.updatedDate)}
-          </span>
-        ),
+        id: 'city',
+        def: {
+          id: 'city',
+          accessorKey: 'city',
+          header: 'City',
+          cell: ({ row }) => (
+            <span className="whitespace-nowrap text-xs text-muted-foreground">
+              {row.original.city}
+            </span>
+          ),
+        },
+      },
+      {
+        id: 'product',
+        def: {
+          id: 'product',
+          accessorKey: 'product',
+          header: 'Product',
+          cell: ({ row }) => (
+            <div className="min-w-[130px] max-w-[200px]">
+              <p className="truncate text-xs font-medium text-foreground" title={row.original.product}>
+                {row.original.product}
+                {!columnVisibility.quantity && (
+                  <span className="ml-1 text-muted-foreground tabular-nums">
+                    (×{row.original.quantity})
+                  </span>
+                )}
+              </p>
+              {row.original.status === 'RETURNED' && row.original.returnCondition && (
+                <div className="mt-1">
+                  <ReturnConditionBadge condition={row.original.returnCondition} />
+                </div>
+              )}
+            </div>
+          ),
+        },
+      },
+      {
+        id: 'quantity',
+        def: {
+          id: 'quantity',
+          accessorKey: 'quantity',
+          header: 'Qty',
+          cell: ({ row }) => (
+            <span className="text-xs font-medium tabular-nums text-foreground">
+              {row.original.quantity}
+            </span>
+          ),
+        },
+      },
+      {
+        id: 'orderAmount',
+        def: {
+          id: 'orderAmount',
+          accessorKey: 'orderAmount',
+          header: 'Amount',
+          cell: ({ row }) => (
+            <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-foreground">
+              {formatCurrencyLKR(row.original.orderAmount)}
+            </span>
+          ),
+        },
+      },
+      {
+        id: 'status',
+        def: {
+          id: 'status',
+          accessorKey: 'status',
+          header: 'Status',
+          cell: ({ row }) => (
+            <div onClick={(e) => e.stopPropagation()}>
+              <Select
+                aria-label={`Change status for ${row.original.orderId}`}
+                value={row.original.status}
+                disabled={
+                  updatingOrderIds.includes(row.original.id) ||
+                  row.original.financeRecorded ||
+                  row.original.status === 'RETURNED'
+                }
+                title={
+                  row.original.status === 'RETURNED'
+                    ? 'Returned orders are locked and cannot be edited.'
+                    : row.original.financeRecorded
+                      ? 'Dispatched orders are locked. Open order details to mark as returned.'
+                      : undefined
+                }
+                onChange={(e) =>
+                  onChangeStatus(row.original.id, e.target.value as OrderStatus)
+                }
+                className="h-8 min-w-[155px] px-2 text-xs font-medium"
+              >
+                {ORDER_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {ORDER_STATUS_LABELS[st]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          ),
+        },
+      },
+      {
+        id: 'priority',
+        def: {
+          id: 'priority',
+          accessorKey: 'priority',
+          header: 'Priority',
+          cell: ({ row }) => <PriorityBadge priority={row.original.priority} />,
+        },
+      },
+      {
+        id: 'callOutcome',
+        def: {
+          id: 'callOutcome',
+          accessorKey: 'callOutcome',
+          header: 'Call Outcome',
+          cell: ({ row }) => <CallOutcomeBadge outcome={row.original.callOutcome} />,
+        },
+      },
+      {
+        id: 'notes',
+        def: {
+          id: 'notes',
+          accessorKey: 'notes',
+          header: 'Notes',
+          cell: ({ row }) => (
+            <span
+              className="block max-w-[180px] truncate text-xs text-muted-foreground"
+              title={row.original.notes}
+            >
+              {row.original.notes || '—'}
+            </span>
+          ),
+        },
+      },
+      {
+        id: 'importedDate',
+        def: {
+          id: 'importedDate',
+          accessorKey: 'importedDate',
+          header: 'Imported',
+          cell: ({ row }) => (
+            <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+              {formatDateTime(row.original.importedDate)}
+            </span>
+          ),
+        },
+      },
+      {
+        id: 'updatedDate',
+        def: {
+          id: 'updatedDate',
+          accessorKey: 'updatedDate',
+          header: () => (
+            <span className="inline-flex items-center gap-1">
+              Updated
+              <ArrowUpDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+            </span>
+          ),
+          cell: ({ row }) => (
+            <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+              {formatDateTime(row.original.updatedDate)}
+            </span>
+          ),
+        },
       },
       {
         id: 'actions',
-        header: 'Actions',
-        cell: ({ row }) => (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onSelectOrder(row.original)}
-            aria-label={`Inspect order ${row.original.orderId}`}
-          >
-            {row.original.status === 'PENDING' || row.original.status === 'CONTACTING_CUSTOMER' ? (
-              <>
-                <Phone className="h-3.5 w-3.5" /> Call / Edit
-              </>
-            ) : (
-              <>
-                <Eye className="h-3.5 w-3.5" /> Details
-              </>
-            )}
-          </Button>
-        ),
+        def: {
+          id: 'actions',
+          header: 'Actions',
+          cell: ({ row }) => (
+            <div onClick={(e) => e.stopPropagation()}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onSelectOrder(row.original)}
+                aria-label={`Inspect order ${row.original.orderId}`}
+              >
+                {row.original.status === 'PENDING' ||
+                row.original.status === 'CONTACTING_CUSTOMER' ? (
+                  <>
+                    <Phone className="h-3.5 w-3.5" /> Call / Edit
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-3.5 w-3.5" /> Details
+                  </>
+                )}
+              </Button>
+            </div>
+          ),
+        },
       },
-    ],
-    [onChangeStatus, onCopyPhone, onSelectOrder, updatingOrderIds],
-  );
+    ];
+
+    return allDefs
+      .filter((item) => {
+        if (item.id === 'actions') return true;
+        if (item.id === 'customerName' || item.id === 'status') return true;
+        return columnVisibility[item.id as keyof OrderColumnVisibility] !== false;
+      })
+      .map((item) => item.def);
+  }, [columnVisibility, onChangeStatus, onCopyPhone, onSelectOrder, updatingOrderIds]);
 
   const table = useReactTable({
     data: orders,
@@ -226,10 +406,10 @@ export function OrdersTable({
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50 p-10 text-center">
-        <AlertCircle className="h-8 w-8 text-red-600" />
-        <p className="mt-2 text-sm font-semibold text-red-900">Unable to load orders</p>
-        <p className="mt-1 max-w-md text-xs text-red-700">{error}</p>
+      <div className="flex flex-col items-center justify-center rounded-xl border border-destructive-border bg-destructive-soft p-10 text-center">
+        <AlertCircle className="h-8 w-8 text-destructive" />
+        <p className="mt-2 text-sm font-semibold text-foreground">Unable to load orders</p>
+        <p className="mt-1 max-w-md text-xs text-muted-foreground">{error}</p>
         <Button variant="outline" size="sm" onClick={onRetry} className="mt-4">
           Retry
         </Button>
@@ -239,76 +419,99 @@ export function OrdersTable({
 
   if (isLoading && orders.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-12 text-center">
-        <Loader2 className="h-7 w-7 animate-spin text-primary" />
-        <p className="mt-2 text-sm text-slate-600">Loading orders...</p>
+      <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface p-12 text-center shadow-soft">
+        <Loader2 className="h-7 w-7 animate-spin text-brand" />
+        <p className="mt-2 text-sm text-muted-foreground">Loading orders...</p>
       </div>
     );
   }
 
   if (orders.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white p-12 text-center">
-        <Inbox className="h-9 w-9 text-slate-400" />
-        <p className="mt-2 text-sm font-semibold text-slate-800">No matching orders found</p>
-        <p className="mt-1 text-xs text-slate-500">
-          Import orders from Excel or lead forms, or clear your active search and filter criteria.
-        </p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {onImportOrders && (
-            <Button size="sm" onClick={onImportOrders}>
-              Import your first orders
+      <EmptyState
+        icon={Inbox}
+        title="No matching orders found"
+        description="Import orders from Excel or lead forms, or clear your active search and filter criteria."
+        actions={
+          <>
+            {onImportOrders && (
+              <Button size="sm" onClick={onImportOrders}>
+                Import your first orders
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={onResetFilters}>
+              Reset Filters
             </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={onResetFilters}>
-            Reset Filters
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="overflow-x-auto">
+    <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-soft">
+      <div className="max-h-[68vh] overflow-auto">
         <table className="w-full border-collapse text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+          <thead className="sticky top-0 z-20 border-b border-border bg-muted/90 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th key={header.id} className="whitespace-nowrap px-4 py-3">
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(header.column.columnDef.header, header.getContext())}
-                  </th>
-                ))}
+                {headerGroup.headers.map((header) => {
+                  const isStickyCustomer = header.column.id === 'customerName';
+                  return (
+                    <th
+                      key={header.id}
+                      className={cn(
+                        'whitespace-nowrap',
+                        headPadding,
+                        isStickyCustomer &&
+                          'sticky left-0 z-30 border-r border-border bg-muted/95',
+                      )}
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(header.column.columnDef.header, header.getContext())}
+                    </th>
+                  );
+                })}
               </tr>
             ))}
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border/70">
             {table.getRowModel().rows.map((row) => (
               <tr
                 key={row.id}
-                className={ROW_STATUS_CLASSES[row.original.status] ?? 'hover:bg-slate-50/80'}
+                onClick={() => onSelectOrder(row.original)}
+                className="group cursor-pointer bg-surface transition-colors duration-150 hover:bg-muted/60"
               >
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-4 py-3 align-middle">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
+                {row.getVisibleCells().map((cell) => {
+                  const isStickyCustomer = cell.column.id === 'customerName';
+                  return (
+                    <td
+                      key={cell.id}
+                      className={cn(
+                        'align-middle',
+                        cellPadding,
+                        isStickyCustomer &&
+                          'sticky left-0 z-10 border-r border-border/70 bg-surface group-hover:bg-muted/90',
+                      )}
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-        <div>
-          Showing <span className="font-semibold text-slate-900">{orders.length}</span> of{' '}
-          <span className="font-semibold text-slate-900">{total}</span> matching{' '}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+        <div className="tabular-nums">
+          Showing <span className="font-semibold text-foreground">{orders.length}</span> of{' '}
+          <span className="font-semibold text-foreground">{total}</span> matching{' '}
           {total === 1 ? 'order' : 'orders'} • Page{' '}
-          <span className="font-semibold text-slate-900">{page}</span> of{' '}
-          <span className="font-semibold text-slate-900">{Math.max(1, totalPages)}</span>
+          <span className="font-semibold text-foreground">{page}</span> of{' '}
+          <span className="font-semibold text-foreground">{Math.max(1, totalPages)}</span>
         </div>
 
         <div className="flex items-center gap-2">

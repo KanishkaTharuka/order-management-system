@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   ArrowDownCircle,
   ArrowUpCircle,
@@ -12,6 +13,8 @@ import {
   MapPin,
   Megaphone,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   PhoneCall,
   RotateCcw,
   Settings,
@@ -66,6 +69,9 @@ interface NavItem {
   badgeKey?: keyof NavCounts;
 }
 
+const SIDEBAR_COLLAPSED_KEY = 'toms_sidebar_collapsed';
+const NARROW_BREAKPOINT_PX = 1152;
+
 const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Overview',
@@ -110,45 +116,125 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
+function readStoredCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function Sidebar({
   activeSection,
   onSelect,
   counts,
-  dbConnected,
   companyName,
   companyLogoUrl,
   onOpenAbout,
 }: SidebarProps) {
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < NARROW_BREAKPOINT_PX) {
+      return true;
+    }
+    return readStoredCollapsed();
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => {
+      if (window.innerWidth < NARROW_BREAKPOINT_PX) {
+        setCollapsed(true);
+      } else {
+        setCollapsed(readStoredCollapsed());
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
   const displayName = companyName?.trim() || APP_NAME;
   const fallbackLetter = displayName.charAt(0).toUpperCase() || 'P';
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-gray-200 bg-white">
-      <div className="flex h-16 items-center gap-3 border-b border-gray-200 px-5">
-        {companyLogoUrl ? (
-          <img
-            src={companyLogoUrl}
-            alt={displayName}
-            className="h-9 w-9 shrink-0 rounded-lg border border-gray-200 object-cover"
-          />
-        ) : (
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-            {fallbackLetter}
-          </div>
+    <aside
+      aria-label="Sidebar"
+      className={cn(
+        'flex shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-150',
+        collapsed ? 'w-[68px]' : 'w-[244px]',
+      )}
+    >
+      {/* Top logo / company */}
+      <div
+        className={cn(
+          'flex h-14 items-center border-b border-border',
+          collapsed ? 'justify-center px-2' : 'justify-between px-4',
         )}
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-gray-900">{displayName}</p>
-          <p className="truncate text-xs text-gray-500">{APP_NAME}</p>
+      >
+        <div className={cn('flex min-w-0 items-center gap-2.5', collapsed && 'justify-center')}>
+          {companyLogoUrl ? (
+            <img
+              src={companyLogoUrl}
+              alt={displayName}
+              className="h-8 w-8 shrink-0 rounded-lg border border-border object-cover"
+            />
+          ) : (
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-xs font-bold text-brand-foreground shadow-soft">
+              {fallbackLetter}
+            </div>
+          )}
+          {!collapsed && (
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold tracking-tight text-foreground">
+                {displayName}
+              </p>
+              <p className="truncate text-[11px] text-muted-foreground">{APP_NAME}</p>
+            </div>
+          )}
         </div>
+
+        {!collapsed && (
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <PanelLeftClose className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="Main navigation">
+      {/* Navigation */}
+      <nav
+        className={cn(
+          'flex-1 space-y-5 overflow-y-auto py-3',
+          collapsed ? 'px-2' : 'px-2.5',
+        )}
+        aria-label="Main navigation"
+      >
         {NAV_GROUPS.map((group) => (
           <div key={group.title}>
-            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-              {group.title}
-            </p>
-            <ul className="mt-1.5 space-y-0.5">
+            {!collapsed ? (
+              <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                {group.title}
+              </p>
+            ) : (
+              <div className="mx-2 my-1 h-px bg-border" aria-hidden="true" />
+            )}
+            <ul className="mt-1 space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeSection === item.id;
@@ -158,31 +244,43 @@ export function Sidebar({
                     <button
                       type="button"
                       onClick={() => onSelect(item.id)}
+                      title={collapsed ? item.label : undefined}
+                      aria-label={item.label}
+                      aria-current={isActive ? 'page' : undefined}
                       className={cn(
-                        'flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                        'group relative flex w-full items-center rounded-lg text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        collapsed
+                          ? 'min-h-[34px] justify-center px-2 py-1.5'
+                          : 'min-h-[34px] justify-between px-2.5 py-1.5',
                         isActive
-                          ? 'bg-primary-soft text-primary'
-                          : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
+                          ? 'bg-brand-soft font-semibold text-foreground'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                       )}
                     >
-                      <span className="flex items-center gap-2.5 truncate">
+                      {isActive && (
+                        <span
+                          className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-brand"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          'flex items-center gap-2.5 whitespace-nowrap',
+                          collapsed && 'justify-center',
+                        )}
+                      >
                         <Icon
                           className={cn(
-                            'h-4 w-4 shrink-0',
-                            isActive ? 'text-primary' : 'text-gray-400',
+                            'h-4 w-4 shrink-0 transition-colors',
+                            isActive
+                              ? 'text-brand'
+                              : 'text-muted-foreground group-hover:text-foreground',
                           )}
                         />
-                        <span className="truncate">{item.label}</span>
+                        {!collapsed && <span>{item.label}</span>}
                       </span>
-                      {count !== null && (
-                        <span
-                          className={cn(
-                            'ml-2 rounded-full px-2 py-0.5 text-xs font-semibold',
-                            isActive
-                              ? 'bg-primary/15 text-primary'
-                              : 'bg-gray-100 text-gray-600',
-                          )}
-                        >
+                      {!collapsed && count !== null && (
+                        <span className="ml-2 shrink-0 rounded-full border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
                           {count}
                         </span>
                       )}
@@ -195,32 +293,30 @@ export function Sidebar({
         ))}
       </nav>
 
-      <div className="space-y-2.5 border-t border-gray-200 p-4">
-        <div
-          className={cn(
-            'rounded-lg border px-3 py-2 text-xs',
-            dbConnected
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-              : 'border-amber-200 bg-amber-50 text-amber-900',
-          )}
-        >
-          <p className="font-semibold">
-            {dbConnected ? 'Database Ready' : 'Database Unavailable'}
-          </p>
-          <p className="mt-0.5 text-[11px] opacity-90">
-            {dbConnected
-              ? 'Local database initialized.'
-              : 'Local database is not ready.'}
-          </p>
-        </div>
-
+      {/* Bottom footer */}
+      <div className="border-t border-border p-2.5">
+        {collapsed && (
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+            className="mb-1.5 flex w-full items-center justify-center rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onOpenAbout?.()}
-          className="flex w-full items-center justify-center gap-2 rounded-lg px-2 py-1.5 text-xs text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
+          title="Powered by KaniBiz"
+          className={cn(
+            'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            collapsed ? 'justify-center' : 'justify-center',
+          )}
         >
-          <img src={kanibizLogo} alt="KaniBiz" className="h-4 w-4 rounded object-cover" />
-          <span>Powered by KaniBiz</span>
+          <img src={kanibizLogo} alt="KaniBiz" className="h-4 w-4 shrink-0 rounded object-cover" />
+          <span className={collapsed ? 'sr-only' : undefined}>Powered by KaniBiz</span>
         </button>
       </div>
     </aside>

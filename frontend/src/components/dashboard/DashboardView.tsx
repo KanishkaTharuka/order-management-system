@@ -1,34 +1,23 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
+  BarChart3,
+  Bell,
   Calendar,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Layers,
   Package,
   Percent,
+  PieChart as PieChartIcon,
   RotateCcw,
   TrendingDown,
   TrendingUp,
   Truck,
   Wallet,
 } from 'lucide-react';
-import {
-  Bar,
-  CartesianGrid,
-  Cell,
-  ComposedChart,
-  Legend,
-  Line,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import {
   DashboardDatePreset,
   DashboardOverviewResponse,
@@ -39,13 +28,48 @@ import {
   OrderStatus,
   RETURN_RATE_ALERT_THRESHOLD_PCT,
 } from '@toms/shared';
-import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { NavSectionId } from '@/components/layout/Sidebar';
 import { Button } from '@/components/ui/Button';
+import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Dialog } from '@/components/ui/Dialog';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/FormControls';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { StatCard } from '@/components/ui/StatCard';
+import { useTheme } from '@/hooks/useTheme';
 import { fetchDashboardOverviewApi } from '@/services/apiClient';
 import { getColomboPresetRange, getColomboTodayDate } from '@/utils/colomboDates';
-import { formatCurrencyLKR } from '@/utils/formatters';
-import { NavSectionId } from '@/components/layout/Sidebar';
+import { cn, formatCurrencyLKR } from '@/utils/formatters';
+
+const DONUT_COLORS_LIGHT = [
+  '#ed352b',
+  '#b91c1c',
+  '#d97706',
+  '#2563eb',
+  '#7c3aed',
+  '#0d9488',
+  '#db2777',
+  '#64748b',
+];
+
+const DONUT_COLORS_DARK = [
+  '#f85249',
+  '#ef4444',
+  '#f59e0b',
+  '#60a5fa',
+  '#a78bfa',
+  '#2dd4bf',
+  '#f472b6',
+  '#94a3b8',
+];
+
+const LazyIncomeExpenseChart = lazy(() =>
+  import('./DashboardCharts').then((m) => ({ default: m.IncomeExpenseComposedChart })),
+);
+
+const LazyExpenseDonutChart = lazy(() =>
+  import('./DashboardCharts').then((m) => ({ default: m.ExpenseCategoryDonutChart })),
+);
 
 interface DashboardViewProps {
   stats?: DashboardStats;
@@ -56,20 +80,6 @@ interface DashboardViewProps {
   onQuickFilter?: (opts: { status?: OrderStatus | 'ALL'; priority?: OrderPriority | 'ALL' }) => void;
   onSelectOrder?: (order: OrderRecord) => void;
 }
-
-const BRAND_COLOR = '#A63A5A';
-const INCOME_COLOR = '#10B981';
-const EXPENSE_COLOR = '#EF4444';
-const DONUT_COLORS = [
-  '#A63A5A',
-  '#EF4444',
-  '#F59E0B',
-  '#3B82F6',
-  '#8B5CF6',
-  '#14B8A6',
-  '#EC4899',
-  '#64748B',
-];
 
 const PRESET_OPTIONS: Array<{ id: DashboardDatePreset; label: string }> = [
   { id: 'today', label: 'Today' },
@@ -83,62 +93,18 @@ function centsToLkr(cents: number): string {
   return formatCurrencyLKR(cents / 100);
 }
 
-function formatCompactLkr(cents: number): string {
-  const rupees = cents / 100;
-  if (Math.abs(rupees) >= 1_000_000) return `Rs. ${(rupees / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(rupees) >= 1_000) return `Rs. ${(rupees / 1_000).toFixed(0)}k`;
-  return `Rs. ${rupees.toFixed(0)}`;
-}
-
-interface ChangeBadgeProps {
-  value: number | null;
-  changePct: number | null;
-  invertGood?: boolean;
-}
-
-function ChangeBadge({ value, changePct, invertGood = false }: ChangeBadgeProps) {
-  if (changePct === null) {
-    if (value !== null && value > 0) {
-      return (
-        <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-          new
-        </span>
-      );
-    }
-    return <span className="text-xs text-slate-400">-</span>;
-  }
-
-  if (changePct === 0) {
-    return <span className="text-xs font-medium text-slate-500">0%</span>;
-  }
-
-  const isUp = changePct > 0;
-  const isGood = invertGood ? !isUp : isUp;
-  const colorClass = isGood ? 'text-emerald-700 bg-emerald-50' : 'text-rose-700 bg-rose-50';
-  const Arrow = isUp ? ArrowUpRight : ArrowDownRight;
-
-  return (
-    <span
-      className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${colorClass}`}
-    >
-      <Arrow className="h-3 w-3" />
-      {Math.abs(changePct).toFixed(1)}%
-    </span>
-  );
-}
-
 function DashboardSkeleton() {
   return (
     <div className="space-y-6" data-testid="dashboard-skeleton">
-      <div className="h-24 animate-pulse rounded-xl border border-slate-200 bg-slate-100" />
+      <Skeleton className="h-24 w-full rounded-xl" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="h-24 animate-pulse rounded-xl border border-slate-200 bg-slate-100" />
+          <Skeleton key={i} className="h-28 w-full rounded-xl" />
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-72 animate-pulse rounded-xl border border-slate-200 bg-slate-100" />
+          <Skeleton key={i} className="h-72 w-full rounded-xl" />
         ))}
       </div>
     </div>
@@ -151,6 +117,9 @@ export function DashboardView({
   onNavigate,
   onQuickFilter,
 }: DashboardViewProps) {
+  const { resolvedTheme } = useTheme();
+  const donutColors = resolvedTheme === 'dark' ? DONUT_COLORS_DARK : DONUT_COLORS_LIGHT;
+
   const initialRange = useMemo(() => getColomboPresetRange('this_month'), []);
   const [preset, setPreset] = useState<DashboardDatePreset>('this_month');
   const [dateFrom, setDateFrom] = useState<string>(initialRange.dateFrom);
@@ -158,6 +127,7 @@ export function DashboardView({
   const [overview, setOverview] = useState<DashboardOverviewResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [alertsOpen, setAlertsOpen] = useState<boolean>(false);
 
   const loadOverview = useCallback(async () => {
     if (!runtimeConfig || !dbConnected) return;
@@ -198,7 +168,7 @@ export function DashboardView({
       id: string;
       title: string;
       detail: string;
-      tone: 'amber' | 'rose' | 'blue';
+      tone: 'amber' | 'danger' | 'info';
       onClick: () => void;
     }> = [];
 
@@ -217,7 +187,7 @@ export function DashboardView({
         id: 'awaiting-dispatch',
         title: `${attention.awaitingDispatchCount} confirmed order${attention.awaitingDispatchCount === 1 ? '' : 's'} waiting to be dispatched`,
         detail: 'Ready for dispatch',
-        tone: 'blue',
+        tone: 'info',
         onClick: () => onNavigate('confirmed'),
       });
     }
@@ -239,7 +209,7 @@ export function DashboardView({
         id: 'expenses-exceed-income',
         title: 'Expenses exceed income in this period',
         detail: `${centsToLkr(overview.kpis.expensesCents.value)} expenses vs ${centsToLkr(overview.kpis.incomeCents.value)} income`,
-        tone: 'rose',
+        tone: 'danger',
         onClick: () => onNavigate('expenses'),
       });
     }
@@ -248,7 +218,7 @@ export function DashboardView({
         id: 'high-return-rate',
         title: `Return rate is ${attention.returnRatePct.toFixed(1)}% (above ${RETURN_RATE_ALERT_THRESHOLD_PCT}%)`,
         detail: 'Review returned orders in this range',
-        tone: 'rose',
+        tone: 'danger',
         onClick: () => onNavigate('returned'),
       });
     }
@@ -271,6 +241,10 @@ export function DashboardView({
     }));
   }, [overview]);
 
+  const incomeSpark = useMemo(() => seriesData.map((d) => d.incomeCents), [seriesData]);
+  const expenseSpark = useMemo(() => seriesData.map((d) => d.expensesCents), [seriesData]);
+  const profitSpark = useMemo(() => seriesData.map((d) => d.profitCents), [seriesData]);
+
   const hasAnySeriesActivity = useMemo(
     () => seriesData.some((d) => d.incomeCents !== 0 || d.expensesCents !== 0),
     [seriesData],
@@ -281,10 +255,34 @@ export function DashboardView({
     const { funnel } = overview;
     const base = Math.max(funnel.total, 1);
     return [
-      { key: 'total', label: 'Imported / Total', count: funnel.total, pct: funnel.total > 0 ? 100 : 0, color: 'bg-slate-700' },
-      { key: 'confirmed', label: 'Confirmed', count: funnel.confirmed, pct: Math.round((funnel.confirmed / base) * 100), color: 'bg-blue-600' },
-      { key: 'dispatched', label: 'Dispatched', count: funnel.dispatched, pct: Math.round((funnel.dispatched / base) * 100), color: 'bg-emerald-600' },
-      { key: 'returned', label: 'Returned', count: funnel.returned, pct: Math.round((funnel.returned / base) * 100), color: 'bg-amber-600' },
+      {
+        key: 'total',
+        label: 'Imported / Total',
+        count: funnel.total,
+        pct: funnel.total > 0 ? 100 : 0,
+        color: 'bg-foreground/75',
+      },
+      {
+        key: 'confirmed',
+        label: 'Confirmed',
+        count: funnel.confirmed,
+        pct: Math.round((funnel.confirmed / base) * 100),
+        color: 'bg-blue-600 dark:bg-blue-500',
+      },
+      {
+        key: 'dispatched',
+        label: 'Dispatched',
+        count: funnel.dispatched,
+        pct: Math.round((funnel.dispatched / base) * 100),
+        color: 'bg-emerald-600 dark:bg-emerald-500',
+      },
+      {
+        key: 'returned',
+        label: 'Returned',
+        count: funnel.returned,
+        pct: Math.round((funnel.returned / base) * 100),
+        color: 'bg-amber-600 dark:bg-amber-500',
+      },
     ];
   }, [overview]);
 
@@ -316,12 +314,16 @@ export function DashboardView({
     overview.kpis.expensesCents.value === 0;
 
   return (
-    <div className="space-y-6 overflow-x-hidden">
+    <div className="space-y-6">
       {/* 1. Date range selector */}
       <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Date range presets">
-            <Calendar className="mr-1 h-4 w-4 text-slate-500" />
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="group"
+            aria-label="Date range presets"
+          >
+            <Calendar className="mr-1 h-4 w-4 text-muted-foreground" aria-hidden="true" />
             {PRESET_OPTIONS.map((opt) => (
               <Button
                 key={opt.id}
@@ -335,7 +337,7 @@ export function DashboardView({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
             {preset === 'custom' ? (
               <>
                 <label className="flex items-center gap-1.5">
@@ -346,7 +348,7 @@ export function DashboardView({
                     value={dateFrom}
                     max={dateTo || todayColombo}
                     onChange={(e) => setDateFrom(e.target.value)}
-                    className="h-8 w-36 text-xs"
+                    className="h-8 w-36 text-xs tabular-nums"
                   />
                 </label>
                 <label className="flex items-center gap-1.5">
@@ -358,21 +360,41 @@ export function DashboardView({
                     min={dateFrom}
                     max={todayColombo}
                     onChange={(e) => setDateTo(e.target.value)}
-                    className="h-8 w-36 text-xs"
+                    className="h-8 w-36 text-xs tabular-nums"
                   />
                 </label>
               </>
             ) : (
-              <span>
+              <span className="tabular-nums">
                 {dateFrom} to {dateTo} (Asia/Colombo)
               </span>
             )}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setAlertsOpen(true)}
+              aria-label={`Needs attention (${attentionItems.length})`}
+              className="relative"
+            >
+              <Bell className="h-3.5 w-3.5" />
+              <span>Alerts</span>
+              {attentionItems.length > 0 && (
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold tabular-nums text-brand-foreground">
+                  {attentionItems.length}
+                </span>
+              )}
+            </Button>
           </div>
         </CardContent>
       </Card>
 
       {error && (
-        <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div
+          role="alert"
+          className="flex items-center justify-between rounded-xl border border-destructive-border bg-destructive-soft px-4 py-3 text-sm text-destructive"
+        >
           <span>{error}</span>
           <Button size="sm" variant="outline" onClick={() => void loadOverview()}>
             Retry
@@ -384,269 +406,126 @@ export function DashboardView({
 
       {overview && (
         <>
-          {/* 2. Needs attention panel (always current, not range-based except 2 range alerts) */}
-          <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-900">Needs attention</h2>
-                <span className="text-xs text-slate-500">Live operational alerts</span>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {attentionItems.length === 0 ? (
-                <div className="flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-800">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>All good — no urgent orders, low-stock items, or financial alerts right now.</span>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {attentionItems.map((item) => {
-                    const toneCls =
-                      item.tone === 'rose'
-                        ? 'border-rose-200 bg-rose-50/70 hover:border-rose-300 text-rose-900'
-                        : item.tone === 'blue'
-                          ? 'border-blue-200 bg-blue-50/70 hover:border-blue-300 text-blue-900'
-                          : 'border-amber-200 bg-amber-50/70 hover:border-amber-300 text-amber-900';
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={item.onClick}
-                        className={`flex items-start gap-2.5 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring ${toneCls}`}
-                      >
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold">{item.title}</p>
-                          <p className="mt-0.5 truncate text-[11px] opacity-85">{item.detail}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* 3. KPI row 1 (Orders) */}
+          {/* 2. KPI row 1 (Orders) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <button
-              type="button"
+            <StatCard
+              label="Total Orders"
+              value={overview.kpis.totalOrders.value}
+              rawValueForNew={overview.kpis.totalOrders.value}
+              changePct={overview.kpis.totalOrders.changePct}
+              previousLabel={`Prev: ${overview.kpis.totalOrders.previousValue}`}
+              icon={Layers}
               onClick={() =>
                 onQuickFilter
                   ? onQuickFilter({ status: 'ALL', priority: 'ALL' })
                   : onNavigate('all-orders')
               }
-              className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring rounded-xl"
-            >
-              <Card className="h-full hover:border-primary-border">
-                <CardContent className="p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-500">Total Orders</span>
-                    <Layers className="h-4 w-4 text-slate-500" />
-                  </div>
-                  <div className="mt-2 flex items-baseline justify-between gap-2">
-                    <span className="text-2xl font-bold text-slate-900">
-                      {overview.kpis.totalOrders.value}
-                    </span>
-                    <ChangeBadge
-                      value={overview.kpis.totalOrders.value}
-                      changePct={overview.kpis.totalOrders.changePct}
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Prev: {overview.kpis.totalOrders.previousValue}
-                  </p>
-                </CardContent>
-              </Card>
-            </button>
+            />
 
-            <button
-              type="button"
+            <StatCard
+              label="Pending"
+              value={overview.kpis.pendingOrders.value}
+              rawValueForNew={overview.kpis.pendingOrders.value}
+              changePct={overview.kpis.pendingOrders.changePct}
+              invertGood
+              previousLabel={`Prev: ${overview.kpis.pendingOrders.previousValue}`}
+              icon={Clock}
+              iconClassName="text-amber-600 dark:text-amber-400"
               onClick={() => onNavigate('pending')}
-              className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring rounded-xl"
-            >
-              <Card className="h-full hover:border-primary-border">
-                <CardContent className="p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-500">Pending</span>
-                    <Clock className="h-4 w-4 text-amber-600" />
-                  </div>
-                  <div className="mt-2 flex items-baseline justify-between gap-2">
-                    <span className="text-2xl font-bold text-slate-900">
-                      {overview.kpis.pendingOrders.value}
-                    </span>
-                    <ChangeBadge
-                      value={overview.kpis.pendingOrders.value}
-                      changePct={overview.kpis.pendingOrders.changePct}
-                      invertGood
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Prev: {overview.kpis.pendingOrders.previousValue}
-                  </p>
-                </CardContent>
-              </Card>
-            </button>
+            />
 
-            <button
-              type="button"
+            <StatCard
+              label="Dispatched"
+              value={overview.kpis.dispatchedOrders.value}
+              rawValueForNew={overview.kpis.dispatchedOrders.value}
+              changePct={overview.kpis.dispatchedOrders.changePct}
+              previousLabel={`Prev: ${overview.kpis.dispatchedOrders.previousValue}`}
+              icon={Truck}
+              iconClassName="text-emerald-600 dark:text-emerald-400"
               onClick={() => onNavigate('dispatched')}
-              className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring rounded-xl"
-            >
-              <Card className="h-full hover:border-primary-border">
-                <CardContent className="p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-500">Dispatched</span>
-                    <Truck className="h-4 w-4 text-emerald-600" />
-                  </div>
-                  <div className="mt-2 flex items-baseline justify-between gap-2">
-                    <span className="text-2xl font-bold text-slate-900">
-                      {overview.kpis.dispatchedOrders.value}
-                    </span>
-                    <ChangeBadge
-                      value={overview.kpis.dispatchedOrders.value}
-                      changePct={overview.kpis.dispatchedOrders.changePct}
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Prev: {overview.kpis.dispatchedOrders.previousValue}
-                  </p>
-                </CardContent>
-              </Card>
-            </button>
+            />
 
-            <button
-              type="button"
+            <StatCard
+              label="Return Rate"
+              value={`${overview.kpis.returnRatePct.value.toFixed(1)}%`}
+              rawValueForNew={overview.kpis.returnRatePct.value}
+              changePct={overview.kpis.returnRatePct.changePct}
+              invertGood
+              previousLabel={`Prev: ${overview.kpis.returnRatePct.previousValue.toFixed(1)}%`}
+              icon={RotateCcw}
+              iconClassName="text-orange-600 dark:text-orange-400"
               onClick={() => onNavigate('returned')}
-              className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring rounded-xl"
-            >
-              <Card className="h-full hover:border-primary-border">
-                <CardContent className="p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-500">Return Rate</span>
-                    <RotateCcw className="h-4 w-4 text-orange-600" />
-                  </div>
-                  <div className="mt-2 flex items-baseline justify-between gap-2">
-                    <span className="text-2xl font-bold text-slate-900">
-                      {overview.kpis.returnRatePct.value.toFixed(1)}%
-                    </span>
-                    <ChangeBadge
-                      value={overview.kpis.returnRatePct.value}
-                      changePct={overview.kpis.returnRatePct.changePct}
-                      invertGood
-                    />
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Prev: {overview.kpis.returnRatePct.previousValue.toFixed(1)}%
-                  </p>
-                </CardContent>
-              </Card>
-            </button>
+            />
           </div>
 
           {/* 4. KPI row 2 (Money) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">Income</span>
-                  <TrendingUp className="h-4 w-4 text-emerald-600" />
-                </div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-xl font-bold text-emerald-700">
-                    {centsToLkr(overview.kpis.incomeCents.value)}
-                  </span>
-                  <ChangeBadge
-                    value={overview.kpis.incomeCents.value}
-                    changePct={overview.kpis.incomeCents.changePct}
-                  />
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Prev: {centsToLkr(overview.kpis.incomeCents.previousValue)}
-                </p>
-              </CardContent>
-            </Card>
+            <StatCard
+              label="Income"
+              value={centsToLkr(overview.kpis.incomeCents.value)}
+              rawValueForNew={overview.kpis.incomeCents.value}
+              changePct={overview.kpis.incomeCents.changePct}
+              previousLabel={`Prev: ${centsToLkr(overview.kpis.incomeCents.previousValue)}`}
+              icon={TrendingUp}
+              iconClassName="text-emerald-600 dark:text-emerald-400"
+              valueClassName="text-xl text-emerald-700 dark:text-emerald-400"
+              sparkline={incomeSpark}
+            />
 
-            <Card>
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">Expenses</span>
-                  <TrendingDown className="h-4 w-4 text-rose-600" />
-                </div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-xl font-bold text-rose-700">
-                    {centsToLkr(overview.kpis.expensesCents.value)}
-                  </span>
-                  <ChangeBadge
-                    value={overview.kpis.expensesCents.value}
-                    changePct={overview.kpis.expensesCents.changePct}
-                    invertGood
-                  />
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Prev: {centsToLkr(overview.kpis.expensesCents.previousValue)}
-                </p>
-              </CardContent>
-            </Card>
+            <StatCard
+              label="Expenses"
+              value={centsToLkr(overview.kpis.expensesCents.value)}
+              rawValueForNew={overview.kpis.expensesCents.value}
+              changePct={overview.kpis.expensesCents.changePct}
+              invertGood
+              previousLabel={`Prev: ${centsToLkr(overview.kpis.expensesCents.previousValue)}`}
+              icon={TrendingDown}
+              iconClassName="text-destructive"
+              valueClassName="text-xl text-destructive"
+              sparkline={expenseSpark}
+            />
 
-            <Card>
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">Net Profit</span>
-                  <Wallet className="h-4 w-4 text-primary" />
-                </div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span
-                    className={`text-xl font-bold ${
-                      overview.kpis.netProfitCents.value >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                    }`}
-                  >
-                    {centsToLkr(overview.kpis.netProfitCents.value)}
-                  </span>
-                  <ChangeBadge
-                    value={overview.kpis.netProfitCents.value}
-                    changePct={overview.kpis.netProfitCents.changePct}
-                  />
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Prev: {centsToLkr(overview.kpis.netProfitCents.previousValue)}
-                </p>
-              </CardContent>
-            </Card>
+            <StatCard
+              label="Net Profit"
+              value={centsToLkr(overview.kpis.netProfitCents.value)}
+              rawValueForNew={overview.kpis.netProfitCents.value}
+              changePct={overview.kpis.netProfitCents.changePct}
+              previousLabel={`Prev: ${centsToLkr(overview.kpis.netProfitCents.previousValue)}`}
+              icon={Wallet}
+              iconClassName="text-brand"
+              valueClassName={cn(
+                'text-xl',
+                overview.kpis.netProfitCents.value >= 0
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-destructive',
+              )}
+              sparkline={profitSpark}
+            />
 
-            <Card>
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">Profit Margin</span>
-                  <Percent className="h-4 w-4 text-slate-500" />
-                </div>
-                <div className="mt-2 flex items-baseline justify-between gap-2">
-                  <span className="text-2xl font-bold text-slate-900">
-                    {overview.kpis.profitMarginPct.value === null
-                      ? '-'
-                      : `${overview.kpis.profitMarginPct.value.toFixed(1)}%`}
-                  </span>
-                  <ChangeBadge
-                    value={overview.kpis.profitMarginPct.value}
-                    changePct={overview.kpis.profitMarginPct.changePct}
-                  />
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Prev:{' '}
-                  {overview.kpis.profitMarginPct.previousValue === null
-                    ? '-'
-                    : `${overview.kpis.profitMarginPct.previousValue.toFixed(1)}%`}
-                </p>
-              </CardContent>
-            </Card>
+            <StatCard
+              label="Profit Margin"
+              value={
+                overview.kpis.profitMarginPct.value === null
+                  ? '-'
+                  : `${overview.kpis.profitMarginPct.value.toFixed(1)}%`
+              }
+              rawValueForNew={overview.kpis.profitMarginPct.value}
+              changePct={overview.kpis.profitMarginPct.changePct}
+              previousLabel={`Prev: ${
+                overview.kpis.profitMarginPct.previousValue === null
+                  ? '-'
+                  : `${overview.kpis.profitMarginPct.previousValue.toFixed(1)}%`
+              }`}
+              icon={Percent}
+            />
           </div>
 
           {isPeriodCompletelyEmpty && (
             <Card>
               <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">No data for this period</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-semibold text-foreground">No data for this period</p>
+                  <p className="text-xs text-muted-foreground">
                     There are no orders or finance entries recorded between {dateFrom} and {dateTo}.
                   </p>
                 </div>
@@ -669,99 +548,92 @@ export function DashboardView({
           {/* 5. Charts */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* 5a. Income vs Expenses bars + Net profit line */}
-            <Card className="min-w-0">
-              <CardHeader className="pb-2">
+            <Card className="flex h-full min-w-0 flex-col">
+              <CardHeader className="py-3.5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-slate-900">
+                  <h2 className="text-sm font-semibold text-foreground">
                     Income vs Expenses &amp; Net Profit
                   </h2>
-                  <span className="text-xs capitalize text-slate-500">{overview.groupBy}ly</span>
+                  <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
+                    {overview.groupBy}ly
+                  </span>
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex-1">
                 {!hasAnySeriesActivity ? (
-                  <div className="flex h-64 flex-col items-center justify-center gap-2 text-center">
-                    <p className="text-sm font-medium text-slate-600">No data for this period</p>
-                    <Button size="sm" variant="outline" onClick={() => onNavigate('income')}>
-                      Record Income / Expenses
-                    </Button>
-                  </div>
+                  <EmptyState
+                    icon={BarChart3}
+                    title="No data for this period"
+                    description="Record income or expenses in this date range to view the trend."
+                    className="h-64 border-0 shadow-none"
+                    actions={
+                      <Button size="sm" variant="outline" onClick={() => onNavigate('income')}>
+                        Record Income / Expenses
+                      </Button>
+                    }
+                  />
                 ) : (
-                  <div className="h-64 w-full min-w-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={seriesData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                        <XAxis dataKey="shortLabel" tick={{ fontSize: 11, fill: '#64748B' }} />
-                        <YAxis
-                          tick={{ fontSize: 11, fill: '#64748B' }}
-                          tickFormatter={(val: number) => formatCompactLkr(Math.round(val * 100))}
-                          width={64}
-                        />
-                        <Tooltip
-                          formatter={(value, name) => [
-                            formatCurrencyLKR(Number(value ?? 0)),
-                            String(name ?? ''),
-                          ]}
-                        />
-                        <Legend wrapperStyle={{ fontSize: '12px' }} />
-                        <Bar dataKey="incomeLkr" name="Income" fill={INCOME_COLOR} radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="expensesLkr" name="Expenses" fill={EXPENSE_COLOR} radius={[4, 4, 0, 0]} />
-                        <Line
-                          type="monotone"
-                          dataKey="profitLkr"
-                          name="Net Profit"
-                          stroke={BRAND_COLOR}
-                          strokeWidth={2.5}
-                          dot={{ r: 3 }}
-                        />
-                      </ComposedChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+                    <LazyIncomeExpenseChart data={seriesData} />
+                  </Suspense>
                 )}
               </CardContent>
             </Card>
 
             {/* 5b. Order status funnel */}
-            <Card className="min-w-0">
-              <CardHeader className="pb-2">
-                <h2 className="text-sm font-semibold text-slate-900">Order Status Funnel</h2>
+            <Card className="flex h-full min-w-0 flex-col">
+              <CardHeader className="py-3.5">
+                <h2 className="text-sm font-semibold text-foreground">Order Status Funnel</h2>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="flex flex-1 flex-col justify-between space-y-4">
                 {overview.funnel.total === 0 &&
                 overview.funnel.dispatched === 0 &&
                 overview.funnel.returned === 0 &&
                 overview.funnel.cancelled === 0 ? (
-                  <div className="flex h-56 flex-col items-center justify-center gap-2 text-center">
-                    <p className="text-sm font-medium text-slate-600">No data for this period</p>
-                    <Button size="sm" variant="outline" onClick={() => onNavigate('all-orders')}>
-                      Import or Add Orders
-                    </Button>
-                  </div>
+                  <EmptyState
+                    icon={Layers}
+                    title="No data for this period"
+                    description="Import or create orders to track your fulfillment funnel."
+                    className="h-64 border-0 shadow-none"
+                    actions={
+                      <Button size="sm" variant="outline" onClick={() => onNavigate('all-orders')}>
+                        Import or Add Orders
+                      </Button>
+                    }
+                  />
                 ) : (
                   <>
-                    <div className="space-y-3">
+                    <div className="space-y-3.5">
                       {funnelStages.map((stage) => (
-                        <div key={stage.key} className="space-y-1">
+                        <div key={stage.key} className="space-y-1.5">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-medium text-slate-700">{stage.label}</span>
-                            <span className="font-semibold text-slate-900">
+                            <span className="font-medium text-foreground">{stage.label}</span>
+                            <span className="font-semibold tabular-nums text-foreground">
                               {stage.count}{' '}
-                              <span className="font-normal text-slate-400">({stage.pct}%)</span>
+                              <span className="font-normal text-muted-foreground">
+                                ({stage.pct}%)
+                              </span>
                             </span>
                           </div>
-                          <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
                             <div
-                              className={`h-full rounded-full transition-all ${stage.color}`}
-                              style={{ width: `${Math.min(100, Math.max(stage.count > 0 ? 4 : 0, stage.pct))}%` }}
+                              className={cn('h-full rounded-full transition-all', stage.color)}
+                              style={{
+                                width: `${Math.min(100, Math.max(stage.count > 0 ? 4 : 0, stage.pct))}%`,
+                              }}
                             />
                           </div>
                         </div>
                       ))}
                     </div>
 
-                    <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
-                      <span className="font-medium text-slate-600">Cancelled (separate)</span>
-                      <span className="font-semibold text-rose-700">{overview.funnel.cancelled}</span>
+                    <div className="flex items-center justify-between rounded-lg border border-border bg-muted/60 px-3.5 py-2.5 text-xs">
+                      <span className="font-medium text-muted-foreground">
+                        Cancelled (separate)
+                      </span>
+                      <span className="font-semibold tabular-nums text-destructive">
+                        {overview.funnel.cancelled}
+                      </span>
                     </div>
                   </>
                 )}
@@ -769,44 +641,50 @@ export function DashboardView({
             </Card>
 
             {/* 5c. Top 5 best-selling products */}
-            <Card className="min-w-0">
-              <CardHeader className="pb-2">
+            <Card className="flex h-full min-w-0 flex-col">
+              <CardHeader className="py-3.5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-slate-900">Top 5 Best-Selling Products</h2>
-                  <Package className="h-4 w-4 text-slate-400" />
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Top 5 Best-Selling Products
+                  </h2>
+                  <Package className="h-4 w-4 text-muted-foreground" />
                 </div>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex-1">
                 {overview.topProducts.length === 0 ? (
-                  <div className="flex h-56 flex-col items-center justify-center gap-2 text-center">
-                    <p className="text-sm font-medium text-slate-600">No data for this period</p>
-                    <Button size="sm" variant="outline" onClick={() => onNavigate('confirmed')}>
-                      Dispatch Confirmed Orders
-                    </Button>
-                  </div>
+                  <EmptyState
+                    icon={Package}
+                    title="No data for this period"
+                    description="Dispatch confirmed orders to see top-performing products."
+                    className="h-56 border-0 shadow-none"
+                    actions={
+                      <Button size="sm" variant="outline" onClick={() => onNavigate('confirmed')}>
+                        Dispatch Confirmed Orders
+                      </Button>
+                    }
+                  />
                 ) : (
-                  <div className="space-y-3">
+                  <div className="space-y-3.5">
                     {overview.topProducts.map((item, idx) => (
-                      <div key={item.productName} className="space-y-1">
+                      <div key={item.productName} className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <span className="truncate font-medium text-slate-800">
+                          <span className="truncate font-medium text-foreground">
                             {idx + 1}. {item.productName}
                           </span>
-                          <span className="shrink-0 font-semibold text-slate-900">
+                          <span className="shrink-0 font-semibold tabular-nums text-foreground">
                             {item.quantity} qty
                             {item.profitCents !== null && (
-                              <span className="ml-2 font-normal text-emerald-700">
+                              <span className="ml-2 font-normal text-emerald-700 dark:text-emerald-400">
                                 ({centsToLkr(item.profitCents)} profit)
                               </span>
                             )}
                           </span>
                         </div>
-                        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                           <div
-                            className="h-full rounded-full"
+                            className="h-full rounded-full bg-brand"
                             style={{
                               width: `${Math.max(6, Math.round((item.quantity / maxProductQty) * 100))}%`,
-                              backgroundColor: BRAND_COLOR,
                             }}
                           />
                         </div>
@@ -818,64 +696,53 @@ export function DashboardView({
             </Card>
 
             {/* 5d. Expense categories donut */}
-            <Card className="min-w-0">
-              <CardHeader className="pb-2">
-                <h2 className="text-sm font-semibold text-slate-900">Expense Categories</h2>
+            <Card className="flex h-full min-w-0 flex-col">
+              <CardHeader className="py-3.5">
+                <h2 className="text-sm font-semibold text-foreground">Expense Categories</h2>
               </CardHeader>
-              <CardContent>
+              <CardContent className="flex-1">
                 {overview.expenseCategories.length === 0 ? (
-                  <div className="flex h-56 flex-col items-center justify-center gap-2 text-center">
-                    <p className="text-sm font-medium text-slate-600">No data for this period</p>
-                    <Button size="sm" variant="outline" onClick={() => onNavigate('expenses')}>
-                      Add Expense Entry
-                    </Button>
-                  </div>
+                  <EmptyState
+                    icon={PieChartIcon}
+                    title="No data for this period"
+                    description="Add expense entries to break down spending by category."
+                    className="h-56 border-0 shadow-none"
+                    actions={
+                      <Button size="sm" variant="outline" onClick={() => onNavigate('expenses')}>
+                        Add Expense Entry
+                      </Button>
+                    }
+                  />
                 ) : (
                   <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-2">
-                    <div className="h-52 w-full min-w-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={pieCategories}
-                            dataKey="valueLkr"
-                            nameKey="category"
-                            innerRadius={48}
-                            outerRadius={78}
-                            paddingAngle={2}
-                          >
-                            {pieCategories.map((entry, idx) => (
-                              <Cell
-                                key={entry.category}
-                                fill={DONUT_COLORS[idx % DONUT_COLORS.length]}
-                              />
-                            ))}
-                          </Pie>
-                          <Tooltip
-                            formatter={(value) => formatCurrencyLKR(Number(value ?? 0))}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
+                    <Suspense fallback={<Skeleton className="h-52 w-full" />}>
+                      <LazyExpenseDonutChart data={pieCategories} colors={donutColors} />
+                    </Suspense>
                     <div className="space-y-2 text-xs">
                       {overview.expenseCategories.map((cat, idx) => {
                         const pct =
                           totalExpenseCategoriesCents > 0
-                            ? Math.round((Math.max(0, cat.amountCents) / totalExpenseCategoriesCents) * 100)
+                            ? Math.round(
+                                (Math.max(0, cat.amountCents) / totalExpenseCategoriesCents) * 100,
+                              )
                             : 0;
                         return (
-                          <div key={cat.category} className="flex items-center justify-between gap-2">
+                          <div
+                            key={cat.category}
+                            className="flex items-center justify-between gap-2"
+                          >
                             <div className="flex min-w-0 items-center gap-2">
                               <span
                                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                                 style={{
-                                  backgroundColor: DONUT_COLORS[idx % DONUT_COLORS.length],
+                                  backgroundColor: donutColors[idx % donutColors.length],
                                 }}
                               />
-                              <span className="truncate text-slate-700">{cat.category}</span>
+                              <span className="truncate text-foreground">{cat.category}</span>
                             </div>
-                            <span className="shrink-0 font-medium text-slate-900">
+                            <span className="shrink-0 font-medium tabular-nums text-foreground">
                               {centsToLkr(cat.amountCents)}{' '}
-                              <span className="text-slate-400">({pct}%)</span>
+                              <span className="text-muted-foreground">({pct}%)</span>
                             </span>
                           </div>
                         );
@@ -888,6 +755,70 @@ export function DashboardView({
           </div>
         </>
       )}
+
+      <Dialog
+        open={alertsOpen}
+        onClose={() => setAlertsOpen(false)}
+        variant="drawer"
+        title="Needs attention"
+        description="Live operational and financial alerts"
+      >
+        {attentionItems.length === 0 ? (
+          <div className="flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span>
+              All good — no urgent orders, low-stock items, or financial alerts right now.
+            </span>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {attentionItems.map((item) => {
+              const ToneIcon =
+                item.tone === 'danger'
+                  ? AlertCircle
+                  : item.tone === 'info'
+                    ? Clock
+                    : AlertTriangle;
+              const toneCls =
+                item.tone === 'danger'
+                  ? 'border-destructive-border bg-destructive-soft/70 hover:bg-destructive-soft text-foreground'
+                  : item.tone === 'info'
+                    ? 'border-blue-200 bg-blue-50/70 hover:bg-blue-50 text-foreground dark:border-blue-800/60 dark:bg-blue-950/40 dark:hover:bg-blue-950/60'
+                    : 'border-amber-200 bg-amber-50/70 hover:bg-amber-50 text-foreground dark:border-amber-800/60 dark:bg-amber-950/40 dark:hover:bg-amber-950/60';
+              const iconCls =
+                item.tone === 'danger'
+                  ? 'text-destructive'
+                  : item.tone === 'info'
+                    ? 'text-blue-600 dark:text-blue-400'
+                    : 'text-amber-600 dark:text-amber-400';
+
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setAlertsOpen(false);
+                    item.onClick();
+                  }}
+                  className={cn(
+                    'group flex w-full items-start justify-between gap-2.5 rounded-lg border p-3.5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    toneCls,
+                  )}
+                >
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <ToneIcon className={cn('mt-0.5 h-4 w-4 shrink-0', iconCls)} />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold">{item.title}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">{item.detail}</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-60 transition-transform group-hover:translate-x-0.5" />
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

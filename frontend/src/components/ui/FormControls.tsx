@@ -1,30 +1,19 @@
 import { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes, forwardRef } from 'react';
 import { cn } from '@/utils/formatters';
 
+const baseControlClasses =
+  'flex w-full rounded-lg border border-input bg-surface text-sm text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus:border-brand focus:outline-none focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60';
+
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => (
-    <input
-      ref={ref}
-      className={cn(
-        'flex h-9 w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-ring/20 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:opacity-60',
-        className,
-      )}
-      {...props}
-    />
+    <input ref={ref} className={cn(baseControlClasses, 'h-9 px-3 py-1.5', className)} {...props} />
   ),
 );
 Input.displayName = 'Input';
 
 export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
   ({ className, children, ...props }, ref) => (
-    <select
-      ref={ref}
-      className={cn(
-        'flex h-9 w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-ring/20 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:opacity-60',
-        className,
-      )}
-      {...props}
-    >
+    <select ref={ref} className={cn(baseControlClasses, 'h-9 px-3 py-1.5', className)} {...props}>
       {children}
     </select>
   ),
@@ -37,10 +26,7 @@ export const Textarea = forwardRef<
 >(({ className, ...props }, ref) => (
   <textarea
     ref={ref}
-    className={cn(
-      'flex min-h-[84px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-ring/20 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:opacity-60',
-      className,
-    )}
+    className={cn(baseControlClasses, 'min-h-[84px] px-3 py-2', className)}
     {...props}
   />
 ));

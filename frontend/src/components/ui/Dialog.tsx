@@ -1,5 +1,6 @@
-import { ReactNode, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { ReactNode, useEffect, useRef } from 'react';
+import { AlertTriangle, X } from 'lucide-react';
+import { cn } from '@/utils/formatters';
 import { Button } from './Button';
 
 interface DialogProps {
@@ -9,7 +10,11 @@ interface DialogProps {
   description?: string;
   children: ReactNode;
   maxWidthClass?: string;
+  variant?: 'modal' | 'drawer';
 }
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function Dialog({
   open,
@@ -18,38 +23,88 @@ export function Dialog({
   description,
   children,
   maxWidthClass = 'max-w-2xl',
+  variant = 'modal',
 }: DialogProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+
+    const panel = panelRef.current;
+    if (panel) {
+      const focusables = panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      }
+    }
+
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && panelRef.current) {
+        const focusables = Array.from(
+          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
+
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      previousFocusRef.current?.focus?.();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
 
+  const isDrawer = variant === 'drawer';
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4 backdrop-blur-[1px]"
+      className={cn(
+        'fixed inset-0 z-50 flex bg-black/50 backdrop-blur-[2px] transition-opacity duration-150',
+        isDrawer ? 'justify-end' : 'items-center justify-center p-4',
+      )}
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div
-        className={`relative flex max-h-[90vh] w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xl ${maxWidthClass}`}
+        ref={panelRef}
+        className={cn(
+          'relative flex flex-col overflow-hidden border border-border bg-surface text-foreground shadow-popover',
+          isDrawer
+            ? 'animate-drawer-in h-full w-full max-w-[400px] border-l'
+            : `max-h-[90vh] w-full rounded-xl ${maxWidthClass}`,
+        )}
       >
-        <div className="flex items-start justify-between border-b border-gray-200 px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-            {description && <p className="mt-0.5 text-sm text-gray-500">{description}</p>}
+        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-foreground">{title}</h2>
+            {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
           </div>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close dialog">
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <div className="overflow-y-auto px-6 py-4">{children}</div>
+        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
       </div>
     </div>
   );
@@ -62,6 +117,7 @@ interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   variant?: 'destructive' | 'primary';
   children?: ReactNode;
 }
@@ -73,17 +129,25 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel = 'Confirm',
+  cancelLabel = 'Keep Order',
   variant = 'destructive',
   children,
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onClose={onClose} title={title} maxWidthClass="max-w-md">
       <div className="space-y-4">
-        <p className="text-sm text-gray-600">{message}</p>
+        <div className="flex items-start gap-3">
+          {variant === 'destructive' && (
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-destructive-soft text-destructive">
+              <AlertTriangle className="h-4 w-4" />
+            </div>
+          )}
+          <p className="text-sm text-muted-foreground">{message}</p>
+        </div>
         {children}
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={onClose}>
-            Keep Order
+            {cancelLabel}
           </Button>
           <Button variant={variant} onClick={onConfirm}>
             {confirmLabel}

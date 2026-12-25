@@ -242,3 +242,11 @@
 - Dashboard UI DONE: Rebuilt `DashboardView.tsx` with Colombo date selector, Needs attention panel, Order & Money KPIs with previous-period deltas, and 4 Recharts/funnel visualizations.
 - Settings UI DONE: Added `Low stock alert level` (integer >= 0) field to `FinanceSettingsView.tsx`.
 - Tests & Verification DONE: Added backend `dashboardOverview.test.ts` and frontend `DashboardView.test.tsx`; updated `FinanceStep3Views.test.tsx`, `OrderDispatchLock.test.tsx`, `App.test.tsx`, and `ReportsView.test.tsx`.
+
+## UI Redesign (Shell, Dashboard, Orders, Design System)
+- Design System & Theme DONE: Centralized CSS tokens (`#ed352b` brand accent, charcoal primary buttons, `#b91c1c` destructive), local `@fontsource/inter`, Light/Dark/System `ThemeProvider` + no-flash script, and UI primitives (`Button`, `Card`, `Badge`, `Tabs`, `Dialog`/`Drawer`, `Dropdown`, `Tooltip`, `Table`, `Toast`, `Skeleton`, `EmptyState`, `PageHeader`, `StatCard`, `ThemeToggle`).
+- Shell & PIN Lock DONE: Collapsible/auto-collapsing `Sidebar` with accent indicator and neutral count badges, slim sticky `TopHeader` with API/DB status dot + company menu, and restyled `PinLockScreen`.
+- Dashboard & Orders DONE: Redesigned `DashboardView` with `StatCard` sparklines and lazy-loaded theme-aware Recharts (`DashboardCharts.tsx`), modern `OrdersTable` with density toggle, sticky `Customer` column, one-line `Phone` cell + copy, persisted `Columns` customization (`orderColumns.ts`), and restyled `CreateOrderModal` / `OrderDetailModal`.
+- Dashboard Drawer Refinement DONE: Replaced inline Needs attention card with header bell button + count badge opening a 400px right-side drawer (`Dialog` focus trap, Esc/backdrop close).
+- Orders Toolbar Refinement DONE: Consolidated title, search, product filter, density, columns, filter chevron (with persisted collapsible panel & active count), and Add Manual Order onto one responsive row.
+- Sidebar Typography Refinement DONE: Tuned sidebar width (`244px`), `13px/500` nav labels without truncation, `11px` section/badge text, and `34px` item height.

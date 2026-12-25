@@ -1,10 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import {
-  LocationEntry,
-  OrderPriority,
-} from '@toms/shared';
+import { LocationEntry, OrderPriority } from '@toms/shared';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';
@@ -119,37 +116,45 @@ export function CreateOrderModal({
     >
       <form onSubmit={handleSubmit((v) => void submit(v))} className="space-y-4">
         <div>
-          <label className="text-xs font-semibold text-slate-700">Order ID</label>
-          <Input {...register('orderId')} className="mt-1 font-mono" />
-          {errors.orderId && <p className="mt-1 text-xs text-red-600">{errors.orderId.message}</p>}
+          <label className="text-xs font-medium text-muted-foreground">Order ID</label>
+          <Input {...register('orderId')} className="mt-1 font-mono tabular-nums" />
+          {errors.orderId && (
+            <p className="mt-1 text-xs text-destructive">{errors.orderId.message}</p>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="text-xs font-semibold text-slate-700">Customer Name</label>
+            <label className="text-xs font-medium text-muted-foreground">Customer Name</label>
             <Input {...register('customerName')} className="mt-1" />
             {errors.customerName && (
-              <p className="mt-1 text-xs text-red-600">{errors.customerName.message}</p>
+              <p className="mt-1 text-xs text-destructive">{errors.customerName.message}</p>
             )}
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-700">Phone Number</label>
-            <Input {...register('phoneNumber')} placeholder="0771234567" className="mt-1 font-mono" />
+            <label className="text-xs font-medium text-muted-foreground">Phone Number</label>
+            <Input
+              {...register('phoneNumber')}
+              placeholder="0771234567"
+              className="mt-1 font-mono tabular-nums"
+            />
             {errors.phoneNumber && (
-              <p className="mt-1 text-xs text-red-600">{errors.phoneNumber.message}</p>
+              <p className="mt-1 text-xs text-destructive">{errors.phoneNumber.message}</p>
             )}
           </div>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-700">Delivery Address</label>
+          <label className="text-xs font-medium text-muted-foreground">Delivery Address</label>
           <Input {...register('address')} className="mt-1" />
-          {errors.address && <p className="mt-1 text-xs text-red-600">{errors.address.message}</p>}
+          {errors.address && (
+            <p className="mt-1 text-xs text-destructive">{errors.address.message}</p>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="text-xs font-semibold text-slate-700">Province</label>
+            <label className="text-xs font-medium text-muted-foreground">Province</label>
             <Select
               {...register('province', {
                 onChange: () => {
@@ -166,10 +171,12 @@ export function CreateOrderModal({
                 </option>
               ))}
             </Select>
-            {errors.province && <p className="mt-1 text-xs text-red-600">{errors.province.message}</p>}
+            {errors.province && (
+              <p className="mt-1 text-xs text-destructive">{errors.province.message}</p>
+            )}
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-700">District</label>
+            <label className="text-xs font-medium text-muted-foreground">District</label>
             <Select
               {...register('district', { onChange: () => setValue('city', '') })}
               className="mt-1"
@@ -181,10 +188,12 @@ export function CreateOrderModal({
                 </option>
               ))}
             </Select>
-            {errors.district && <p className="mt-1 text-xs text-red-600">{errors.district.message}</p>}
+            {errors.district && (
+              <p className="mt-1 text-xs text-destructive">{errors.district.message}</p>
+            )}
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-700">City / Town</label>
+            <label className="text-xs font-medium text-muted-foreground">City / Town</label>
             <Select {...register('city')} className="mt-1">
               <option value="">Select City</option>
               {cities.map((c) => (
@@ -193,36 +202,45 @@ export function CreateOrderModal({
                 </option>
               ))}
             </Select>
-            {errors.city && <p className="mt-1 text-xs text-red-600">{errors.city.message}</p>}
+            {errors.city && (
+              <p className="mt-1 text-xs text-destructive">{errors.city.message}</p>
+            )}
           </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="text-xs font-semibold text-slate-700">Product</label>
+            <label className="text-xs font-medium text-muted-foreground">Product</label>
             <Input {...register('product')} className="mt-1" />
-            {errors.product && <p className="mt-1 text-xs text-red-600">{errors.product.message}</p>}
+            {errors.product && (
+              <p className="mt-1 text-xs text-destructive">{errors.product.message}</p>
+            )}
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-700">Quantity</label>
-            <Input type="number" min={1} {...register('quantity')} className="mt-1" />
+            <label className="text-xs font-medium text-muted-foreground">Quantity</label>
+            <Input type="number" min={1} {...register('quantity')} className="mt-1 tabular-nums" />
           </div>
           <div>
-            <label className="text-xs font-semibold text-slate-700">Amount (LKR)</label>
-            <Input type="number" step="0.01" {...register('orderAmount')} className="mt-1" />
+            <label className="text-xs font-medium text-muted-foreground">Amount (LKR)</label>
+            <Input
+              type="number"
+              step="0.01"
+              {...register('orderAmount')}
+              className="mt-1 tabular-nums"
+            />
           </div>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-slate-700">Notes</label>
+          <label className="text-xs font-medium text-muted-foreground">Notes</label>
           <Textarea {...register('notes')} className="mt-1" />
         </div>
 
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2 border-t border-border pt-4">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" loading={isSubmitting}>
             {isSubmitting ? 'Saving...' : 'Create Order'}
           </Button>
         </div>

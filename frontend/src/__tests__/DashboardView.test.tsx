@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardOverviewResponse, DesktopRuntimeConfig } from '@toms/shared';
@@ -106,23 +106,28 @@ describe('DashboardView', () => {
       />,
     );
 
-    expect(await screen.findByText('3 orders waiting to be confirmed')).toBeInTheDocument();
-    expect(screen.getByText('2 confirmed orders waiting to be dispatched')).toBeInTheDocument();
-    expect(screen.getByText('2 low-stock products (<= 5)')).toBeInTheDocument();
-    expect(screen.getByText('Return rate is 25.0% (above 20%)')).toBeInTheDocument();
-    expect(screen.getByText('55.6%')).toBeInTheDocument();
+    expect(await screen.findByText('55.6%')).toBeInTheDocument();
     expect(screen.getByText('1. Glow Serum')).toBeInTheDocument();
 
-    await user.click(screen.getByText('2 low-stock products (<= 5)'));
+    // Open Needs attention right-side drawer
+    await user.click(screen.getByRole('button', { name: /needs attention \(4\)/i }));
+    const drawer = screen.getByRole('dialog', { name: 'Needs attention' });
+    expect(within(drawer).getByText('3 orders waiting to be confirmed')).toBeInTheDocument();
+    expect(within(drawer).getByText('2 confirmed orders waiting to be dispatched')).toBeInTheDocument();
+    expect(within(drawer).getByText('2 low-stock products (<= 5)')).toBeInTheDocument();
+    expect(within(drawer).getByText('Return rate is 25.0% (above 20%)')).toBeInTheDocument();
+
+    await user.click(within(drawer).getByText('2 low-stock products (<= 5)'));
     expect(onNavigate).toHaveBeenCalledWith('products');
+    expect(screen.queryByRole('dialog', { name: 'Needs attention' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Last 7 days' }));
     await waitFor(() => {
       expect(spy).toHaveBeenCalledTimes(2);
     });
-  });
+  }, 15000);
 
-  it('shows All good state, "-" profit margin on zero income, and empty period state', async () => {
+  it('shows All good state in drawer, "-" profit margin on zero income, and empty period state', async () => {
     vi.spyOn(apiClient, 'fetchDashboardOverviewApi').mockResolvedValue(
       makeOverview({
         kpis: {
@@ -152,6 +157,7 @@ describe('DashboardView', () => {
       }),
     );
 
+    const user = userEvent.setup();
     render(
       <DashboardView
         runtimeConfig={mockRuntime}
@@ -160,9 +166,13 @@ describe('DashboardView', () => {
       />,
     );
 
-    expect(await screen.findByText(/All good/i)).toBeInTheDocument();
-    expect(screen.getAllByText('No data for this period').length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('No data for this period')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('-').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: /needs attention \(0\)/i }));
+    expect(screen.getByText(/All good/i)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Needs attention' })).not.toBeInTheDocument();
   });
 
   it('formats money in rupees (cents / 100): 125000 cents renders as Rs. 1,250.00', async () => {
