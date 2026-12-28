@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppProfileRecord,
   AppSettingsState,
@@ -28,6 +28,7 @@ import {
   exportBackupApi,
   fetchDashboardStats,
   fetchExportHistoryApi,
+  fetchFinanceSettingsApi,
   fetchHealth,
   fetchImportHistoryApi,
   fetchLocations,
@@ -163,6 +164,7 @@ export function useTomsStore(
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS);
   const [locations, setLocations] = useState<LocationEntry[]>([]);
   const [catalogProducts, setCatalogProducts] = useState<ProductRecord[]>([]);
+  const [lowStockThreshold, setLowStockThreshold] = useState<number>(5);
   const [suppliers, setSuppliers] = useState<SupplierRecord[]>([]);
   const [importBatches, setImportBatches] = useState<ImportBatchRecord[]>([]);
   const [exportBatches, setExportBatches] = useState<ExportBatchRecord[]>([]);
@@ -225,6 +227,7 @@ export function useTomsStore(
           importHistoryRes,
           exportHistoryRes,
           profileRes,
+          financeSettingsRes,
         ] = await Promise.all([
           fetchOrders(cfg, effectiveFilters, page, pageSize),
           fetchDashboardStats(cfg),
@@ -234,6 +237,7 @@ export function useTomsStore(
           fetchImportHistoryApi(cfg),
           fetchExportHistoryApi(cfg),
           fetchProfileApi(cfg),
+          fetchFinanceSettingsApi(cfg).catch(() => null),
         ]);
 
         if (requestSeq !== refreshSeqRef.current) return;
@@ -246,6 +250,9 @@ export function useTomsStore(
         setStats(statsRes);
         setLocations(locationsRes);
         setCatalogProducts(catalogProductsRes);
+        if (financeSettingsRes && typeof financeSettingsRes.lowStockThreshold === 'number') {
+          setLowStockThreshold(financeSettingsRes.lowStockThreshold);
+        }
         setSuppliers(suppliersRes);
         setImportBatches(importHistoryRes);
         setExportBatches(exportHistoryRes);
@@ -433,6 +440,14 @@ export function useTomsStore(
     URL.revokeObjectURL(url);
   }, [runtimeConfig]);
 
+  const productByName = useMemo(() => {
+    const map = new Map<string, ProductRecord>();
+    for (const p of catalogProducts) {
+      map.set(p.name.trim().toLowerCase(), p);
+    }
+    return map;
+  }, [catalogProducts]);
+
   return {
     runtimeConfig,
     backendConnected,
@@ -446,6 +461,8 @@ export function useTomsStore(
     stats,
     locations,
     catalogProducts,
+    productByName,
+    lowStockThreshold,
     suppliers,
     importBatches,
     exportBatches,

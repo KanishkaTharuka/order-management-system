@@ -21,6 +21,7 @@ import {
   ORDER_STATUS_LABELS,
   OrderRecord,
   OrderStatus,
+  ProductRecord,
 } from '@toms/shared';
 import {
   CallOutcomeBadge,
@@ -31,12 +32,14 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Select } from '@/components/ui/FormControls';
 import { SkeletonLoader } from '@/components/ui/Skeleton';
+import { useTheme } from '@/hooks/useTheme';
 import { cn, formatCurrencyLKR, formatDateTime } from '@/utils/formatters';
 import {
   DEFAULT_ORDER_COLUMN_VISIBILITY,
   OrderColumnVisibility,
   TableDensity,
 } from './orderColumns';
+import { statusColors } from './statusColors';
 
 interface OrdersTableProps {
   orders: OrderRecord[];
@@ -55,9 +58,18 @@ interface OrdersTableProps {
   onChangeStatus: (orderId: string, status: OrderStatus) => void;
   onCopyPhone: (phone: string) => void;
   updatingOrderIds?: string[];
+  selectedOrderId?: string | null;
   columnVisibility?: OrderColumnVisibility;
   density?: TableDensity;
+  productStockByName?: Map<string, ProductRecord>;
+  lowStockThreshold?: number;
 }
+
+const STOCK_VISIBLE_STATUSES: ReadonlySet<OrderStatus> = new Set([
+  'PENDING',
+  'CONTACTING_CUSTOMER',
+  'CONFIRMED',
+]);
 
 export function OrdersTable({
   orders,
@@ -76,9 +88,13 @@ export function OrdersTable({
   onChangeStatus,
   onCopyPhone,
   updatingOrderIds = [],
+  selectedOrderId = null,
   columnVisibility = DEFAULT_ORDER_COLUMN_VISIBILITY,
   density = 'comfortable',
+  productStockByName,
+  lowStockThreshold = 5,
 }: OrdersTableProps) {
+  const { colorRowsByStatus } = useTheme();
   const isCompact = density === 'compact';
   const cellPadding = isCompact ? 'px-3 py-2' : 'px-4 py-3';
   const headPadding = isCompact ? 'px-3 py-2.5' : 'px-4 py-3';
@@ -210,23 +226,46 @@ export function OrdersTable({
           id: 'product',
           accessorKey: 'product',
           header: 'Product',
-          cell: ({ row }) => (
-            <div className="min-w-[130px] max-w-[200px]">
-              <p className="truncate text-xs font-medium text-foreground" title={row.original.product}>
-                {row.original.product}
-                {!columnVisibility.quantity && (
-                  <span className="ml-1 text-muted-foreground tabular-nums">
-                    (×{row.original.quantity})
-                  </span>
+          cell: ({ row }) => {
+            const matchedProduct = STOCK_VISIBLE_STATUSES.has(row.original.status)
+              ? productStockByName?.get(row.original.product.trim().toLowerCase())
+              : undefined;
+            const stock = matchedProduct?.stockQuantity;
+
+            return (
+              <div className="min-w-[130px] max-w-[200px]">
+                <p className="truncate text-xs font-medium text-foreground" title={row.original.product}>
+                  {row.original.product}
+                  {!columnVisibility.quantity && (
+                    <span className="ml-1 text-muted-foreground tabular-nums">
+                      (×{row.original.quantity})
+                    </span>
+                  )}
+                </p>
+                {stock !== undefined && (
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      Stock: {stock}
+                    </span>
+                    {stock <= 0 ? (
+                      <span className="inline-flex items-center rounded border border-red-300 bg-red-100 px-1.5 py-px text-[10px] font-semibold text-red-800 dark:border-red-800/70 dark:bg-red-950/70 dark:text-red-300">
+                        Out of stock
+                      </span>
+                    ) : stock <= lowStockThreshold ? (
+                      <span className="inline-flex items-center rounded border border-warning-border bg-warning-soft px-1.5 py-px text-[10px] font-semibold text-warning">
+                        Low
+                      </span>
+                    ) : null}
+                  </div>
                 )}
-              </p>
-              {row.original.status === 'RETURNED' && row.original.returnCondition && (
-                <div className="mt-1">
-                  <ReturnConditionBadge condition={row.original.returnCondition} />
-                </div>
-              )}
-            </div>
-          ),
+                {row.original.status === 'RETURNED' && row.original.returnCondition && (
+                  <div className="mt-1">
+                    <ReturnConditionBadge condition={row.original.returnCondition} />
+                  </div>
+                )}
+              </div>
+            );
+          },
         },
       },
       {
@@ -478,30 +517,52 @@ export function OrdersTable({
             ))}
           </thead>
           <tbody className="divide-y divide-border/70">
-            {table.getRowModel().rows.map((row) => (
-              <tr
-                key={row.id}
-                onClick={() => onSelectOrder(row.original)}
-                className="group cursor-pointer bg-surface transition-colors duration-150 hover:bg-muted/60"
-              >
-                {row.getVisibleCells().map((cell) => {
-                  const isStickyCustomer = cell.column.id === 'customerName';
-                  return (
-                    <td
-                      key={cell.id}
-                      className={cn(
-                        'align-middle',
-                        cellPadding,
-                        isStickyCustomer &&
-                          'sticky left-0 z-10 border-r border-border/70 bg-surface group-hover:bg-muted/90',
-                      )}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
+            {table.getRowModel().rows.map((row) => {
+              const tokens = statusColors[row.original.status];
+              const isSelected = selectedOrderId === row.original.id;
+              return (
+                <tr
+                  key={row.id}
+                  data-status={row.original.status}
+                  aria-selected={isSelected || undefined}
+                  onClick={() => onSelectOrder(row.original)}
+                  className={cn(
+                    'group cursor-pointer transition-colors duration-150',
+                    colorRowsByStatus
+                      ? cn(tokens.borderLeft, isSelected ? tokens.rowSelected : tokens.row)
+                      : isSelected
+                        ? 'bg-muted/80 ring-1 ring-inset ring-foreground/20'
+                        : 'bg-surface hover:bg-muted/60',
+                  )}
+                >
+                  {row.getVisibleCells().map((cell) => {
+                    const isStickyCustomer = cell.column.id === 'customerName';
+                    return (
+                      <td
+                        key={cell.id}
+                        className={cn(
+                          'align-middle',
+                          cellPadding,
+                          isStickyCustomer &&
+                            (colorRowsByStatus
+                              ? cn(
+                                  'sticky left-0 z-10 border-r border-border/70 bg-surface before:pointer-events-none before:absolute before:inset-0 before:z-0 [&>*]:relative [&>*]:z-10',
+                                  tokens.borderLeft,
+                                  tokens.stickyOverlay,
+                                )
+                              : cn(
+                                  'sticky left-0 z-10 border-r border-border/70',
+                                  isSelected ? 'bg-muted' : 'bg-surface group-hover:bg-muted/90',
+                                )),
+                        )}
+                      >
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

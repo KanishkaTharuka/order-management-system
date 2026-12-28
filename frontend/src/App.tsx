@@ -218,6 +218,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     stats,
     locations,
     catalogProducts,
+    productByName,
+    lowStockThreshold,
     suppliers,
     importBatches,
     exportBatches,
@@ -545,6 +547,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             onReset={() => handleFiltersChange(DEFAULT_ORDER_FILTERS)}
             locations={locations}
             products={products}
+            productStockByName={productByName}
             hideStatusFilter={Boolean(lockedStatusForTab)}
             columnVisibility={columnVisibility}
             onToggleColumn={handleToggleColumn}
@@ -575,8 +578,11 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             onChangeStatus={(id, status) => void handleStatusChange(id, status)}
             onCopyPhone={(phone) => void handleCopyPhone(phone)}
             updatingOrderIds={updatingOrderIds}
+            selectedOrderId={selectedOrderId}
             columnVisibility={columnVisibility}
             density={density}
+            productStockByName={productByName}
+            lowStockThreshold={lowStockThreshold}
           />
         </div>
       )}
@@ -886,6 +892,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
         open={createOrderOpen}
         onClose={() => setCreateOrderOpen(false)}
         locations={locations}
+        products={catalogProducts}
         defaultPriority={settings.defaultPriority}
         onCreate={async (payload) => {
           try {

@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { LocationEntry, OrderPriority } from '@toms/shared';
+import { LocationEntry, OrderPriority, ProductRecord } from '@toms/shared';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';
@@ -30,6 +30,7 @@ interface CreateOrderModalProps {
   open: boolean;
   onClose: () => void;
   locations: LocationEntry[];
+  products?: ProductRecord[];
   defaultPriority: OrderPriority;
   onCreate: (payload: CreateOrderPayload) => Promise<void>;
 }
@@ -38,6 +39,7 @@ export function CreateOrderModal({
   open,
   onClose,
   locations,
+  products = [],
   defaultPriority,
   onCreate,
 }: CreateOrderModalProps) {
@@ -211,7 +213,18 @@ export function CreateOrderModal({
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="text-xs font-medium text-muted-foreground">Product</label>
-            <Input {...register('product')} className="mt-1" />
+            {products.length > 0 ? (
+              <Select {...register('product')} className="mt-1">
+                <option value="">Select Product</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.name}>
+                    {p.name} (Stock: {p.stockQuantity})
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Input {...register('product')} className="mt-1" />
+            )}
             {errors.product && (
               <p className="mt-1 text-xs text-destructive">{errors.product.message}</p>
             )}

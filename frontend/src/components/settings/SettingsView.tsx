@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Input, Select } from '@/components/ui/FormControls';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { useTheme } from '@/hooks/useTheme';
 import { cn } from '@/utils/formatters';
 
 export type SettingsTab =
@@ -99,6 +100,7 @@ export function SettingsView({
   onToggleLocationActive,
   onToast,
 }: SettingsViewProps) {
+  const { colorRowsByStatus, setColorRowsByStatus } = useTheme();
   const [backingUpDb, setBackingUpDb] = useState(false);
 
   const [companyName, setCompanyName] = useState(profile.companyName);
@@ -256,6 +258,39 @@ export function SettingsView({
                     </p>
                   </div>
                   <ThemeToggle />
+                </div>
+
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-background/40 p-3">
+                  <div>
+                    <label
+                      htmlFor="color-rows-by-status-toggle"
+                      className="text-sm font-medium text-foreground"
+                    >
+                      Color rows by order status
+                    </label>
+                    <p className="text-xs text-muted-foreground">
+                      Tints each order row by its status. The status badge always stays visible.
+                    </p>
+                  </div>
+                  <button
+                    id="color-rows-by-status-toggle"
+                    type="button"
+                    role="switch"
+                    aria-checked={colorRowsByStatus}
+                    aria-label="Color rows by order status"
+                    onClick={() => setColorRowsByStatus(!colorRowsByStatus)}
+                    className={cn(
+                      'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      colorRowsByStatus ? 'bg-brand' : 'bg-input',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'pointer-events-none block h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
+                        colorRowsByStatus ? 'translate-x-4' : 'translate-x-0.5',
+                      )}
+                    />
+                  </button>
                 </div>
               </CardContent>
             </Card>

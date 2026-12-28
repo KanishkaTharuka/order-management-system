@@ -10,6 +10,7 @@ import {
   OrderPriority,
   OrderSortOption,
   OrderStatus,
+  ProductRecord,
   RETURN_CONDITIONS,
   RETURN_CONDITION_LABELS,
   ReturnCondition,
@@ -42,6 +43,7 @@ interface OrderFilterToolbarProps {
   onReset: () => void;
   locations: LocationEntry[];
   products: string[];
+  productStockByName?: Map<string, ProductRecord>;
   hideStatusFilter?: boolean;
   columnVisibility?: OrderColumnVisibility;
   onToggleColumn?: (id: OrderColumnId) => void;
@@ -66,6 +68,7 @@ export function OrderFilterToolbar({
   onReset,
   locations,
   products,
+  productStockByName,
   hideStatusFilter = false,
   columnVisibility,
   onToggleColumn,
@@ -160,11 +163,14 @@ export function OrderFilterToolbar({
           className="w-40 shrink-0"
         >
           <option value="">All Products</option>
-          {products.map((prod) => (
-            <option key={prod} value={prod}>
-              {prod}
-            </option>
-          ))}
+          {products.map((prod) => {
+            const matched = productStockByName?.get(prod.trim().toLowerCase());
+            return (
+              <option key={prod} value={prod}>
+                {matched ? `${prod} (Stock: ${matched.stockQuantity})` : prod}
+              </option>
+            );
+          })}
         </Select>
 
         {onChangeDensity && (

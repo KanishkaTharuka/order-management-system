@@ -277,7 +277,7 @@ export function StockPurchasesView({
                   <option value="">Select product...</option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {p.name} (Stock: {p.stockQuantity})
                     </option>
                   ))}
                 </Select>

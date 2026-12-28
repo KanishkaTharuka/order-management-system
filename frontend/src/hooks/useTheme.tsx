@@ -4,6 +4,18 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'toms_theme_mode';
+export const COLOR_ROWS_BY_STATUS_STORAGE_KEY = 'toms_color_rows_by_status_v1';
+
+function readStoredColorRowsByStatus(): boolean {
+  try {
+    const raw = window.localStorage.getItem(COLOR_ROWS_BY_STATUS_STORAGE_KEY);
+    if (raw === 'false') return false;
+    if (raw === 'true') return true;
+  } catch {
+    // Ignore storage errors
+  }
+  return true;
+}
 
 function getSystemTheme(): ResolvedTheme {
   if (typeof window === 'undefined' || !window.matchMedia) return 'light';
@@ -36,6 +48,8 @@ interface ThemeContextValue {
   mode: ThemeMode;
   resolvedTheme: ResolvedTheme;
   setMode: (mode: ThemeMode) => void;
+  colorRowsByStatus: boolean;
+  setColorRowsByStatus: (enabled: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -43,6 +57,9 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(() => readStoredThemeMode());
   const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() => getSystemTheme());
+  const [colorRowsByStatus, setColorRowsByStatusState] = useState<boolean>(() =>
+    readStoredColorRowsByStatus(),
+  );
 
   const resolvedTheme: ResolvedTheme = mode === 'system' ? systemTheme : mode;
 
@@ -71,8 +88,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setColorRowsByStatus = useCallback((enabled: boolean) => {
+    setColorRowsByStatusState(enabled);
+    try {
+      window.localStorage.setItem(COLOR_ROWS_BY_STATUS_STORAGE_KEY, String(enabled));
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   return (
-    <ThemeContext.Provider value={{ mode, resolvedTheme, setMode }}>
+    <ThemeContext.Provider
+      value={{ mode, resolvedTheme, setMode, colorRowsByStatus, setColorRowsByStatus }}
+    >
       {children}
     </ThemeContext.Provider>
   );
@@ -85,6 +113,8 @@ export function useTheme(): ThemeContextValue {
       mode: 'light',
       resolvedTheme: 'light',
       setMode: () => {},
+      colorRowsByStatus: true,
+      setColorRowsByStatus: () => {},
     };
   }
   return ctx;

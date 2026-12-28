@@ -7,6 +7,7 @@ import {
   OrderPriority,
   OrderStatus,
 } from '@toms/shared';
+import { statusColors } from '@/components/orders/statusColors';
 import { cn } from '@/utils/formatters';
 
 export type BadgeVariant = 'neutral' | 'brand' | 'success' | 'warning' | 'danger' | 'info';
@@ -37,26 +38,6 @@ export function Badge({ variant = 'neutral', className, ...props }: BadgeProps) 
   );
 }
 
-const statusStyles: Record<OrderStatus, string> = {
-  PENDING: 'border-warning-border bg-warning-soft text-warning',
-  CONTACTING_CUSTOMER: 'border-info-border bg-info-soft text-info',
-  CONFIRMED: 'border-success-border bg-success-soft text-success',
-  DISPATCHED:
-    'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300',
-  RETURNED:
-    'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800/60 dark:bg-orange-950/50 dark:text-orange-300',
-  CANCELLED: 'border-destructive-border bg-destructive-soft text-destructive',
-};
-
-const statusDotColors: Record<OrderStatus, string> = {
-  PENDING: 'bg-warning',
-  CONTACTING_CUSTOMER: 'bg-info',
-  CONFIRMED: 'bg-success',
-  DISPATCHED: 'bg-indigo-500 dark:bg-indigo-400',
-  RETURNED: 'bg-orange-500 dark:bg-orange-400',
-  CANCELLED: 'bg-destructive',
-};
-
 const priorityStyles: Record<OrderPriority, string> = {
   HIGH: 'border-destructive-border bg-destructive-soft text-destructive',
   MEDIUM: 'border-warning-border bg-warning-soft text-warning',
@@ -64,14 +45,15 @@ const priorityStyles: Record<OrderPriority, string> = {
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
+  const tokens = statusColors[status];
   return (
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-        statusStyles[status],
+        tokens.badge,
       )}
     >
-      <span className={cn('h-1.5 w-1.5 rounded-full', statusDotColors[status])} aria-hidden="true" />
+      <span className={cn('h-1.5 w-1.5 rounded-full', tokens.dot)} aria-hidden="true" />
       {ORDER_STATUS_LABELS[status]}
     </span>
   );
