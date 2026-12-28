@@ -28,5 +28,7 @@ contextBridge.exposeInMainWorld('privateProfitAPI', {
     defaultFileName: string,
   ): Promise<{ canceled: boolean; filePath?: string }> =>
     ipcRenderer.invoke('privateprofit:select-backup-save-path', defaultFileName),
+  selectRestoreFile: (): Promise<{ canceled: boolean; filePath?: string }> =>
+    ipcRenderer.invoke('privateprofit:select-restore-file'),
   getPathForFile: (file: File): string => webUtils.getPathForFile(file),
 });

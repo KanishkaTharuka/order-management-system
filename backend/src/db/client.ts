@@ -15,7 +15,7 @@ export interface SqliteConnection {
 
 let activeConnection: SqliteConnection | null = null;
 
-function resolveMigrationsFolder(): string {
+export function resolveMigrationsFolder(): string {
   const candidates = [
     path.resolve(__dirname, './migrations'),
     path.resolve(__dirname, '../../src/db/migrations'),

@@ -241,6 +241,8 @@ function PrivateProfitWorkspace({ initialUnlocked = false }: { initialUnlocked?:
     addSupplier,
     updateSupplier,
     backupSqliteDatabase,
+    inspectRestoreBackup,
+    restoreSqliteDatabase,
     downloadBackup,
     updateProfile,
     uploadProfileLogo,
@@ -819,6 +821,15 @@ function PrivateProfitWorkspace({ initialUnlocked = false }: { initialUnlocked?:
                 description: err instanceof Error ? err.message : 'Unable to save database backup.',
               });
             }
+          }}
+          onInspectRestoreBackup={inspectRestoreBackup}
+          onRestoreDatabase={async (filePath) => {
+            const res = await restoreSqliteDatabase(filePath);
+            addToast({
+              type: 'success',
+              title: 'Database restored',
+              description: `Restored from backup. Safety copy saved to ${res.safetyBackupPath}.`,
+            });
           }}
           onDownloadBackup={async () => {
             try {

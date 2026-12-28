@@ -1,10 +1,11 @@
-import { ChangeEvent, FormEvent, useEffect, useRef, useState } from 'react';
+import { ChangeEvent, FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
   APP_NAME,
   APP_SELLER_BRAND,
   APP_VERSION,
   AppProfileRecord,
   AppSettingsState,
+  BackupInspectResponse,
   DesktopRuntimeConfig,
   LocationEntry,
   ORDER_PRIORITIES,
@@ -21,6 +22,7 @@ import {
   MapPin,
   Phone,
   RefreshCw,
+  RotateCcw,
   Shield,
   SlidersHorizontal,
   Trash2,
@@ -31,10 +33,11 @@ import { FinanceSettingsView } from '@/components/finance/FinanceSettingsView';
 import { LocationManagementView } from '@/components/locations/LocationManagementView';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Dialog } from '@/components/ui/Dialog';
 import { Input, Select } from '@/components/ui/FormControls';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useTheme } from '@/hooks/useTheme';
-import { cn } from '@/utils/formatters';
+import { cn, formatDateTime } from '@/utils/formatters';
 
 export type SettingsTab =
   | 'general'
@@ -57,6 +60,8 @@ interface SettingsViewProps {
   onDeleteLogo: () => Promise<void>;
   onLockNow: () => void;
   onBackupDatabase: (destinationPath: string) => Promise<void>;
+  onInspectRestoreBackup?: (filePath: string) => Promise<BackupInspectResponse>;
+  onRestoreDatabase?: (filePath: string) => Promise<void>;
   onDownloadBackup: () => Promise<void>;
   onChangePin: (currentPin: string, newPin: string) => Promise<{ ok: boolean; error?: string }>;
   locations?: LocationEntry[];
@@ -93,6 +98,8 @@ export function SettingsView({
   onDeleteLogo,
   onLockNow,
   onBackupDatabase,
+  onInspectRestoreBackup,
+  onRestoreDatabase,
   onDownloadBackup,
   onChangePin,
   locations = [],
@@ -102,6 +109,18 @@ export function SettingsView({
 }: SettingsViewProps) {
   const { colorRowsByStatus, setColorRowsByStatus } = useTheme();
   const [backingUpDb, setBackingUpDb] = useState(false);
+  const [inspectingBackup, setInspectingBackup] = useState(false);
+  const [restoringDb, setRestoringDb] = useState(false);
+  const [restoreCandidatePath, setRestoreCandidatePath] = useState<string | null>(null);
+  const [restorePreview, setRestorePreview] = useState<BackupInspectResponse | null>(null);
+  const [restoreConfirmText, setRestoreConfirmText] = useState('');
+
+  const closeRestoreDialog = useCallback(() => {
+    if (restoringDb) return;
+    setRestoreCandidatePath(null);
+    setRestorePreview(null);
+    setRestoreConfirmText('');
+  }, [restoringDb]);
 
   const [companyName, setCompanyName] = useState(profile.companyName);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -126,6 +145,49 @@ export function SettingsView({
       await onBackupDatabase(dialogResult.filePath);
     } finally {
       setBackingUpDb(false);
+    }
+  };
+
+  const handlePickRestoreFile = async () => {
+    if (!window.privateProfitAPI?.selectRestoreFile || !onInspectRestoreBackup) return;
+    const dialogResult = await window.privateProfitAPI.selectRestoreFile();
+    if (dialogResult.canceled || !dialogResult.filePath) return;
+
+    setInspectingBackup(true);
+    try {
+      const info = await onInspectRestoreBackup(dialogResult.filePath);
+      setRestoreCandidatePath(dialogResult.filePath);
+      setRestorePreview(info);
+      setRestoreConfirmText('');
+    } catch (err) {
+      onToast(
+        'error',
+        'Invalid backup file',
+        err instanceof Error ? err.message : 'Unable to validate the selected backup file.',
+      );
+    } finally {
+      setInspectingBackup(false);
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!restoreCandidatePath || !onRestoreDatabase || restoreConfirmText.trim() !== 'RESTORE') {
+      return;
+    }
+    setRestoringDb(true);
+    try {
+      await onRestoreDatabase(restoreCandidatePath);
+      setRestoreCandidatePath(null);
+      setRestorePreview(null);
+      setRestoreConfirmText('');
+    } catch (err) {
+      onToast(
+        'error',
+        'Restore failed',
+        err instanceof Error ? err.message : 'Unable to restore database from backup.',
+      );
+    } finally {
+      setRestoringDb(false);
     }
   };
 
@@ -582,6 +644,22 @@ export function SettingsView({
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={() => void handlePickRestoreFile()}
+                    disabled={
+                      !dbConnected ||
+                      inspectingBackup ||
+                      restoringDb ||
+                      !window.privateProfitAPI?.selectRestoreFile ||
+                      !onInspectRestoreBackup ||
+                      !onRestoreDatabase
+                    }
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    {inspectingBackup ? 'Checking backup...' : 'Restore from backup'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={() => void onDownloadBackup()}
                     disabled={!dbConnected}
                   >
@@ -675,6 +753,101 @@ export function SettingsView({
           </div>
         )}
       </div>
+
+      <Dialog
+        open={Boolean(restorePreview)}
+        onClose={closeRestoreDialog}
+        title="Restore Database from Backup"
+        description="This will replace your current local database with the selected backup."
+        maxWidthClass="max-w-md"
+      >
+        {restorePreview && (
+          <div className="space-y-4 text-xs">
+            <div className="rounded-lg border border-warning-border bg-warning-soft p-3 text-foreground">
+              <p className="font-semibold">All current data will be replaced</p>
+              <p className="mt-1 text-muted-foreground">
+                A safety backup of your current database will be saved automatically in your app data{' '}
+                <code>backups</code> folder before restoring.
+              </p>
+            </div>
+
+            <div className="space-y-1.5 rounded-lg border border-border bg-muted/50 p-3 text-muted-foreground">
+              <div className="flex justify-between gap-2">
+                <span>File</span>
+                <span className="truncate font-medium text-foreground">{restorePreview.fileName}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span>Size</span>
+                <span className="font-medium tabular-nums text-foreground">
+                  {(restorePreview.fileSizeBytes / 1024).toFixed(1)} KB
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span>Modified</span>
+                <span className="font-medium tabular-nums text-foreground">
+                  {formatDateTime(restorePreview.modifiedAt)}
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span>Orders / Products</span>
+                <span className="font-medium tabular-nums text-foreground">
+                  {restorePreview.ordersCount} orders &middot; {restorePreview.productsCount} products
+                </span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span>Latest order date</span>
+                <span className="font-medium tabular-nums text-foreground">
+                  {restorePreview.latestOrderDate
+                    ? formatDateTime(restorePreview.latestOrderDate)
+                    : 'None'}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="restore-confirm-input"
+                className="block text-xs font-medium text-muted-foreground"
+              >
+                Type <span className="font-mono font-semibold text-foreground">RESTORE</span> to confirm
+              </label>
+              <Input
+                id="restore-confirm-input"
+                value={restoreConfirmText}
+                onChange={(e) => setRestoreConfirmText(e.target.value)}
+                placeholder="RESTORE"
+                className="mt-1 font-mono"
+                autoComplete="off"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={restoringDb}
+                onClick={() => {
+                  setRestoreCandidatePath(null);
+                  setRestorePreview(null);
+                  setRestoreConfirmText('');
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={restoringDb || restoreConfirmText.trim() !== 'RESTORE'}
+                onClick={() => void handleConfirmRestore()}
+              >
+                {restoringDb ? 'Restoring...' : 'Restore Database'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

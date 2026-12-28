@@ -496,4 +496,88 @@ describe('UI Redesign: Theme, Column Customization & Phone Cell', () => {
     expect(rowRemounted.className).not.toContain(statusColors.PENDING.row);
     expect(rowRemounted.className).not.toContain('border-l-[3px]');
   });
+
+  it('opens Restore from backup confirmation modal and requires typing RESTORE', async () => {
+    const user = userEvent.setup();
+    const selectRestoreFile = vi
+      .fn()
+      .mockResolvedValue({ canceled: false, filePath: 'C:\\backups\\pp-backup.db' });
+    const onInspectRestoreBackup = vi.fn().mockResolvedValue({
+      fileName: 'pp-backup.db',
+      fileSizeBytes: 24576,
+      modifiedAt: '2026-12-28T10:00:00.000Z',
+      ordersCount: 15,
+      productsCount: 4,
+      latestOrderDate: '2026-12-27T14:30:00.000Z',
+    });
+    const onRestoreDatabase = vi.fn().mockResolvedValue(undefined);
+
+    window.privateProfitAPI = {
+      getRuntimeConfig: vi.fn(),
+      ping: vi.fn(),
+      getPinStatus: vi.fn(),
+      setupPin: vi.fn(),
+      verifyPin: vi.fn(),
+      lockSession: vi.fn(),
+      changePin: vi.fn(),
+      saveAtlasUri: vi.fn(),
+      selectImportFile: vi.fn(),
+      selectExportSavePath: vi.fn(),
+      selectBackupSavePath: vi.fn(),
+      selectRestoreFile,
+    };
+
+    try {
+      render(
+        <SettingsView
+          settings={{
+            refreshIntervalMs: 8000,
+            autoSyncEnabled: true,
+            defaultPriority: 'MEDIUM',
+            pinLockEnabled: true,
+          }}
+          onUpdateSettings={vi.fn()}
+          runtimeConfig={null}
+          dbConnected={true}
+          profile={{
+            configured: true,
+            companyName: 'Ceylon Glow Store',
+            logoDataUrl: null,
+            wizardCompleted: true,
+            updatedAt: null,
+          }}
+          activeTab="security"
+          onChangeTab={vi.fn()}
+          onUpdateProfile={vi.fn()}
+          onUploadLogo={vi.fn()}
+          onDeleteLogo={vi.fn()}
+          onLockNow={vi.fn()}
+          onBackupDatabase={vi.fn()}
+          onInspectRestoreBackup={onInspectRestoreBackup}
+          onRestoreDatabase={onRestoreDatabase}
+          onDownloadBackup={vi.fn()}
+          onChangePin={vi.fn()}
+          onToast={vi.fn()}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: /Restore from backup/i }));
+
+      expect(onInspectRestoreBackup).toHaveBeenCalledWith('C:\\backups\\pp-backup.db');
+      expect(await screen.findByText('Restore Database from Backup')).toBeInTheDocument();
+      expect(screen.getByText('pp-backup.db')).toBeInTheDocument();
+      expect(screen.getByText(/15 orders/i)).toBeInTheDocument();
+
+      const confirmBtn = screen.getByRole('button', { name: 'Restore Database' });
+      expect(confirmBtn).toBeDisabled();
+
+      await user.type(screen.getByLabelText(/Type RESTORE to confirm/i), 'RESTORE');
+      expect(confirmBtn).toBeEnabled();
+
+      await user.click(confirmBtn);
+      expect(onRestoreDatabase).toHaveBeenCalledWith('C:\\backups\\pp-backup.db');
+    } finally {
+      delete window.privateProfitAPI;
+    }
+  });
 });

@@ -72,7 +72,7 @@ export function createApp(env: BackendEnv): Express {
   app.use('/api/v1/finance/ads', createFinanceAdsRouter());
   app.use('/api/v1/finance/reports', createFinanceReportsRouter());
   app.use('/api/v1/finance/settings', createFinanceSettingsRouter());
-  app.use('/api/v1/backup', createBackupRouter());
+  app.use('/api/v1/backup', createBackupRouter(env));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

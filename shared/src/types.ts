@@ -504,3 +504,17 @@ export interface DashboardOverviewResponse {
 
 
 
+export interface BackupInspectResponse {
+  fileName: string;
+  fileSizeBytes: number;
+  modifiedAt: string;
+  ordersCount: number;
+  productsCount: number;
+  latestOrderDate: string | null;
+}
+
+export interface BackupRestoreResponse {
+  ok: boolean;
+  safetyBackupPath: string;
+  restoredFrom: string;
+}

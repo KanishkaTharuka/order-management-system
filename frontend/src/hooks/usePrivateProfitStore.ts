@@ -37,7 +37,9 @@ import {
   fetchProfileApi,
   fetchSuppliersApi,
   getRuntimeConfig,
+  inspectRestoreBackupApi,
   ProductPayload,
+  restoreBackupApi,
   SupplierPayload,
   ReturnOrderPayload,
   returnOrderApi,
@@ -395,6 +397,24 @@ export function usePrivateProfitStore(
     [runtimeConfig],
   );
 
+  const inspectRestoreBackup = useCallback(
+    async (filePath: string) => {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      return inspectRestoreBackupApi(cfg, filePath);
+    },
+    [runtimeConfig],
+  );
+
+  const restoreSqliteDatabase = useCallback(
+    async (filePath: string) => {
+      const cfg = runtimeConfig ?? (await getRuntimeConfig());
+      const res = await restoreBackupApi(cfg, filePath);
+      await refreshData(false);
+      return res;
+    },
+    [runtimeConfig, refreshData],
+  );
+
   const updateProfile = useCallback(
     async (companyName: string, wizardCompleted?: boolean) => {
       const cfg = runtimeConfig ?? (await getRuntimeConfig());
@@ -484,6 +504,8 @@ export function usePrivateProfitStore(
     addSupplier,
     updateSupplier,
     backupSqliteDatabase,
+    inspectRestoreBackup,
+    restoreSqliteDatabase,
     downloadBackup,
     updateProfile,
     uploadProfileLogo,

@@ -21,6 +21,7 @@ export interface PrivateProfitDesktopAPI {
   selectBackupSavePath: (
     defaultFileName: string,
   ) => Promise<{ canceled: boolean; filePath?: string }>;
+  selectRestoreFile?: () => Promise<{ canceled: boolean; filePath?: string }>;
   getPathForFile?: (file: File) => string;
 }
 

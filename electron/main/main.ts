@@ -167,6 +167,19 @@ function registerIpcHandlers(): void {
     }
     return { canceled: false, filePath: result.filePath };
   });
+
+  ipcMain.handle('privateprofit:select-restore-file', async () => {
+    assertUnlocked();
+    const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
+      title: 'Select Database Backup to Restore',
+      properties: ['openFile'],
+      filters: [{ name: 'SQLite Database (*.db)', extensions: ['db'] }],
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return { canceled: true };
+    }
+    return { canceled: false, filePath: result.filePaths[0] };
+  });
 }
 
 function configureContentSecurityPolicy(isDevServer: boolean): void {

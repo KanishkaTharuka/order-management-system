@@ -2,6 +2,8 @@ import {
   AdCampaignBudgetRecord,
   AdSpendRuleRecord,
   AppProfileRecord,
+  BackupInspectResponse,
+  BackupRestoreResponse,
   DashboardOverviewResponse,
   DashboardStats,
   DEFAULT_BACKEND_HOST,
@@ -266,6 +268,26 @@ export function backupSqliteApi(
   return apiRequest<{ ok: boolean; filePath: string }>(cfg, '/api/v1/backup/sqlite', {
     method: 'POST',
     body: JSON.stringify({ destinationPath }),
+  });
+}
+
+export function inspectRestoreBackupApi(
+  cfg: DesktopRuntimeConfig,
+  filePath: string,
+): Promise<BackupInspectResponse> {
+  return apiRequest<BackupInspectResponse>(cfg, '/api/v1/backup/restore/inspect', {
+    method: 'POST',
+    body: JSON.stringify({ filePath }),
+  });
+}
+
+export function restoreBackupApi(
+  cfg: DesktopRuntimeConfig,
+  filePath: string,
+): Promise<BackupRestoreResponse> {
+  return apiRequest<BackupRestoreResponse>(cfg, '/api/v1/backup/restore', {
+    method: 'POST',
+    body: JSON.stringify({ filePath }),
   });
 }
 
