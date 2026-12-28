@@ -1,15 +1,33 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DesktopRuntimeConfig,
   FinanceReportSummary,
   ReportGroupBy,
 } from '@toms/shared';
-import { Download, RefreshCw } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Download,
+  Package,
+  Percent,
+  RefreshCw,
+  RotateCcw,
+  Wallet,
+} from 'lucide-react';
+import type { ReportProfitChartPoint } from '@/components/dashboard/DashboardCharts';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { fetchFinanceReportSummaryApi } from '@/services/apiClient';
 import { getColomboPresetRange, ReportDatePreset } from '@/utils/colomboDates';
 import { formatCurrencyLKR } from '@/utils/formatters';
+
+const LazyProfitOverTimeChart = lazy(() =>
+  import('@/components/dashboard/DashboardCharts').then((m) => ({
+    default: m.ProfitOverTimeChart,
+  })),
+);
 
 interface ReportsViewProps {
   runtimeConfig: DesktopRuntimeConfig | null;
@@ -37,6 +55,30 @@ function centsToLkr(cents: number): string {
 
 function centsToDecimal(cents: number): string {
   return (cents / 100).toFixed(2);
+}
+
+function countDaysInclusive(dateFrom: string, dateTo: string): number {
+  const [y1, m1, d1] = dateFrom.split('-').map(Number);
+  const [y2, m2, d2] = dateTo.split('-').map(Number);
+  if (!y1 || !m1 || !d1 || !y2 || !m2 || !d2) return 1;
+  const t1 = Date.UTC(y1, m1 - 1, d1);
+  const t2 = Date.UTC(y2, m2 - 1, d2);
+  if (t2 < t1) return 1;
+  return Math.floor((t2 - t1) / (24 * 60 * 60 * 1000)) + 1;
+}
+
+function recommendGroupBy(dateFrom: string, dateTo: string): ReportGroupBy {
+  const days = countDaysInclusive(dateFrom, dateTo);
+  if (days <= 31) return 'day';
+  if (days <= 120) return 'week';
+  return 'month';
+}
+
+function formatShortPeriodLabel(label: string, groupBy: ReportGroupBy): string {
+  if (groupBy === 'day' && /^\d{4}-\d{2}-\d{2}$/.test(label)) {
+    return label.slice(5);
+  }
+  return label;
 }
 
 function escapeCsvCell(value: string | number): string {
@@ -97,7 +139,10 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
   const [preset, setPreset] = useState<ReportDatePreset>('this_month');
   const [dateFrom, setDateFrom] = useState(initialRange.dateFrom);
   const [dateTo, setDateTo] = useState(initialRange.dateTo);
-  const [groupBy, setGroupBy] = useState<ReportGroupBy>('day');
+  const [groupBy, setGroupBy] = useState<ReportGroupBy>(() =>
+    recommendGroupBy(initialRange.dateFrom, initialRange.dateTo),
+  );
+  const [showEmptyPeriods, setShowEmptyPeriods] = useState(false);
 
   const [report, setReport] = useState<FinanceReportSummary | null>(null);
   const [loading, setLoading] = useState(false);
@@ -139,6 +184,7 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
     setPreset(nextPreset);
     setDateFrom(range.dateFrom);
     setDateTo(range.dateTo);
+    setGroupBy(recommendGroupBy(range.dateFrom, range.dateTo));
   };
 
   const handleExportCsv = () => {
@@ -155,29 +201,42 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
     URL.revokeObjectURL(url);
   };
 
-  const maxAbsProfitCents = useMemo(() => {
-    if (!report || report.timeSeries.length === 0) return 0;
-    return report.timeSeries.reduce(
-      (max, bucket) => Math.max(max, Math.abs(bucket.profitCents)),
-      0,
-    );
+  const chartData = useMemo<ReportProfitChartPoint[]>(() => {
+    if (!report) return [];
+    let runningCents = 0;
+    return report.timeSeries.map((bucket) => {
+      runningCents += bucket.profitCents;
+      return {
+        period: bucket.period,
+        label: bucket.label,
+        shortLabel: formatShortPeriodLabel(bucket.label, report.groupBy),
+        incomeLkr: bucket.incomeCents / 100,
+        expensesLkr: bucket.expensesCents / 100,
+        profitLkr: bucket.profitCents / 100,
+        cumulativeProfitLkr: runningCents / 100,
+      };
+    });
   }, [report]);
 
-  const isEmptyReport =
-    report !== null &&
-    report.totals.incomeCents === 0 &&
-    report.totals.expensesCents === 0 &&
-    report.incomeByCategory.length === 0 &&
-    report.expensesByCategory.length === 0 &&
-    report.counts.dispatchedOrders === 0 &&
-    report.counts.returnedOrders === 0;
+  const visiblePeriods = useMemo(() => {
+    if (!report) return [];
+    if (showEmptyPeriods) return report.timeSeries;
+    return report.timeSeries.filter(
+      (b) => b.incomeCents !== 0 || b.expensesCents !== 0 || b.profitCents !== 0,
+    );
+  }, [report, showEmptyPeriods]);
+
+  const marginDisplay = useMemo(() => {
+    if (!report || report.totals.incomeCents <= 0) return '—';
+    return `${((report.totals.profitCents / report.totals.incomeCents) * 100).toFixed(1)}%`;
+  }, [report]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Card>
-        <CardContent className="space-y-4 p-4">
+        <CardContent className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Date presets">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Date presets">
               {PRESET_BUTTONS.map((btn) => (
                 <Button
                   key={btn.id}
@@ -200,7 +259,11 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-lg border border-border bg-muted p-0.5" role="group" aria-label="Group by">
+              <div
+                className="inline-flex rounded-lg border border-border bg-muted p-0.5"
+                role="group"
+                aria-label="Group by"
+              >
                 {GROUP_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
@@ -241,7 +304,7 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
             </div>
           </div>
 
-          <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3">
+          <div className="flex flex-wrap items-end gap-3 border-t border-border/70 pt-3">
             <div>
               <label htmlFor="report-date-from" className="block text-xs font-medium text-muted-foreground">
                 From (Asia/Colombo)
@@ -251,10 +314,14 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
                 type="date"
                 value={dateFrom}
                 onChange={(e) => {
+                  const nextFrom = e.target.value;
                   setPreset('custom');
-                  setDateFrom(e.target.value);
+                  setDateFrom(nextFrom);
+                  if (nextFrom && dateTo && nextFrom <= dateTo) {
+                    setGroupBy(recommendGroupBy(nextFrom, dateTo));
+                  }
                 }}
-                className="mt-1 rounded-lg border border-input bg-surface px-3 py-1.5 text-sm text-foreground tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-ring/20"
+                className="mt-1 h-9 rounded-lg border border-input bg-surface px-3 py-1.5 text-sm text-foreground tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-ring/20"
               />
             </div>
             <div>
@@ -266,10 +333,14 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
                 type="date"
                 value={dateTo}
                 onChange={(e) => {
+                  const nextTo = e.target.value;
                   setPreset('custom');
-                  setDateTo(e.target.value);
+                  setDateTo(nextTo);
+                  if (dateFrom && nextTo && dateFrom <= nextTo) {
+                    setGroupBy(recommendGroupBy(dateFrom, nextTo));
+                  }
                 }}
-                className="mt-1 rounded-lg border border-input bg-surface px-3 py-1.5 text-sm text-foreground tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-ring/20"
+                className="mt-1 h-9 rounded-lg border border-input bg-surface px-3 py-1.5 text-sm text-foreground tabular-nums focus:border-brand focus:outline-none focus:ring-2 focus:ring-ring/20"
               />
             </div>
           </div>
@@ -296,11 +367,14 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
       )}
 
       {loading && !report && (
-        <Card>
-          <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            Loading finance report…
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 w-full rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-[340px] w-full rounded-xl" />
+        </div>
       )}
 
       {report && (
@@ -324,36 +398,46 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
                 </CardContent>
               </Card>
             )}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-muted-foreground">Income</p>
-                <p className="mt-1 text-lg font-bold text-success tabular-nums">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-muted-foreground">Income</p>
+                  <ArrowUpRight className="h-4 w-4 text-success" />
+                </div>
+                <p className="mt-1.5 text-xl font-semibold tracking-tight text-success tabular-nums">
                   {centsToLkr(report.totals.incomeCents)}
                 </p>
                 <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-                  Dispatched: {report.counts.dispatchedOrders}
+                  Dispatched orders: {report.counts.dispatchedOrders}
                 </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-muted-foreground">Expenses</p>
-                <p className="mt-1 text-lg font-bold text-destructive tabular-nums">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-muted-foreground">Expenses</p>
+                  <ArrowDownRight className="h-4 w-4 text-destructive" />
+                </div>
+                <p className="mt-1.5 text-xl font-semibold tracking-tight text-destructive tabular-nums">
                   {centsToLkr(report.totals.expensesCents)}
                 </p>
                 <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-                  Product Cost: {centsToLkr(report.highlights.productCostTotalCents)}
+                  Ads: {centsToLkr(report.highlights.adsTotalCents)} · Product: {centsToLkr(report.highlights.productCostTotalCents)}
                 </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-muted-foreground">Profit</p>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-muted-foreground">Net Profit</p>
+                  <Wallet className="h-4 w-4 text-muted-foreground" />
+                </div>
                 <p
-                  className={`mt-1 text-lg font-bold tabular-nums ${
+                  className={`mt-1.5 text-xl font-semibold tracking-tight tabular-nums ${
                     report.totals.profitCents >= 0 ? 'text-foreground' : 'text-destructive'
                   }`}
                 >
@@ -367,207 +451,339 @@ export function ReportsView({ runtimeConfig, dbConnected, companyName }: Reports
 
             <Card>
               <CardContent className="p-4">
-                <p className="text-xs font-medium text-muted-foreground">Ads</p>
-                <p className="mt-1 text-lg font-bold text-foreground tabular-nums">
-                  {centsToLkr(report.highlights.adsTotalCents)}
-                </p>
-                <p className="mt-1 text-[11px] text-muted-foreground">Included in expenses</p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-4">
-                <p className="text-xs font-medium text-muted-foreground">Return Loss</p>
-                <p className="mt-1 text-lg font-bold text-warning tabular-nums">
-                  {centsToLkr(report.returnLoss.totalCents)}
-                </p>
-                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-                  Returns: {report.counts.returnedOrders} ({report.counts.returnedResellableOrders}{' '}
-                  resellable, {report.counts.returnedDamagedOrders} damaged)
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="p-4">
-                <p className="text-xs font-medium text-muted-foreground">Stock Value</p>
-                <p className="mt-1 text-lg font-bold text-brand tabular-nums">
-                  {centsToLkr(report.currentStockValueCents)}
-                </p>
-                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
-                  Purchases (info): {centsToLkr(report.stockPurchases.totalCents)}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardContent className="flex flex-wrap items-center justify-between gap-4 px-5 py-3 text-xs text-muted-foreground tabular-nums">
-              <span>
-                <strong className="text-foreground">Return Loss Breakdown:</strong> Damaged Product
-                Cost {centsToLkr(report.returnLoss.damagedProductCostCents)} + Return Courier{' '}
-                {centsToLkr(report.returnLoss.returnCourierCents)}
-              </span>
-              <span>
-                <strong className="text-foreground">Stock Purchases (Info Only):</strong>{' '}
-                {centsToLkr(report.stockPurchases.totalCents)} (Unpaid:{' '}
-                {centsToLkr(report.stockPurchases.unpaidTotalCents)})
-              </span>
-            </CardContent>
-          </Card>
-
-          {isEmptyReport && (
-            <Card>
-              <CardContent className="p-6 text-center text-sm text-muted-foreground">
-                No income, expense, or order activity recorded for {report.dateFrom} to{' '}
-                {report.dateTo}.
-              </CardContent>
-            </Card>
-          )}
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <h2 className="text-base font-semibold text-foreground">Income by Category</h2>
-                <p className="text-xs text-muted-foreground">Net of reversal entries</p>
-              </CardHeader>
-              <CardContent className="p-0">
-                {report.incomeByCategory.length === 0 ? (
-                  <p className="p-5 text-center text-sm text-muted-foreground">No income entries in range.</p>
-                ) : (
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-border bg-muted/70 text-[11px] uppercase tracking-wider text-muted-foreground">
-                      <tr>
-                        <th className="px-5 py-2.5">Category</th>
-                        <th className="px-5 py-2.5 text-right">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/70">
-                      {report.incomeByCategory.map((item) => (
-                        <tr key={item.category} className="hover:bg-muted/40">
-                          <td className="px-5 py-2.5 font-medium text-foreground">{item.category}</td>
-                          <td className="px-5 py-2.5 text-right font-mono text-success tabular-nums">
-                            {centsToLkr(item.amountCents)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <h2 className="text-base font-semibold text-foreground">Expenses by Category</h2>
-                <p className="text-xs text-muted-foreground">Net of reversal entries</p>
-              </CardHeader>
-              <CardContent className="p-0">
-                {report.expensesByCategory.length === 0 ? (
-                  <p className="p-5 text-center text-sm text-muted-foreground">
-                    No expense entries in range.
-                  </p>
-                ) : (
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-border bg-muted/70 text-[11px] uppercase tracking-wider text-muted-foreground">
-                      <tr>
-                        <th className="px-5 py-2.5">Category</th>
-                        <th className="px-5 py-2.5 text-right">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/70">
-                      {report.expensesByCategory.map((item) => (
-                        <tr key={item.category} className="hover:bg-muted/40">
-                          <td className="px-5 py-2.5 font-medium text-foreground">{item.category}</td>
-                          <td className="px-5 py-2.5 text-right font-mono text-destructive tabular-nums">
-                            {centsToLkr(item.amountCents)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <h2 className="text-base font-semibold text-foreground">Profit Over Time</h2>
-              <p className="text-xs text-muted-foreground">
-                Grouped by {groupBy} in Asia/Colombo ({report.dateFrom} to {report.dateTo})
-              </p>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              {report.timeSeries.length > 0 && (
-                <div className="space-y-2" aria-label="Profit bar chart">
-                  {report.timeSeries.map((bucket) => {
-                    const widthPct =
-                      maxAbsProfitCents > 0
-                        ? Math.round((Math.abs(bucket.profitCents) / maxAbsProfitCents) * 100)
-                        : 0;
-                    return (
-                      <div key={bucket.period} className="grid grid-cols-12 items-center gap-3 text-xs">
-                        <span className="col-span-3 truncate font-mono text-muted-foreground tabular-nums">
-                          {bucket.label}
-                        </span>
-                        <div className="col-span-6 h-3 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className={`h-full rounded-full ${
-                              bucket.profitCents >= 0 ? 'bg-success' : 'bg-destructive'
-                            }`}
-                            style={{ width: `${widthPct}%` }}
-                          />
-                        </div>
-                        <span
-                          className={`col-span-3 text-right font-mono font-medium tabular-nums ${
-                            bucket.profitCents >= 0 ? 'text-foreground' : 'text-destructive'
-                          }`}
-                        >
-                          {centsToLkr(bucket.profitCents)}
-                        </span>
-                      </div>
-                    );
-                  })}
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-muted-foreground">Margin</p>
+                  <Percent className="h-4 w-4 text-brand" />
                 </div>
-              )}
+                <p
+                  className={`mt-1.5 text-xl font-semibold tracking-tight tabular-nums ${
+                    report.totals.profitCents >= 0 ? 'text-foreground' : 'text-destructive'
+                  }`}
+                >
+                  {marginDisplay}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+                  Returns: {report.counts.returnedOrders} ({report.counts.returnedDamagedOrders} damaged)
+                </p>
+              </CardContent>
+            </Card>
+          </div>
 
-              <div className="overflow-x-auto border-t border-border pt-4">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-border bg-muted/70 text-[11px] uppercase tracking-wider text-muted-foreground">
-                    <tr>
-                      <th className="px-4 py-2.5">Period</th>
-                      <th className="px-4 py-2.5 text-right">Income</th>
-                      <th className="px-4 py-2.5 text-right">Expenses</th>
-                      <th className="px-4 py-2.5 text-right">Profit</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/70">
-                    {report.timeSeries.map((bucket) => (
-                      <tr key={bucket.period} className="hover:bg-muted/40">
-                        <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground tabular-nums">
-                          {bucket.label}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-success tabular-nums">
-                          {centsToLkr(bucket.incomeCents)}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-destructive tabular-nums">
-                          {centsToLkr(bucket.expensesCents)}
-                        </td>
-                        <td
-                          className={`px-4 py-2.5 text-right font-mono font-semibold tabular-nums ${
-                            bucket.profitCents >= 0 ? 'text-foreground' : 'text-destructive'
-                          }`}
-                        >
-                          {centsToLkr(bucket.profitCents)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          <Card>
+            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-foreground">Profit Over Time</h2>
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  Grouped by {report.groupBy} in Asia/Colombo ({report.dateFrom} to {report.dateTo})
+                </p>
               </div>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {report.timeSeries.length} {report.timeSeries.length === 1 ? 'period' : 'periods'}
+              </span>
+            </CardHeader>
+            <CardContent>
+              {chartData.length === 0 ? (
+                <div className="flex h-[300px] items-center justify-center text-sm text-muted-foreground">
+                  No period data available for this range.
+                </div>
+              ) : (
+                <Suspense fallback={<Skeleton className="h-[300px] w-full rounded-lg" />}>
+                  <LazyProfitOverTimeChart data={chartData} />
+                </Suspense>
+              )}
             </CardContent>
           </Card>
+
+          <Tabs defaultValue="periods" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <TabsList>
+                <TabsTrigger value="periods">Periods</TabsTrigger>
+                <TabsTrigger value="categories">Categories</TabsTrigger>
+                <TabsTrigger value="returns">Returns &amp; Loss</TabsTrigger>
+                <TabsTrigger value="stock">Stock</TabsTrigger>
+              </TabsList>
+            </div>
+
+            <TabsContent value="periods">
+              <Card>
+                <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">Period Breakdown</h3>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      Showing {visiblePeriods.length} of {report.timeSeries.length} periods
+                    </p>
+                  </div>
+
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={showEmptyPeriods}
+                      onChange={(e) => setShowEmptyPeriods(e.target.checked)}
+                      className="h-4 w-4 rounded border-border accent-brand"
+                    />
+                    Show empty periods
+                  </label>
+                </CardHeader>
+
+                <CardContent className="p-0">
+                  {visiblePeriods.length === 0 ? (
+                    <div className="px-5 py-10 text-center text-sm text-muted-foreground">
+                      No periods with activity in this range. Enable &ldquo;Show empty periods&rdquo; to inspect all buckets.
+                    </div>
+                  ) : (
+                    <div className="max-h-[420px] overflow-auto">
+                      <table className="w-full border-collapse text-left text-sm">
+                        <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
+                          <tr>
+                            <th className="px-4 py-2.5">Period</th>
+                            <th className="px-4 py-2.5 text-right">Income</th>
+                            <th className="px-4 py-2.5 text-right">Expenses</th>
+                            <th className="px-4 py-2.5 text-right">Profit</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-border/70">
+                          {visiblePeriods.map((bucket) => (
+                            <tr key={bucket.period} className="hover:bg-muted/40">
+                              <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground tabular-nums">
+                                {bucket.label}
+                              </td>
+                              <td className="px-4 py-2.5 text-right font-mono text-success tabular-nums">
+                                {centsToLkr(bucket.incomeCents)}
+                              </td>
+                              <td className="px-4 py-2.5 text-right font-mono text-destructive tabular-nums">
+                                {centsToLkr(bucket.expensesCents)}
+                              </td>
+                              <td
+                                className={`px-4 py-2.5 text-right font-mono font-semibold tabular-nums ${
+                                  bucket.profitCents >= 0 ? 'text-foreground' : 'text-destructive'
+                                }`}
+                              >
+                                {centsToLkr(bucket.profitCents)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot className="sticky bottom-0 z-10 border-t border-border bg-muted/95 text-xs font-semibold backdrop-blur-sm">
+                          <tr>
+                            <td className="px-4 py-2.5 text-foreground">Total</td>
+                            <td className="px-4 py-2.5 text-right font-mono text-success tabular-nums">
+                              {centsToLkr(report.totals.incomeCents)}
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono text-destructive tabular-nums">
+                              {centsToLkr(report.totals.expensesCents)}
+                            </td>
+                            <td
+                              className={`px-4 py-2.5 text-right font-mono tabular-nums ${
+                                report.totals.profitCents >= 0 ? 'text-foreground' : 'text-destructive'
+                              }`}
+                            >
+                              {centsToLkr(report.totals.profitCents)}
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="categories">
+              <div className="grid gap-6 lg:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <h3 className="text-base font-semibold text-foreground">Income by Category</h3>
+                    <p className="text-xs text-muted-foreground">Net of reversal entries</p>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    {report.incomeByCategory.length === 0 ? (
+                      <p className="p-5 text-center text-sm text-muted-foreground">
+                        No income entries in range.
+                      </p>
+                    ) : (
+                      <div className="max-h-[420px] overflow-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-[11px] uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
+                            <tr>
+                              <th className="px-5 py-2.5">Category</th>
+                              <th className="px-5 py-2.5 text-right">Amount</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/70">
+                            {report.incomeByCategory.map((item) => (
+                              <tr key={item.category} className="hover:bg-muted/40">
+                                <td className="px-5 py-2.5 font-medium text-foreground">
+                                  {item.category}
+                                </td>
+                                <td className="px-5 py-2.5 text-right font-mono text-success tabular-nums">
+                                  {centsToLkr(item.amountCents)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <h3 className="text-base font-semibold text-foreground">Expenses by Category</h3>
+                    <p className="text-xs text-muted-foreground">Net of reversal entries</p>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    {report.expensesByCategory.length === 0 ? (
+                      <p className="p-5 text-center text-sm text-muted-foreground">
+                        No expense entries in range.
+                      </p>
+                    ) : (
+                      <div className="max-h-[420px] overflow-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-[11px] uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
+                            <tr>
+                              <th className="px-5 py-2.5">Category</th>
+                              <th className="px-5 py-2.5 text-right">Amount</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border/70">
+                            {report.expensesByCategory.map((item) => (
+                              <tr key={item.category} className="hover:bg-muted/40">
+                                <td className="px-5 py-2.5 font-medium text-foreground">
+                                  {item.category}
+                                </td>
+                                <td className="px-5 py-2.5 text-right font-mono text-destructive tabular-nums">
+                                  {centsToLkr(item.amountCents)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="returns">
+              <div className="grid gap-6 lg:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center gap-2">
+                      <RotateCcw className="h-4 w-4 text-warning" />
+                      <h3 className="text-base font-semibold text-foreground">Return Loss Breakdown</h3>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Damaged product cost plus return courier fees
+                    </p>
+                  </CardHeader>
+                  <CardContent className="divide-y divide-border/70 p-0">
+                    <div className="flex items-center justify-between px-5 py-3 text-sm">
+                      <span className="text-muted-foreground">Damaged Product Cost</span>
+                      <span className="font-mono font-medium text-foreground tabular-nums">
+                        {centsToLkr(report.returnLoss.damagedProductCostCents)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between px-5 py-3 text-sm">
+                      <span className="text-muted-foreground">Return Courier Fees</span>
+                      <span className="font-mono font-medium text-foreground tabular-nums">
+                        {centsToLkr(report.returnLoss.returnCourierCents)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between bg-muted/40 px-5 py-3 text-sm font-semibold">
+                      <span className="text-foreground">Total Return Loss</span>
+                      <span className="font-mono text-warning tabular-nums">
+                        {centsToLkr(report.returnLoss.totalCents)}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <h3 className="text-base font-semibold text-foreground">Order &amp; Return Counts</h3>
+                    <p className="text-xs text-muted-foreground">
+                      Dispatched and returned orders in selected range
+                    </p>
+                  </CardHeader>
+                  <CardContent className="divide-y divide-border/70 p-0">
+                    <div className="flex items-center justify-between px-5 py-3 text-sm">
+                      <span className="text-muted-foreground">Dispatched Orders</span>
+                      <span className="font-mono font-semibold text-foreground tabular-nums">
+                        {report.counts.dispatchedOrders}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between px-5 py-3 text-sm">
+                      <span className="text-muted-foreground">Returned Orders (Total)</span>
+                      <span className="font-mono font-semibold text-foreground tabular-nums">
+                        {report.counts.returnedOrders}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between px-5 py-3 text-sm">
+                      <span className="text-muted-foreground">Resellable Returns</span>
+                      <span className="font-mono font-medium text-success tabular-nums">
+                        {report.counts.returnedResellableOrders}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between px-5 py-3 text-sm">
+                      <span className="text-muted-foreground">Damaged Returns</span>
+                      <span className="font-mono font-medium text-destructive tabular-nums">
+                        {report.counts.returnedDamagedOrders}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="stock">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Card>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-medium text-muted-foreground">Current Stock Value</p>
+                      <Package className="h-4 w-4 text-brand" />
+                    </div>
+                    <p className="mt-1.5 text-xl font-semibold text-brand tabular-nums">
+                      {centsToLkr(report.currentStockValueCents)}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      Live inventory valuation at latest cost
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="p-4">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Stock Purchases (Info Only)
+                    </p>
+                    <p className="mt-1.5 text-xl font-semibold text-foreground tabular-nums">
+                      {centsToLkr(report.stockPurchases.totalCents)}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      Excluded from P&amp;L expenses until sold
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardContent className="p-4">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Unpaid Stock Purchases
+                    </p>
+                    <p className="mt-1.5 text-xl font-semibold text-warning tabular-nums">
+                      {centsToLkr(report.stockPurchases.unpaidTotalCents)}
+                    </p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      Pending supplier settlement in range
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+          </Tabs>
         </>
       )}
     </div>

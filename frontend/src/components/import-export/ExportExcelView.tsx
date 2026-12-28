@@ -230,9 +230,9 @@ export function ExportExcelView({
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="max-h-[calc(100vh-340px)] min-h-[240px] overflow-auto">
               <table className="w-full border-collapse text-left text-sm">
-                <thead className="border-b border-border bg-muted/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th className="w-10 px-4 py-3">
                       <input
@@ -304,9 +304,9 @@ export function ExportExcelView({
             </span>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="overflow-x-auto">
+            <div className="max-h-[calc(100vh-340px)] min-h-[240px] overflow-auto">
               <table className="w-full border-collapse text-left text-sm">
-                <thead className="border-b border-border bg-muted/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
                   <tr>
                     <th className="px-4 py-2.5">File Name</th>
                     <th className="px-4 py-2.5">Orders</th>

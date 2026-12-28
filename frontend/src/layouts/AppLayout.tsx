@@ -68,8 +68,8 @@ export function AppLayout({
           onOpenSettings={() => onSelectSection('settings')}
           onOpenAbout={onOpenAbout}
         />
-        <main className="flex-1 overflow-y-auto overflow-x-hidden p-5 lg:p-6">
-          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-5 py-6 lg:px-8 lg:py-7">
+          <div className="mx-auto w-full max-w-[1540px]">{children}</div>
         </main>
       </div>
     </div>

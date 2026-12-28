@@ -250,3 +250,5 @@
 - Dashboard Drawer Refinement DONE: Replaced inline Needs attention card with header bell button + count badge opening a 400px right-side drawer (`Dialog` focus trap, Esc/backdrop close).
 - Orders Toolbar Refinement DONE: Consolidated title, search, product filter, density, columns, filter chevron (with persisted collapsible panel & active count), and Add Manual Order onto one responsive row.
 - Sidebar Typography Refinement DONE: Tuned sidebar width (`244px`), `13px/500` nav labels without truncation, `11px` section/badge text, and `34px` item height.
+- Reports Chart & Layout DONE: Replaced `ReportsView` bar list with `ProfitOverTimeChart` (300px Recharts net profit bars + cumulative line + zero line), auto-bucketing (`<=31d` daily, `<=120d` weekly, else monthly), 4 top KPI cards, and `Periods`/`Categories`/`Returns & Loss`/`Stock` tabs.
+- Period Table & List Scroll DONE: Added `Show empty periods` toggle (off by default) with `max-h-[420px]` sticky header/totals on Reports, viewport-based `max-h` internal scroll + sticky headers across list tables, and default page size `25` (`25/50/100`) on Orders.

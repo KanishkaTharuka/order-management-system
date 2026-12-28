@@ -451,7 +451,7 @@ export function OrdersTable({
 
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-soft">
-      <div className="max-h-[68vh] overflow-auto">
+      <div className="max-h-[calc(100vh-280px)] min-h-[280px] overflow-auto">
         <table className="w-full border-collapse text-left text-sm">
           <thead className="sticky top-0 z-20 border-b border-border bg-muted/90 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -522,7 +522,7 @@ export function OrdersTable({
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
             className="h-8 w-24 text-xs"
           >
-            {[10, 25, 50].map((size) => (
+            {[25, 50, 100].map((size) => (
               <option key={size} value={size}>
                 {size} / page
               </option>

@@ -317,14 +317,17 @@ export function FinanceEntriesView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-foreground">Add {label}</h2>
-            <p className="text-xs text-muted-foreground">
-              Record a manual {label.toLowerCase()} entry in LKR (Asia/Colombo date).
-            </p>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3 bg-muted/30">
+          <div className="flex items-center gap-3">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${type === 'INCOME' ? 'bg-success-soft text-success' : 'bg-brand-soft text-brand'}`}>
+              <Wallet className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="app-section-label">Finance ledger</p>
+              <h2 className="text-sm font-semibold text-foreground">Record {label.toLowerCase()}</h2>
+            </div>
           </div>
           <Button variant="outline" size="sm" onClick={() => setCategoriesOpen(true)}>
             <Tags className="h-4 w-4" />
@@ -517,9 +520,9 @@ export function FinanceEntriesView({
         </CardHeader>
 
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
+          <div className="max-h-[calc(100vh-340px)] min-h-[240px] overflow-auto">
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-border bg-muted/70 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
                 <tr>
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Category</th>

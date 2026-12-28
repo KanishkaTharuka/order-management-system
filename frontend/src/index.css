@@ -68,7 +68,7 @@
     --chart-expense: #DC2626;
     --chart-profit: #ED352B;
 
-    --radius: 0.5rem; /* 8px for controls; cards use 12px (rounded-xl) */
+    --radius: 0.5rem; /* 8px control radius; larger surfaces stay restrained */
   }
 
   .dark {
@@ -149,6 +149,27 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   transition: background-color 160ms ease, color 160ms ease;
+}
+
+@layer components {
+  .app-surface {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+  }
+
+  .app-section-label {
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    font-weight: 650;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+  }
+
+  .app-focus-ring:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 select option {
