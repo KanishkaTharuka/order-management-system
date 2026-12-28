@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DesktopRuntimeConfig, FinanceReportSummary } from '@toms/shared';
+import { DesktopRuntimeConfig, FinanceReportSummary } from '@privateprofit/shared';
 import { ReportsView } from '@/components/finance/ReportsView';
 import * as apiClient from '@/services/apiClient';
 import { getColomboTodayDate } from '@/utils/colomboDates';

@@ -8,7 +8,7 @@ import {
   Search,
   Settings,
 } from 'lucide-react';
-import { APP_NAME, OrderListCounts } from '@toms/shared';
+import { APP_NAME, OrderListCounts } from '@privateprofit/shared';
 import { Button } from '@/components/ui/Button';
 import { Dropdown, DropdownItem, DropdownSeparator } from '@/components/ui/Dropdown';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';

@@ -1,4 +1,4 @@
-import { OrderStatus } from '@toms/shared';
+import { OrderStatus } from '@privateprofit/shared';
 
 export interface StatusColorTokens {
   row: string;

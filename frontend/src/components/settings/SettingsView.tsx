@@ -10,7 +10,7 @@ import {
   ORDER_PRIORITIES,
   ORDER_PRIORITY_LABELS,
   OrderPriority,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import {
   Building2,
   HardDriveDownload,
@@ -117,9 +117,9 @@ export function SettingsView({
   }, [profile.companyName]);
 
   const handleBackupNow = async () => {
-    if (!window.tomsAPI?.selectBackupSavePath) return;
+    if (!window.privateProfitAPI?.selectBackupSavePath) return;
     const defaultName = `privateprofit-backup-${new Date().toISOString().slice(0, 10)}.db`;
-    const dialogResult = await window.tomsAPI.selectBackupSavePath(defaultName);
+    const dialogResult = await window.privateProfitAPI.selectBackupSavePath(defaultName);
     if (dialogResult.canceled || !dialogResult.filePath) return;
     setBackingUpDb(true);
     try {
@@ -504,14 +504,14 @@ export function SettingsView({
                     <p className="text-sm font-medium text-foreground">Require PIN on Startup</p>
                     <p className="text-xs text-muted-foreground">
                       Salted scrypt hash encrypted via Windows Credential Manager / macOS Keychain.
-                      {window.tomsAPI ? ' Always enforced in desktop mode.' : ''}
+                      {window.privateProfitAPI ? ' Always enforced in desktop mode.' : ''}
                     </p>
                   </div>
                   <input
                     type="checkbox"
                     aria-label="Require PIN on startup"
-                    checked={window.tomsAPI ? true : settings.pinLockEnabled}
-                    disabled={Boolean(window.tomsAPI)}
+                    checked={window.privateProfitAPI ? true : settings.pinLockEnabled}
+                    disabled={Boolean(window.privateProfitAPI)}
                     onChange={(e) =>
                       onUpdateSettings({ ...settings, pinLockEnabled: e.target.checked })
                     }
@@ -519,7 +519,7 @@ export function SettingsView({
                   />
                 </div>
 
-                {window.tomsAPI && (
+                {window.privateProfitAPI && (
                   <form
                     onSubmit={(e) => void handlePinChangeSubmit(e)}
                     className="space-y-2 rounded-lg border border-border p-3"
@@ -567,14 +567,14 @@ export function SettingsView({
               <CardContent className="space-y-3 text-xs leading-relaxed text-muted-foreground">
                 <p>
                   All orders, products, suppliers, and finance records are stored locally in your
-                  database (<code>toms.db</code>). Save a backup copy regularly to a safe folder or
+                  database (<code>privateprofit.db</code>). Save a backup copy regularly to a safe folder or
                   external drive.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
                     size="sm"
                     onClick={() => void handleBackupNow()}
-                    disabled={!dbConnected || backingUpDb || !window.tomsAPI?.selectBackupSavePath}
+                    disabled={!dbConnected || backingUpDb || !window.privateProfitAPI?.selectBackupSavePath}
                   >
                     <HardDriveDownload className="h-4 w-4" />
                     {backingUpDb ? 'Backing up...' : 'Backup now'}
@@ -593,8 +593,8 @@ export function SettingsView({
                   <p className="font-semibold text-foreground">Restore from backup</p>
                   <p className="mt-1">
                     To restore a <code>.db</code> backup: close {APP_NAME} completely, replace{' '}
-                    <code>toms.db</code> in your app data folder with your backup file (and delete any{' '}
-                    <code>toms.db-wal</code> or <code>toms.db-shm</code> files if present), then reopen{' '}
+                    <code>privateprofit.db</code> in your app data folder with your backup file (and delete any{' '}
+                    <code>privateprofit.db-wal</code> or <code>privateprofit.db-shm</code> files if present), then reopen{' '}
                     {APP_NAME}.
                   </p>
                 </div>
@@ -664,7 +664,7 @@ export function SettingsView({
                   <Button
                     size="sm"
                     onClick={() => void handleBackupNow()}
-                    disabled={!dbConnected || backingUpDb || !window.tomsAPI?.selectBackupSavePath}
+                    disabled={!dbConnected || backingUpDb || !window.privateProfitAPI?.selectBackupSavePath}
                   >
                     <HardDriveDownload className="h-4 w-4" />
                     {backingUpDb ? 'Backing up...' : 'Backup now'}

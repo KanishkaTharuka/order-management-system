@@ -23,7 +23,7 @@ files:
   - shared/dist/**/*
   - shared/package.json
   - from: shared
-    to: node_modules/@toms/shared
+    to: node_modules/@privateprofit/shared
     filter:
       - dist/**/*
       - package.json

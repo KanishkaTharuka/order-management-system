@@ -4,7 +4,7 @@ import {
   ReportCategoryTotal,
   ReportGroupBy,
   ReportTimeSeriesBucket,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { getDb } from '../db/client';
 import { financeEntries, orders, products, stockPurchases } from '../db/schema';
 

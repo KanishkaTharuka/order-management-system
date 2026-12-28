@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { APP_SHORT_NAME, APP_VERSION, HealthResponse } from '@toms/shared';
+import { APP_SHORT_NAME, APP_VERSION, HealthResponse } from '@privateprofit/shared';
 import { BackendEnv } from '../config/env';
 import { isSqliteInitialized } from '../db/client';
 

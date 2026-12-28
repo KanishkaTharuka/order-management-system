@@ -4,7 +4,7 @@ import {
   DesktopRuntimeConfig,
   ExportBatchRecord,
   OrderRecord,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import {
@@ -106,11 +106,11 @@ export function ExportExcelView({
     try {
       const cfg = runtimeConfig ?? (await getRuntimeConfig());
       const dateStr = new Date().toISOString().slice(0, 10);
-      const defaultName = `TOMS_Confirmed_Orders_${dateStr}.xlsx`;
+      const defaultName = `PrivateProfit_Confirmed_Orders_${dateStr}.xlsx`;
 
       let targetPath: string | undefined;
-      if (window.tomsAPI) {
-        const picked = await window.tomsAPI.selectExportSavePath(defaultName);
+      if (window.privateProfitAPI) {
+        const picked = await window.privateProfitAPI.selectExportSavePath(defaultName);
         if (picked.canceled || !picked.filePath) {
           setExporting(false);
           return;

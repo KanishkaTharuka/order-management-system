@@ -31,7 +31,7 @@ import {
   OrderRecord,
   OrderStatus,
   RETURN_RATE_ALERT_THRESHOLD_PCT,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { NavSectionId } from '@/components/layout/Sidebar';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';

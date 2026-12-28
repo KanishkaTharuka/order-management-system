@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { APP_NAME, APP_VERSION } from '@toms/shared';
+import { APP_NAME, APP_VERSION } from '@privateprofit/shared';
 import { isSqliteInitialized } from '../db/client';
 
 export function createSystemRouter(): Router {

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { OrderRecord } from '@toms/shared';
+import { OrderRecord } from '@privateprofit/shared';
 import { OrderDetailModal } from '@/components/orders/OrderDetailModal';
 import { ProductsView } from '@/components/products/ProductsView';
 import { DEV_SAMPLE_LOCATIONS } from '@/data/devSampleData';

@@ -56,7 +56,7 @@ export function createApp(env: BackendEnv): Express {
   app.use('/api/health', createHealthRouter(env));
 
   // Protected API routes requiring per-session Bearer token
-  app.use('/api/v1', requireApiToken(env.TOMS_API_TOKEN));
+  app.use('/api/v1', requireApiToken(env.PRIVATEPROFIT_API_TOKEN));
   app.use('/api/v1/system', createSystemRouter());
   app.use('/api/v1/profile', createProfileRouter(env));
   app.use('/api/v1/dashboard', createDashboardRouter());

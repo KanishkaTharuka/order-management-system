@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import * as XLSX from 'xlsx';
-import { ImportColumnMapping, ImportFieldKey } from '@toms/shared';
+import { ImportColumnMapping, ImportFieldKey } from '@privateprofit/shared';
 import { AppError } from '../middleware/errorHandler';
 
 const SUPPORTED_EXTENSIONS = new Set(['.xlsx', '.xls', '.csv', '.numbers']);

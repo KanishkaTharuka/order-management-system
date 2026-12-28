@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { SRI_LANKA_LOCATIONS_SEED } from '@toms/shared';
+import { SRI_LANKA_LOCATIONS_SEED } from '@privateprofit/shared';
 import { createInMemoryTestDb } from '../db/client';
 import {
   adCampaignBudgets,

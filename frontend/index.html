@@ -7,7 +7,11 @@
     <script>
       (function () {
         try {
-          var mode = localStorage.getItem('toms_theme_mode') || 'system';
+          // Legacy fallback ('toms_theme_mode') for pre-rebrand installs before React mounts
+          var mode =
+            localStorage.getItem('privateprofit_theme_mode') ||
+            localStorage.getItem('toms_theme_mode') ||
+            'system';
           var prefersDark =
             window.matchMedia &&
             window.matchMedia('(prefers-color-scheme: dark)').matches;

@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { and, eq, sql } from 'drizzle-orm';
-import { OrderRecord, ReturnCondition } from '@toms/shared';
+import { OrderRecord, ReturnCondition } from '@privateprofit/shared';
 import { getDb } from '../db/client';
 import { serializeOrderRow } from '../db/repositories/ordersRepo';
 import { financeEntries, orders, products } from '../db/schema';

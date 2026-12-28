@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { OrderFilterState, OrderRecord } from '@toms/shared';
+import { OrderFilterState, OrderRecord } from '@privateprofit/shared';
 import App from '@/App';
 import { OrdersTable } from '@/components/orders/OrdersTable';
 import { DEV_SAMPLE_LOCATIONS, DEV_SAMPLE_ORDERS } from '@/data/devSampleData';
@@ -19,7 +19,7 @@ function applyMockFilters(orders: OrderRecord[], filters: OrderFilterState) {
   });
 }
 
-describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
+describe('PrivateProfit Frontend UI (Phase 4 API Integration)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     window.localStorage.clear();
@@ -35,7 +35,7 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
 
     vi.spyOn(apiClient, 'fetchHealth').mockResolvedValue({
       status: 'ok',
-      service: 'TOMS Local API',
+      service: 'PrivateProfit Local API',
       version: '0.1.0',
       environment: 'test',
       timestamp: new Date().toISOString(),
@@ -355,7 +355,7 @@ describe('TOMS Frontend UI (Phase 4 API Integration)', () => {
   it('displays database connection issue banner when database is disconnected', async () => {
     vi.spyOn(apiClient, 'fetchHealth').mockResolvedValue({
       status: 'ok',
-      service: 'TOMS Local API',
+      service: 'PrivateProfit Local API',
       version: '0.1.0',
       environment: 'test',
       timestamp: new Date().toISOString(),

@@ -5,7 +5,7 @@ import {
   ORDER_SORT_OPTIONS,
   ORDER_STATUSES,
   RETURN_CONDITIONS,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 
 export const orderListQuerySchema = z.object({
   search: z.string().trim().optional().default(''),

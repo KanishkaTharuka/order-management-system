@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { LocationEntry } from '@toms/shared';
+import { LocationEntry } from '@privateprofit/shared';
 import { getDb } from '../client';
 import { locations } from '../schema';
 import { seedLocationsIfEmptySqlite } from '../../services/locationSeeder';

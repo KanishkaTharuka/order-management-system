@@ -1,4 +1,4 @@
-# TOMS — Business Rules
+# PrivateProfit — Business Rules
 
 This document describes what the code actually does, step by step. All
 amounts are integer LKR cents in finance/product records (100 cents =

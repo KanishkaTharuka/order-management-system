@@ -3,8 +3,8 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useState 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'toms_theme_mode';
-export const COLOR_ROWS_BY_STATUS_STORAGE_KEY = 'toms_color_rows_by_status_v1';
+export const THEME_STORAGE_KEY = 'privateprofit_theme_mode';
+export const COLOR_ROWS_BY_STATUS_STORAGE_KEY = 'privateprofit_color_rows_by_status_v1';
 
 function readStoredColorRowsByStatus(): boolean {
   try {

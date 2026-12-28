@@ -21,7 +21,7 @@ import {
   OrderSortOption,
   OrderStatus,
   ReturnCondition,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { AppError } from '../../middleware/errorHandler';
 import { getDb } from '../client';
 import { orders } from '../schema';

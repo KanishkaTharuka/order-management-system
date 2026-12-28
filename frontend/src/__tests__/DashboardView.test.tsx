@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DashboardOverviewResponse, DesktopRuntimeConfig } from '@toms/shared';
+import { DashboardOverviewResponse, DesktopRuntimeConfig } from '@privateprofit/shared';
 import { DashboardView } from '@/components/dashboard/DashboardView';
 import * as apiClient from '@/services/apiClient';
 

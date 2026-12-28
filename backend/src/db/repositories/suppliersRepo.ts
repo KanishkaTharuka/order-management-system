@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { and, asc, desc, eq, ne, sql } from 'drizzle-orm';
-import { SupplierRecord } from '@toms/shared';
+import { SupplierRecord } from '@privateprofit/shared';
 import { getDb } from '../client';
 import { suppliers } from '../schema';
 

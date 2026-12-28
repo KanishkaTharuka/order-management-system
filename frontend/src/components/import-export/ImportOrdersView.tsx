@@ -19,7 +19,7 @@ import {
   ImportInspectResponse,
   ImportPreviewResponse,
   OrderPriority,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Input, Select } from '@/components/ui/FormControls';
@@ -102,8 +102,8 @@ export function ImportOrdersView({
   };
 
   const handleBrowseClick = async () => {
-    if (window.tomsAPI) {
-      const picked = await window.tomsAPI.selectImportFile();
+    if (window.privateProfitAPI) {
+      const picked = await window.privateProfitAPI.selectImportFile();
       if (picked.canceled || !picked.filePath) return;
       setManualFilePath(picked.filePath);
       await inspectFile(picked.filePath);

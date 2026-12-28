@@ -22,7 +22,7 @@ import {
   FinanceEntrySource,
   FinanceEntryType,
   FinanceSettingsRecord,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { getDb } from '../client';
 import {
   adCampaignBudgets,

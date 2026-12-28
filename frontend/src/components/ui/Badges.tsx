@@ -6,7 +6,7 @@ import {
   ORDER_STATUS_LABELS,
   OrderPriority,
   OrderStatus,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { statusColors } from '@/components/orders/statusColors';
 import { cn } from '@/utils/formatters';
 

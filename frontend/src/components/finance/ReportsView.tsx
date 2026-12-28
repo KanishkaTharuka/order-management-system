@@ -3,7 +3,7 @@ import {
   DesktopRuntimeConfig,
   FinanceReportSummary,
   ReportGroupBy,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import {
   ArrowDownRight,
   ArrowUpRight,

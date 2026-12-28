@@ -6,7 +6,7 @@ import {
   DashboardTopProduct,
   RETURN_RATE_ALERT_THRESHOLD_PCT,
   ReportGroupBy,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { getDb } from '../db/client';
 import { getOrCreateFinanceSettingsSqlite } from '../db/repositories/financeRepo';
 import { financeEntries, orders, products } from '../db/schema';

@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { and, asc, eq, ne, sql } from 'drizzle-orm';
-import { ProductRecord, UnmatchedOrderProduct } from '@toms/shared';
+import { ProductRecord, UnmatchedOrderProduct } from '@privateprofit/shared';
 import { getDb } from '../client';
 import { orders, products } from '../schema';
 

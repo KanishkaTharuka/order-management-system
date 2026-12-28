@@ -21,10 +21,10 @@ describe('Company Profile API (/api/v1/profile)', () => {
       NODE_ENV: 'test',
       BACKEND_HOST: '127.0.0.1',
       BACKEND_PORT: 0,
-      TOMS_API_TOKEN: 'test-token-with-sufficient-length',
+      PRIVATEPROFIT_API_TOKEN: 'test-token-with-sufficient-length',
       CORS_ORIGINS: 'http://localhost:5173',
-      TOMS_DB_PATH: ':memory:',
-      TOMS_USER_DATA_DIR: tempDir,
+      PRIVATEPROFIT_DB_PATH: ':memory:',
+      PRIVATEPROFIT_USER_DATA_DIR: tempDir,
     };
     initSqliteDatabase(':memory:');
     app = createApp(testEnv);
@@ -38,7 +38,7 @@ describe('Company Profile API (/api/v1/profile)', () => {
   it('returns unconfigured profile initially', async () => {
     const res = await request(app)
       .get('/api/v1/profile')
-      .set('Authorization', `Bearer ${testEnv.TOMS_API_TOKEN}`);
+      .set('Authorization', `Bearer ${testEnv.PRIVATEPROFIT_API_TOKEN}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
@@ -53,14 +53,14 @@ describe('Company Profile API (/api/v1/profile)', () => {
   it('validates and updates company name and wizardCompleted', async () => {
     const invalid = await request(app)
       .put('/api/v1/profile')
-      .set('Authorization', `Bearer ${testEnv.TOMS_API_TOKEN}`)
+      .set('Authorization', `Bearer ${testEnv.PRIVATEPROFIT_API_TOKEN}`)
       .send({ companyName: '   ' });
 
     expect(invalid.status).toBe(400);
 
     const res = await request(app)
       .put('/api/v1/profile')
-      .set('Authorization', `Bearer ${testEnv.TOMS_API_TOKEN}`)
+      .set('Authorization', `Bearer ${testEnv.PRIVATEPROFIT_API_TOKEN}`)
       .send({ companyName: 'KaniBiz Store', wizardCompleted: true });
 
     expect(res.status).toBe(200);
@@ -75,7 +75,7 @@ describe('Company Profile API (/api/v1/profile)', () => {
 
     const uploadRes = await request(app)
       .post('/api/v1/profile/logo')
-      .set('Authorization', `Bearer ${testEnv.TOMS_API_TOKEN}`)
+      .set('Authorization', `Bearer ${testEnv.PRIVATEPROFIT_API_TOKEN}`)
       .send({ dataUrl });
 
     expect(uploadRes.status).toBe(200);
@@ -84,7 +84,7 @@ describe('Company Profile API (/api/v1/profile)', () => {
 
     const delRes = await request(app)
       .delete('/api/v1/profile/logo')
-      .set('Authorization', `Bearer ${testEnv.TOMS_API_TOKEN}`);
+      .set('Authorization', `Bearer ${testEnv.PRIVATEPROFIT_API_TOKEN}`);
 
     expect(delRes.status).toBe(200);
     expect(delRes.body.logoDataUrl).toBeNull();
@@ -94,7 +94,7 @@ describe('Company Profile API (/api/v1/profile)', () => {
   it('rejects invalid logo format and oversized logos (>2MB)', async () => {
     const badFormat = await request(app)
       .post('/api/v1/profile/logo')
-      .set('Authorization', `Bearer ${testEnv.TOMS_API_TOKEN}`)
+      .set('Authorization', `Bearer ${testEnv.PRIVATEPROFIT_API_TOKEN}`)
       .send({ dataUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' });
 
     expect(badFormat.status).toBe(400);
@@ -108,7 +108,7 @@ describe('Company Profile API (/api/v1/profile)', () => {
 
     const tooLarge = await request(app)
       .post('/api/v1/profile/logo')
-      .set('Authorization', `Bearer ${testEnv.TOMS_API_TOKEN}`)
+      .set('Authorization', `Bearer ${testEnv.PRIVATEPROFIT_API_TOKEN}`)
       .send({ dataUrl: `data:image/png;base64,${oversizedPayload.toString('base64')}` });
 
     expect(tooLarge.status).toBe(400);

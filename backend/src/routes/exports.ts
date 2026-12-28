@@ -14,7 +14,7 @@ import {
 const generateExportSchema = z.object({
   orderIds: z.array(z.string()).optional(),
   includePreviouslyExported: z.boolean().optional().default(false),
-  format: z.enum(['STANDARD_TOMS', 'COURIER_UPLOAD']).default('STANDARD_TOMS'),
+  format: z.enum(['STANDARD_PRIVATEPROFIT', 'COURIER_UPLOAD']).default('STANDARD_PRIVATEPROFIT'),
   targetPath: z.string().trim().optional(),
 });
 

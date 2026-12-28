@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { and, eq } from 'drizzle-orm';
-import { FinanceEntryType } from '@toms/shared';
+import { FinanceEntryType } from '@privateprofit/shared';
 import type { AppDb } from '../db/client';
 import { financeCategories } from '../db/schema';
 

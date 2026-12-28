@@ -11,14 +11,14 @@ const testEnv: BackendEnv = {
   NODE_ENV: 'test',
   BACKEND_HOST: '127.0.0.1',
   BACKEND_PORT: 0,
-  TOMS_API_TOKEN: 'test-token-with-sufficient-length',
+  PRIVATEPROFIT_API_TOKEN: 'test-token-with-sufficient-length',
   CORS_ORIGINS: 'http://localhost:5173',
-  TOMS_DB_PATH: ':memory:',
+  PRIVATEPROFIT_DB_PATH: ':memory:',
 };
 
 describe('Step 4: DISPATCHED status & automatic stock/income/expense (SQLite)', () => {
   const app = createApp(testEnv);
-  const authHeader = `Bearer ${testEnv.TOMS_API_TOKEN}`;
+  const authHeader = `Bearer ${testEnv.PRIVATEPROFIT_API_TOKEN}`;
 
   beforeEach(() => {
     initSqliteDatabase(':memory:');

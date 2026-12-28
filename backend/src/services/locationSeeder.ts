@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { sql } from 'drizzle-orm';
-import { SRI_LANKA_LOCATIONS_SEED } from '@toms/shared';
+import { SRI_LANKA_LOCATIONS_SEED } from '@privateprofit/shared';
 import type { AppDb } from '../db/client';
 import { locations } from '../db/schema';
 

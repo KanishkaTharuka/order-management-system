@@ -6,7 +6,7 @@ import {
   MappingPresetDTO,
   OrderPriority,
   ImportPreviewRow,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { getDb } from '../client';
 import { importBatches, locations, mappingPresets, orders } from '../schema';
 

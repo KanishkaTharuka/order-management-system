@@ -3,7 +3,7 @@ import { NextFunction, Request, Response } from 'express';
 
 /**
  * Constant-time bearer token check so local browser tabs or other local
- * processes cannot invoke TOMS API endpoints without the Electron session token.
+ * processes cannot invoke PrivateProfit API endpoints without the Electron session token.
  */
 export function requireApiToken(expectedToken: string) {
   const expectedBuffer = Buffer.from(expectedToken, 'utf8');

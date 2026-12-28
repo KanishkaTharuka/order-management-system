@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Save, SlidersHorizontal } from 'lucide-react';
-import { DesktopRuntimeConfig } from '@toms/shared';
+import { DesktopRuntimeConfig } from '@privateprofit/shared';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Input } from '@/components/ui/FormControls';

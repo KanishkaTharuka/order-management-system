@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ProductRecord, SupplierRecord } from '@toms/shared';
+import { ProductRecord, SupplierRecord } from '@privateprofit/shared';
 import { StockPurchasesView } from '@/components/finance/StockPurchasesView';
 import { SuppliersView } from '@/components/finance/SuppliersView';
 import * as apiClient from '@/services/apiClient';

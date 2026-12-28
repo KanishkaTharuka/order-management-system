@@ -4,7 +4,7 @@ import {
   LocationEntry,
   OrderRecord,
   SRI_LANKA_LOCATIONS_SEED,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 
 /**
  * Development-only sample data for Phase 3 UI testing and preview.

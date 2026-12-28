@@ -35,7 +35,7 @@ export function errorHandler(
   // Log only safe summary without exposing PII or connection strings
   const safeMessage =
     err instanceof Error ? err.message : 'Unexpected server error';
-  console.error('[TOMS Backend Error]', safeMessage);
+  console.error('[PrivateProfit Backend Error]', safeMessage);
 
   res.status(500).json({
     error: 'INTERNAL_ERROR',

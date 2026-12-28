@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { LocationEntry, OrderPriority, ProductRecord } from '@toms/shared';
+import { LocationEntry, OrderPriority, ProductRecord } from '@privateprofit/shared';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';

@@ -9,7 +9,7 @@ import {
   LocationEntry,
   OrderRecord,
   ReturnCondition,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -26,7 +26,7 @@ import { ReturnConditionBadge, StatusBadge } from '@/components/ui/Badges';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog, SlideOverDrawer } from '@/components/ui/Dialog';
 import { Input, Select, Textarea } from '@/components/ui/FormControls';
-import { OrderUpdatePatch } from '@/hooks/useTomsStore';
+import { OrderUpdatePatch } from '@/hooks/usePrivateProfitStore';
 import {
   ApiError,
   fetchFinanceSettingsApi,

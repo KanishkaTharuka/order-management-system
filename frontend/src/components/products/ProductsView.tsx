@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AlertCircle, Package, Pencil, Plus, Search } from 'lucide-react';
-import { DesktopRuntimeConfig, ProductRecord, UnmatchedOrderProduct } from '@toms/shared';
+import { DesktopRuntimeConfig, ProductRecord, UnmatchedOrderProduct } from '@privateprofit/shared';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';

@@ -2,7 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { eq } from 'drizzle-orm';
-import { AppProfileRecord } from '@toms/shared';
+import { AppProfileRecord } from '@privateprofit/shared';
 import { BackendEnv } from '../../config/env';
 import { AppError } from '../../middleware/errorHandler';
 import { getDb } from '../client';
@@ -13,13 +13,13 @@ const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 const LOGO_FILENAMES = ['company-logo.png', 'company-logo.jpg'] as const;
 
 export function resolveProfileDataDir(env: BackendEnv): string {
-  if (env.TOMS_USER_DATA_DIR) {
-    return env.TOMS_USER_DATA_DIR;
+  if (env.PRIVATEPROFIT_USER_DATA_DIR) {
+    return env.PRIVATEPROFIT_USER_DATA_DIR;
   }
-  if (env.TOMS_DB_PATH === ':memory:') {
+  if (env.PRIVATEPROFIT_DB_PATH === ':memory:') {
     return path.join(os.tmpdir(), 'privateprofit-test-profile');
   }
-  return path.dirname(env.TOMS_DB_PATH);
+  return path.dirname(env.PRIVATEPROFIT_DB_PATH);
 }
 
 function readLogoDataUrl(dataDir: string, logoFilename: string | null): string | null {

@@ -37,7 +37,7 @@ import {
   SupplierRecord,
   UnmatchedOrderProduct,
   UpdateProfileRequest,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 
 const FALLBACK_DEV_TOKEN =
   import.meta.env.VITE_DEV_API_TOKEN ?? 'dev-local-session-token-change-in-env';
@@ -54,8 +54,8 @@ export class ApiError extends Error {
 }
 
 export async function getRuntimeConfig(): Promise<DesktopRuntimeConfig> {
-  if (window.tomsAPI) {
-    return window.tomsAPI.getRuntimeConfig();
+  if (window.privateProfitAPI) {
+    return window.privateProfitAPI.getRuntimeConfig();
   }
 
   return {
@@ -82,7 +82,7 @@ async function fetchWithTimeout(
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {
       throw new ApiError(
-        'Request timed out. Check that the local TOMS API is running.',
+        'Request timed out. Check that the local PrivateProfit API is running.',
         408,
         'REQUEST_TIMEOUT',
       );

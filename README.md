@@ -1,6 +1,6 @@
 # PrivateProfit (by KaniBiz)
 
-A secure, offline-first cross-platform desktop application (**Windows `.exe`** and **macOS `.dmg`**) for importing order/lead files (`.numbers`, `.xlsx`, `.xls`, `.csv`), managing manual customer confirmation calls, organizing Sri Lankan deliveries by **Province → District → City**, exporting confirmed orders to Excel, and tracking stock, expenses, ad spend, and profit in a local SQLite database (`toms.db`).
+A secure, offline-first cross-platform desktop application (**Windows `.exe`** and **macOS `.dmg`**) for importing order/lead files (`.numbers`, `.xlsx`, `.xls`, `.csv`), managing manual customer confirmation calls, organizing Sri Lankan deliveries by **Province → District → City**, exporting confirmed orders to Excel, and tracking stock, expenses, ad spend, and profit in a local SQLite database (`privateprofit.db`).
 
 ---
 
@@ -30,7 +30,7 @@ MongoDB Atlas (Shared cloud database across Windows & macOS)
 
 1. **Node.js**: v20+ (tested on Node v24.12.0 / npm 11.6.2).
 2. **MongoDB Atlas**:
-   - Create a cluster (M0 Free Tier or higher) and a database user with `readWrite` permission scoped strictly to your `toms` database.
+   - Create a cluster (M0 Free Tier or higher) and a database user with `readWrite` permission scoped strictly to your `privateprofit` database.
    - In **Network Access**, restrict to your known IP addresses for production (temporary `0.0.0.0/0` may be used only during initial dynamic-IP testing).
 3. **Environment File (Local Development)**:
    ```powershell
@@ -66,7 +66,7 @@ MongoDB Atlas (Shared cloud database across Windows & macOS)
 1. **Unlock**: Enter your 4–8 digit startup PIN (created on first launch).
 2. **Import Orders**: Open **Import Orders**, select your `.numbers`, `.xlsx`, `.xls`, or `.csv` file, review the auto-mapped columns (or load/save a preset), inspect **Valid / Invalid / Duplicate** rows, and click **Confirm & Import**.
 3. **Call & Confirm**: Open **Pending Orders** → **Call / Edit**, copy or dial the customer phone number, record the **Call Outcome** and notes, assign **Province / District / City** and manual **Priority**, and click **Confirm Order** (or **Cancel Order** with confirmation).
-4. **Export Excel**: Open **Export Excel**, choose **Standard TOMS Excel** or **Courier Upload Format (`excel_upload`)**, save the `.xlsx` file, verify it, and click **Mark Batch as Processed**.
+4. **Export Excel**: Open **Export Excel**, choose **Standard PrivateProfit Excel** or **Courier Upload Format (`excel_upload`)**, save the `.xlsx` file, verify it, and click **Mark Batch as Processed**.
 5. **Backup**: Use **Settings → Download JSON Backup** regularly if running on Atlas M0 Free Tier.
 
 ---
@@ -78,14 +78,14 @@ Run on Windows:
 ```powershell
 npm run dist:win
 ```
-Output is generated in `release/` (e.g., `TOMS-Setup-0.1.0-win-x64.exe`).
+Output is generated in `release/` (e.g., `PrivateProfit-Setup-0.1.0-win-x64.exe`).
 
 ### macOS Installer (`.dmg`)
 Run on macOS (Xcode Command Line Tools required):
 ```bash
 npm run dist:mac
 ```
-Output is generated in `release/` (e.g., `TOMS-0.1.0-mac-universal.dmg`).
+Output is generated in `release/` (e.g., `PrivateProfit-0.1.0-mac-universal.dmg`).
 > **Note on macOS Signing & Notarization**: Unsigned `.dmg` builds work locally on your own Mac (right-click → Open on first launch), while distributing outside your machine requires an Apple Developer ID certificate and notarization (`CSC_LINK` / `APPLE_ID` environment variables).
 
 ---
@@ -93,5 +93,5 @@ Output is generated in `release/` (e.g., `TOMS-0.1.0-mac-universal.dmg`).
 ## Troubleshooting
 
 - **Atlas Connection Error**: Verify `MONGODB_URI` in `.env` (or re-save it in **Settings**), check internet connectivity, and ensure your current home/hotspot IP is allowed in MongoDB Atlas Network Access.
-- **409 Version Conflict**: Another device updated the same order while you had it open. TOMS automatically refreshes the latest record so you can review before saving again.
-- **`.numbers` File Issues**: TOMS parses Apple `.numbers` directly via SheetJS; if a file uses an unsupported custom sheet layout, export it to `.xlsx` or `.csv` from Apple Numbers and import that file.
+- **409 Version Conflict**: Another device updated the same order while you had it open. PrivateProfit automatically refreshes the latest record so you can review before saving again.
+- **`.numbers` File Issues**: PrivateProfit parses Apple `.numbers` directly via SheetJS; if a file uses an unsupported custom sheet layout, export it to `.xlsx` or `.csv` from Apple Numbers and import that file.

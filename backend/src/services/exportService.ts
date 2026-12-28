@@ -7,7 +7,7 @@ import {
   ExportGenerateRequest,
   ExportGenerateResponse,
   OrderRecord,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { getDb } from '../db/client';
 import { appProfile } from '../db/schema';
 import {
@@ -173,8 +173,8 @@ export async function generateConfirmedExport(
   const exportedAt = new Date().toISOString();
   const defaultFileName =
     req.format === 'COURIER_UPLOAD'
-      ? `TOMS_Courier_Upload_${exportedAt.slice(0, 10)}.xlsx`
-      : `TOMS_Confirmed_Orders_${exportedAt.slice(0, 10)}.xlsx`;
+      ? `PrivateProfit_Courier_Upload_${exportedAt.slice(0, 10)}.xlsx`
+      : `PrivateProfit_Confirmed_Orders_${exportedAt.slice(0, 10)}.xlsx`;
 
   const profileRow = getDb()
     .select()

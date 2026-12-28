@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { OrderRecord, OrderStatus, PinStatusResponse } from '@toms/shared';
+import { OrderRecord, OrderStatus, PinStatusResponse } from '@privateprofit/shared';
 import { Database } from 'lucide-react';
 import { PinLockScreen } from '@/components/auth/PinLockScreen';
 import { CommandPalette } from '@/components/layout/CommandPalette';
@@ -41,8 +41,8 @@ import { ToastProvider, useToast } from '@/components/ui/Toast';
 import {
   DEFAULT_ORDER_FILTERS,
   OrderUpdatePatch,
-  useTomsStore,
-} from '@/hooks/useTomsStore';
+  usePrivateProfitStore,
+} from '@/hooks/usePrivateProfitStore';
 import { AppLayout } from '@/layouts/AppLayout';
 import { getRuntimeConfig, saveFinanceSettingsApi } from '@/services/apiClient';
 
@@ -133,13 +133,13 @@ const SECTION_META: Record<NavSectionId, { title: string; subtitle: string }> = 
   },
 };
 
-function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean }) {
+function PrivateProfitWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean }) {
   const { addToast } = useToast();
 
   const [pinStatus, setPinStatus] = useState<PinStatusResponse>({
     configured: true,
     locked: !initialUnlocked,
-    storageProtected: Boolean(window.tomsAPI),
+    storageProtected: Boolean(window.privateProfitAPI),
   });
   const [isUnlocked, setIsUnlocked] = useState(initialUnlocked);
   const [activeSection, setActiveSection] = useState<NavSectionId>('dashboard');
@@ -157,8 +157,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
   );
 
   useEffect(() => {
-    if (initialUnlocked || !window.tomsAPI) return;
-    window.tomsAPI
+    if (initialUnlocked || !window.privateProfitAPI) return;
+    window.privateProfitAPI
       .getPinStatus()
       .then((status) => {
         setPinStatus(status);
@@ -245,7 +245,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     updateProfile,
     uploadProfileLogo,
     deleteProfileLogo,
-  } = useTomsStore(
+  } = usePrivateProfitStore(
     effectiveFilters,
     page,
     pageSize,
@@ -382,8 +382,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
   }, [refreshData, addToast]);
 
   const handleUnlock = useCallback(async (pin: string) => {
-    if (window.tomsAPI) {
-      const res = await window.tomsAPI.verifyPin(pin);
+    if (window.privateProfitAPI) {
+      const res = await window.privateProfitAPI.verifyPin(pin);
       if (res.ok) {
         setIsUnlocked(true);
         setPinStatus((prev) => ({ ...prev, locked: false, configured: true }));
@@ -399,8 +399,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
   }, []);
 
   const handleSetupPin = useCallback(async (pin: string) => {
-    if (window.tomsAPI) {
-      const res = await window.tomsAPI.setupPin(pin);
+    if (window.privateProfitAPI) {
+      const res = await window.privateProfitAPI.setupPin(pin);
       if (res.ok) {
         setIsUnlocked(true);
         setPinStatus((prev) => ({ ...prev, locked: false, configured: true }));
@@ -412,8 +412,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
   }, []);
 
   const handleLockApp = useCallback(async () => {
-    if (window.tomsAPI) {
-      await window.tomsAPI.lockSession();
+    if (window.privateProfitAPI) {
+      await window.privateProfitAPI.lockSession();
     }
     setIsUnlocked(false);
   }, []);
@@ -445,8 +445,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
     [uploadProfileLogo, runtimeConfig, updateProfile, addToast],
   );
 
-  if (!isUnlocked && (settings.pinLockEnabled || Boolean(window.tomsAPI))) {
-    if (!pinStatus.configured && window.tomsAPI) {
+  if (!isUnlocked && (settings.pinLockEnabled || Boolean(window.privateProfitAPI))) {
+    if (!pinStatus.configured && window.privateProfitAPI) {
       return (
         <SetupWizard
           needsPinSetup={true}
@@ -461,7 +461,7 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
         storageProtected={pinStatus.storageProtected}
         onUnlock={handleUnlock}
         onSetupPin={handleSetupPin}
-        isBrowserPreview={!window.tomsAPI}
+        isBrowserPreview={!window.privateProfitAPI}
       />
     );
   }
@@ -837,8 +837,8 @@ function TomsWorkspace({ initialUnlocked = false }: { initialUnlocked?: boolean 
             }
           }}
           onChangePin={async (curr, next) => {
-            if (!window.tomsAPI) return { ok: false, error: 'Available in desktop app only.' };
-            return window.tomsAPI.changePin(curr, next);
+            if (!window.privateProfitAPI) return { ok: false, error: 'Available in desktop app only.' };
+            return window.privateProfitAPI.changePin(curr, next);
           }}
           locations={locations}
           onAddLocation={(province, district, city) => {
@@ -928,7 +928,7 @@ export function App({ initialUnlocked = false }: { initialUnlocked?: boolean }) 
   return (
     <ThemeProvider>
       <ToastProvider>
-        <TomsWorkspace initialUnlocked={initialUnlocked} />
+        <PrivateProfitWorkspace initialUnlocked={initialUnlocked} />
       </ToastProvider>
     </ThemeProvider>
   );

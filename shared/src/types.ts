@@ -220,7 +220,7 @@ export interface ImportCommitResponse {
   skippedDuplicateCount: number;
 }
 
-export type ExportFormatType = 'STANDARD_TOMS' | 'COURIER_UPLOAD';
+export type ExportFormatType = 'STANDARD_PRIVATEPROFIT' | 'COURIER_UPLOAD';
 
 export interface ExportGenerateRequest {
   orderIds?: string[];

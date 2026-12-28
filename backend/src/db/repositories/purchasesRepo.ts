@@ -15,7 +15,7 @@ import {
   PurchasePaymentStatus,
   StockPurchaseListResponse,
   StockPurchaseRecord,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { AppError } from '../../middleware/errorHandler';
 import { getDb } from '../client';
 import { products, stockPurchases, suppliers } from '../schema';

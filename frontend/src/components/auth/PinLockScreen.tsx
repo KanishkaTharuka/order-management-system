@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { APP_NAME } from '@toms/shared';
+import { APP_NAME } from '@privateprofit/shared';
 import { AlertCircle, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -94,13 +94,13 @@ export function PinLockScreen({
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
             <div>
               <label
-                htmlFor="toms-pin-input"
+                htmlFor="privateprofit-pin-input"
                 className="block text-xs font-medium text-muted-foreground"
               >
                 {mode === 'setup' ? 'Create App PIN' : 'App PIN'}
               </label>
               <Input
-                id="toms-pin-input"
+                id="privateprofit-pin-input"
                 type="password"
                 inputMode="numeric"
                 autoFocus
@@ -118,13 +118,13 @@ export function PinLockScreen({
             {mode === 'setup' && (
               <div>
                 <label
-                  htmlFor="toms-pin-confirm-input"
+                  htmlFor="privateprofit-pin-confirm-input"
                   className="block text-xs font-medium text-muted-foreground"
                 >
                   Confirm App PIN
                 </label>
                 <Input
-                  id="toms-pin-confirm-input"
+                  id="privateprofit-pin-confirm-input"
                   type="password"
                   inputMode="numeric"
                   maxLength={8}

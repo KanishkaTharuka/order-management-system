@@ -178,12 +178,12 @@ export function runAdSpendCatchUp(
 
 export function startAdSpendScheduler(): () => void {
   void runAdSpendCatchUp().catch((err) => {
-    console.error('[TOMS Finance] Ad spend catch-up error:', err);
+    console.error('[PrivateProfit Finance] Ad spend catch-up error:', err);
   });
 
   const timer = setInterval(() => {
     void runAdSpendCatchUp().catch((err) => {
-      console.error('[TOMS Finance] Ad spend interval error:', err);
+      console.error('[PrivateProfit Finance] Ad spend interval error:', err);
     });
   }, THIRTY_MINUTES_MS);
 

@@ -23,7 +23,7 @@ import {
   Warehouse,
   XCircle,
 } from 'lucide-react';
-import { APP_NAME, OrderListCounts } from '@toms/shared';
+import { APP_NAME, OrderListCounts } from '@privateprofit/shared';
 import kanibizLogo from '../../../../assets/kanibiz-logo.png';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { cn } from '@/utils/formatters';
@@ -79,7 +79,7 @@ interface NavGroup {
   items: NavItem[];
 }
 
-const SIDEBAR_COLLAPSED_KEY = 'toms_sidebar_collapsed';
+const SIDEBAR_COLLAPSED_KEY = 'privateprofit_sidebar_collapsed';
 const NARROW_BREAKPOINT_PX = 1152;
 
 const NAV_STRUCTURE: NavGroup[] = [

@@ -1,6 +1,6 @@
-import { DesktopRuntimeConfig, PinStatusResponse } from '@toms/shared';
+import { DesktopRuntimeConfig, PinStatusResponse } from '@privateprofit/shared';
 
-export interface TomsDesktopAPI {
+export interface PrivateProfitDesktopAPI {
   getRuntimeConfig: () => Promise<DesktopRuntimeConfig>;
   ping: () => Promise<string>;
   getPinStatus: () => Promise<PinStatusResponse>;
@@ -26,7 +26,7 @@ export interface TomsDesktopAPI {
 
 declare global {
   interface Window {
-    tomsAPI?: TomsDesktopAPI;
+    privateProfitAPI?: PrivateProfitDesktopAPI;
   }
 }
 

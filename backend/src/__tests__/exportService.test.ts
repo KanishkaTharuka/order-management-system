@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import ExcelJS from 'exceljs';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { OrderRecord } from '@toms/shared';
+import { OrderRecord } from '@privateprofit/shared';
 import { closeSqliteDatabase, getDb, initSqliteDatabase } from '../db/client';
 import { orders } from '../db/schema';
 import {
@@ -43,10 +43,10 @@ describe('ExcelJS Export & Batch Tracking (SQLite)', () => {
     closeSqliteDatabase();
   });
 
-  it('generates valid Standard TOMS .xlsx workbook preserving phone strings', async () => {
+  it('generates valid Standard PrivateProfit .xlsx workbook preserving phone strings', async () => {
     const buffer = await buildConfirmedOrdersWorkbook(
       [sampleConfirmedOrder],
-      'STANDARD_TOMS',
+      'STANDARD_PRIVATEPROFIT',
       '2026-12-12T12:00:00.000Z',
     );
 
@@ -139,7 +139,7 @@ describe('ExcelJS Export & Batch Tracking (SQLite)', () => {
       })
       .run();
 
-    const res = await generateConfirmedExport({ format: 'STANDARD_TOMS' });
+    const res = await generateConfirmedExport({ format: 'STANDARD_PRIVATEPROFIT' });
     expect(res.batch.processingStatus).toBe('GENERATED');
     expect(res.exportedOrderCount).toBe(1);
     expect(res.fileBase64).toBeDefined();

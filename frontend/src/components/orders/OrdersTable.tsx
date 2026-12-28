@@ -22,7 +22,7 @@ import {
   OrderRecord,
   OrderStatus,
   ProductRecord,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import {
   CallOutcomeBadge,
   PriorityBadge,

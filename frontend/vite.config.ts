@@ -9,7 +9,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@toms/shared': path.resolve(__dirname, '../shared/src/index.ts'),
+      '@privateprofit/shared': path.resolve(__dirname, '../shared/src/index.ts'),
     },
   },
   server: {

@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { app, safeStorage } from 'electron';
-import { PinStatusResponse } from '@toms/shared';
+import { PinStatusResponse } from '@privateprofit/shared';
 
 interface StoredSecurityPayload {
   pinHash?: string; // format: "<hexSalt>:<hexScrypt64>"
@@ -21,7 +21,7 @@ let lockoutUntil = 0;
 let sessionUnlocked = false;
 
 function getSecurityFilePath(): string {
-  return path.join(app.getPath('userData'), 'toms-security.json');
+  return path.join(app.getPath('userData'), 'privateprofit-security.json');
 }
 
 function readPayload(): StoredSecurityPayload {

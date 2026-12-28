@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, useRef, useState } from 'react';
-import { APP_NAME } from '@toms/shared';
+import { APP_NAME } from '@privateprofit/shared';
 import {
   AlertCircle,
   Building2,

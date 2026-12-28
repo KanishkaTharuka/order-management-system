@@ -7,7 +7,7 @@ const testEnv: BackendEnv = {
   NODE_ENV: 'test',
   BACKEND_HOST: '127.0.0.1',
   BACKEND_PORT: 0,
-  TOMS_API_TOKEN: 'test-token-with-sufficient-length',
+  PRIVATEPROFIT_API_TOKEN: 'test-token-with-sufficient-length',
   CORS_ORIGINS: 'http://localhost:5173',
 };
 
@@ -30,7 +30,7 @@ describe('Backend health & session token protection', () => {
   it('allows /api/v1/system/info with valid bearer token', async () => {
     const res = await request(app)
       .get('/api/v1/system/info')
-      .set('Authorization', `Bearer ${testEnv.TOMS_API_TOKEN}`);
+      .set('Authorization', `Bearer ${testEnv.PRIVATEPROFIT_API_TOKEN}`);
     expect(res.status).toBe(200);
     expect(res.body.appName).toBe('PrivateProfit');
   });

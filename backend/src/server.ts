@@ -17,7 +17,7 @@ export async function startServer(customEnv?: BackendEnv): Promise<StartedBacken
 
   // Initialize local SQLite database (migrations run automatically on startup)
   if (env.NODE_ENV !== 'test') {
-    initSqliteDatabase(env.TOMS_DB_PATH);
+    initSqliteDatabase(env.PRIVATEPROFIT_DB_PATH);
   }
 
   const app = createApp(env);
@@ -28,7 +28,7 @@ export async function startServer(customEnv?: BackendEnv): Promise<StartedBacken
       const address = server.address() as AddressInfo | null;
       const boundPort = address?.port ?? env.BACKEND_PORT;
       console.log(
-        `[TOMS Backend] Listening on http://${env.BACKEND_HOST}:${boundPort} (${env.NODE_ENV})`,
+        `[PrivateProfit Backend] Listening on http://${env.BACKEND_HOST}:${boundPort} (${env.NODE_ENV})`,
       );
       resolve({
         server,
@@ -57,7 +57,7 @@ if (require.main === module) {
   startServer()
     .then((started) => {
       const shutdown = async () => {
-        console.log('[TOMS Backend] Shutting down gracefully...');
+        console.log('[PrivateProfit Backend] Shutting down gracefully...');
         await started.close();
         process.exit(0);
       };
@@ -65,7 +65,7 @@ if (require.main === module) {
       process.on('SIGTERM', shutdown);
     })
     .catch((err) => {
-      console.error('[TOMS Backend] Failed to start:', err);
+      console.error('[PrivateProfit Backend] Failed to start:', err);
       process.exit(1);
     });
 }

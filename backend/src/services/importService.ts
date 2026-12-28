@@ -5,7 +5,7 @@ import {
   ImportPreviewResponse,
   ImportPreviewRow,
   OrderPriority,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import {
   commitImportBatchSqlite,
   listActiveLocationsSqlite,

@@ -4,7 +4,7 @@ import os from 'os';
 import path from 'path';
 import express, { Router } from 'express';
 import { z } from 'zod';
-import { ORDER_PRIORITIES } from '@toms/shared';
+import { ORDER_PRIORITIES } from '@privateprofit/shared';
 import {
   listImportHistorySqlite,
   listMappingPresetsSqlite,
@@ -71,7 +71,7 @@ export function createImportsRouter(): Router {
         );
       }
 
-      const stageDir = path.join(os.tmpdir(), 'toms-staged-imports');
+      const stageDir = path.join(os.tmpdir(), 'privateprofit-staged-imports');
       fs.mkdirSync(stageDir, { recursive: true });
       const filePath = path.join(stageDir, `${crypto.randomUUID()}-${safeBaseName}`);
       const buffer = Buffer.from(parsed.data.contentBase64, 'base64');

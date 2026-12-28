@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { and, desc, eq, inArray, isNull, sql, SQL } from 'drizzle-orm';
-import { ExportBatchRecord, OrderRecord } from '@toms/shared';
+import { ExportBatchRecord, OrderRecord } from '@privateprofit/shared';
 import { AppError } from '../../middleware/errorHandler';
 import { getDb } from '../client';
 import { exportBatches, exportBatchOrders, orders } from '../schema';

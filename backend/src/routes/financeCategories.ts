@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { FinanceEntryType } from '@toms/shared';
+import { FinanceEntryType } from '@privateprofit/shared';
 import {
   createFinanceCategorySqlite,
   ensureFinanceCategoriesSqlite,

@@ -44,10 +44,10 @@ async function waitForHealth(url: string, timeoutMs = 15000): Promise<void> {
 
 export async function ensureBackendRunning(): Promise<ManagedBackend> {
   // In dev mode (`npm run dev`), backend is started externally with tsx watch
-  const externalDevUrl = process.env.TOMS_BACKEND_URL;
+  const externalDevUrl = process.env.PRIVATEPROFIT_BACKEND_URL;
   if (!app.isPackaged && externalDevUrl) {
     const devToken =
-      process.env.TOMS_API_TOKEN || 'dev-local-session-token-change-in-env';
+      process.env.PRIVATEPROFIT_API_TOKEN || 'dev-local-session-token-change-in-env';
     await waitForHealth(externalDevUrl);
     return {
       backendUrl: externalDevUrl,
@@ -81,10 +81,10 @@ export async function ensureBackendRunning(): Promise<ManagedBackend> {
       NODE_ENV: app.isPackaged ? 'production' : 'development',
       BACKEND_HOST: host,
       BACKEND_PORT: String(port),
-      TOMS_API_TOKEN: apiToken,
+      PRIVATEPROFIT_API_TOKEN: apiToken,
       CORS_ORIGINS: app.isPackaged ? '' : 'http://localhost:5173,http://127.0.0.1:5173',
-      TOMS_DB_PATH: path.join(app.getPath('userData'), 'toms.db'),
-      TOMS_USER_DATA_DIR: app.getPath('userData'),
+      PRIVATEPROFIT_DB_PATH: path.join(app.getPath('userData'), 'privateprofit.db'),
+      PRIVATEPROFIT_USER_DATA_DIR: app.getPath('userData'),
     },
   });
 

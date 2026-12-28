@@ -2,8 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
-import { APP_NAME, DesktopRuntimeConfig } from '@toms/shared';
+import { APP_NAME, DesktopRuntimeConfig } from '@privateprofit/shared';
 import { ensureBackendRunning, ManagedBackend } from './backendManager';
+import { migrateLegacyUserData } from './migration';
 import {
   changePin,
   getPinStatus,
@@ -17,7 +18,7 @@ let mainWindow: BrowserWindow | null = null;
 let managedBackend: ManagedBackend | null = null;
 
 function resolveFrontendEntry(): { type: 'url'; target: string } | { type: 'file'; target: string } {
-  const devUrl = process.env.TOMS_DEV_URL;
+  const devUrl = process.env.PRIVATEPROFIT_DEV_URL;
   if (!app.isPackaged && devUrl) {
     return { type: 'url', target: devUrl };
   }
@@ -64,18 +65,18 @@ function createMainWindow(): BrowserWindow {
   });
 
   win.once('ready-to-show', () => {
-    if (process.env.TOMS_SMOKE_EXIT !== '1') {
+    if (process.env.PRIVATEPROFIT_SMOKE_EXIT !== '1') {
       win.show();
     }
   });
 
-  if (process.env.TOMS_SMOKE_EXIT === '1') {
+  if (process.env.PRIVATEPROFIT_SMOKE_EXIT === '1') {
     win.webContents.once('did-finish-load', () => {
-      console.log('[TOMS Electron Smoke] Window and backend verified.');
+      console.log('[PrivateProfit Electron Smoke] Window and backend verified.');
       setTimeout(() => app.quit(), 300);
     });
     win.webContents.once('did-fail-load', (_event, errorCode, errorDescription) => {
-      console.error('[TOMS Electron Smoke] Load failed:', errorCode, errorDescription);
+      console.error('[PrivateProfit Electron Smoke] Load failed:', errorCode, errorDescription);
       app.exit(1);
     });
   }
@@ -96,9 +97,9 @@ function assertUnlocked(): void {
 }
 
 function registerIpcHandlers(): void {
-  ipcMain.handle('toms:ping', () => 'pong');
+  ipcMain.handle('privateprofit:ping', () => 'pong');
 
-  ipcMain.handle('toms:get-runtime-config', (): DesktopRuntimeConfig => {
+  ipcMain.handle('privateprofit:get-runtime-config', (): DesktopRuntimeConfig => {
     assertUnlocked();
     if (!managedBackend) {
       throw new Error('Local backend is not initialized yet.');
@@ -112,18 +113,18 @@ function registerIpcHandlers(): void {
     };
   });
 
-  ipcMain.handle('toms:pin-status', () => getPinStatus());
-  ipcMain.handle('toms:pin-setup', (_e, pin: string) => setupPin(pin));
-  ipcMain.handle('toms:pin-verify', (_e, pin: string) => verifyPin(pin));
-  ipcMain.handle('toms:pin-lock', () => {
+  ipcMain.handle('privateprofit:pin-status', () => getPinStatus());
+  ipcMain.handle('privateprofit:pin-setup', (_e, pin: string) => setupPin(pin));
+  ipcMain.handle('privateprofit:pin-verify', (_e, pin: string) => verifyPin(pin));
+  ipcMain.handle('privateprofit:pin-lock', () => {
     lockSession();
     return true;
   });
-  ipcMain.handle('toms:pin-change', (_e, currentPin: string, newPin: string) =>
+  ipcMain.handle('privateprofit:pin-change', (_e, currentPin: string, newPin: string) =>
     changePin(currentPin, newPin),
   );
 
-  ipcMain.handle('toms:select-import-file', async () => {
+  ipcMain.handle('privateprofit:select-import-file', async () => {
     assertUnlocked();
     const result = await dialog.showOpenDialog(mainWindow ?? undefined!, {
       title: 'Select Order File',
@@ -141,7 +142,7 @@ function registerIpcHandlers(): void {
     return { canceled: false, filePath: result.filePaths[0] };
   });
 
-  ipcMain.handle('toms:select-export-save-path', async (_e, defaultFileName: string) => {
+  ipcMain.handle('privateprofit:select-export-save-path', async (_e, defaultFileName: string) => {
     assertUnlocked();
     const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
       title: 'Save Confirmed Orders Excel File',
@@ -154,7 +155,7 @@ function registerIpcHandlers(): void {
     return { canceled: false, filePath: result.filePath };
   });
 
-  ipcMain.handle('toms:select-backup-save-path', async (_e, defaultFileName: string) => {
+  ipcMain.handle('privateprofit:select-backup-save-path', async (_e, defaultFileName: string) => {
     assertUnlocked();
     const result = await dialog.showSaveDialog(mainWindow ?? undefined!, {
       title: 'Save Database Backup',
@@ -183,15 +184,13 @@ function configureContentSecurityPolicy(isDevServer: boolean): void {
   });
 }
 
-if (!app.isPackaged) {
-  // Keep dev userData path stable across productName changes
-  app.setName('toms-monorepo');
-}
+app.setName(APP_NAME);
 
 app.whenReady().then(async () => {
   try {
+    migrateLegacyUserData();
     managedBackend = await ensureBackendRunning();
-    const isDevServer = Boolean(!app.isPackaged && process.env.TOMS_DEV_URL);
+    const isDevServer = Boolean(!app.isPackaged && process.env.PRIVATEPROFIT_DEV_URL);
     configureContentSecurityPolicy(isDevServer);
     registerIpcHandlers();
     mainWindow = createMainWindow();
@@ -202,7 +201,7 @@ app.whenReady().then(async () => {
       }
     });
   } catch (err) {
-    console.error('[TOMS Electron] Startup failed:', err);
+    console.error('[PrivateProfit Electron] Startup failed:', err);
     app.quit();
   }
 });

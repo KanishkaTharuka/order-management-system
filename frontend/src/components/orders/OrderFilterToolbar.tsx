@@ -14,7 +14,7 @@ import {
   RETURN_CONDITIONS,
   RETURN_CONDITION_LABELS,
   ReturnCondition,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import { Button } from '@/components/ui/Button';
 import { Dropdown, DropdownSeparator } from '@/components/ui/Dropdown';
 import { Input, Select } from '@/components/ui/FormControls';
@@ -26,7 +26,7 @@ import {
   TableDensity,
 } from './orderColumns';
 
-export const FILTERS_OPEN_STORAGE_KEY = 'toms_orders_filters_open_v1';
+export const FILTERS_OPEN_STORAGE_KEY = 'privateprofit_orders_filters_open_v1';
 
 function readStoredFiltersOpen(): boolean {
   try {

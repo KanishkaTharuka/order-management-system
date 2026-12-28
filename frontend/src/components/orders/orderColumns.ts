@@ -59,8 +59,8 @@ export const ALL_ORDER_COLUMNS_VISIBLE: OrderColumnVisibility = ORDER_COLUMNS.re
   {} as OrderColumnVisibility,
 );
 
-const COLUMN_STORAGE_PREFIX = 'toms_orders_columns_v1:';
-const DENSITY_STORAGE_KEY = 'toms_orders_density_v1';
+const COLUMN_STORAGE_PREFIX = 'privateprofit_orders_columns_v1:';
+const DENSITY_STORAGE_KEY = 'privateprofit_orders_density_v1';
 
 export function getColumnStorageKey(userKey = 'default'): string {
   const normalized = userKey.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_') || 'default';

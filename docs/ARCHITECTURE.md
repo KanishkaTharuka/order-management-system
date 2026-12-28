@@ -1,4 +1,4 @@
-# TOMS — Architecture
+# PrivateProfit — Architecture
 
 This document describes what the code actually does today. It was written by
 reading the code, not by guessing. Money means Sri Lankan rupees (LKR) unless
@@ -10,22 +10,22 @@ This is an npm-workspaces monorepo. The root `package.json` lists four
 workspaces: `shared`, `backend`, `frontend`, `electron`.
 
 ```text
-order-management-system/
+privateprofit/
   package.json            Root scripts (build/test/dev), shared dev tools
   electron-builder.yml    Windows NSIS (.exe) and macOS DMG packaging
   resources/              App icons (icon.ico, icon.png)
   docs/samples/           Sample import files (pre-existing, not part of the app)
 
-  shared/                 @toms/shared — code shared by every other workspace
+  shared/                 @privateprofit/shared — code shared by every other workspace
     src/constants.ts        Status/priority/call-outcome enums, labels, defaults
     src/types.ts            All API record/response interfaces
     src/locationsSeed.ts    Built-in Sri Lanka province/district/city seed data
     src/index.ts            Re-exports the three files above
 
-  backend/                @toms/backend — local Node/Express API server
+  backend/                @privateprofit/backend — local Node/Express API server
     src/server.ts           Starts HTTP server, initializes SQLite + migrations, starts ad scheduler
     src/app.ts              Express app: CORS, token auth, mounts every /api/v1 router
-    src/config/             env.ts (Zod env parsing, TOMS_DB_PATH)
+    src/config/             env.ts (Zod env parsing, PRIVATEPROFIT_DB_PATH)
     src/db/                 SQLite client (better-sqlite3), Drizzle schema, migrations, repositories
     src/routes/             One router file per API area (see section 4)
     src/services/           Business logic: import, export, dispatch, return,
@@ -34,7 +34,7 @@ order-management-system/
     src/middleware/         Bearer-token auth, requireSqlite, error handler
     src/__tests__/          Vitest + Supertest tests
 
-  frontend/               @toms/frontend — React web UI (runs inside Electron)
+  frontend/               @privateprofit/frontend — React web UI (runs inside Electron)
     src/App.tsx             Section switching (state-based, no router library)
     src/main.tsx            React entry point
     src/components/
@@ -49,17 +49,17 @@ order-management-system/
       settings/               Settings page (PIN, database status, backup)
       auth/                   PIN lock screen
       ui/                     Badges, buttons, dialogs, toasts, form controls
-    src/hooks/useTomsStore.ts Global app state and all API-calling actions
+    src/hooks/usePrivateProfitStore.ts Global app state and all API-calling actions
     src/services/apiClient.ts Typed fetch functions for every backend route
     src/utils/                colomboDates.ts (Asia/Colombo dates), formatters.ts
     src/data/devSampleData.ts Sample data used in dev/tests
     src/__tests__/            Vitest + Testing Library component tests
 
-  electron/               @toms/electron — desktop wrapper
+  electron/               @privateprofit/electron — desktop wrapper
     main/main.ts            Main window, IPC handlers (PIN, file dialogs, config)
     main/backendManager.ts  Starts the Express backend as a child utility process
     main/securityManager.ts PIN hash (scrypt) stored via OS safeStorage
-    preload/preload.ts      contextBridge API exposed to the renderer (tomsAPI)
+    preload/preload.ts      contextBridge API exposed to the renderer (privateProfitAPI)
 ```
 
 How the pieces talk to each other:
@@ -67,8 +67,8 @@ How the pieces talk to each other:
 - The React frontend never talks to SQLite directly. It calls the local
   Express backend over HTTP on `127.0.0.1` with a per-session Bearer token.
 - In packaged mode Electron starts the compiled backend itself
-  (`UtilityProcess`), chooses a free local port, passes `TOMS_DB_PATH`
-  (`userData/toms.db`), and generates a random 32-byte token. In dev mode
+  (`UtilityProcess`), chooses a free local port, passes `PRIVATEPROFIT_DB_PATH`
+  (`userData/privateprofit.db`), and generates a random 32-byte token. In dev mode
   (`npm run dev`) the backend runs separately with `tsx watch` and the token
   comes from `.env`.
 - The backend initializes the local SQLite database (`better-sqlite3` +
@@ -113,11 +113,11 @@ Default local addresses (from `shared/src/constants.ts` and workspace
 scripts): backend `127.0.0.1:43110`, Vite dev server
 `http://localhost:5173`. Environment variables are defined in
 `backend/src/config/env.ts`: `NODE_ENV`, `BACKEND_HOST`, `BACKEND_PORT`,
-`TOMS_API_TOKEN` (min 12 chars), `CORS_ORIGINS`, `TOMS_DB_PATH`.
+`PRIVATEPROFIT_API_TOKEN` (min 12 chars), `CORS_ORIGINS`, `PRIVATEPROFIT_DB_PATH`.
 
 ## 3. Database models (SQLite / Drizzle)
 
-The live database is local SQLite (`toms.db`) via `better-sqlite3` and
+The live database is local SQLite (`privateprofit.db`) via `better-sqlite3` and
 Drizzle ORM in `backend/src/db/schema.ts` (with migrations in
 `backend/src/db/migrations/`). Tables use `TEXT` UUID primary keys and
 ISO-8601 timestamp strings (`createdAt` / `updatedAt`, or `updatedDate`
@@ -352,7 +352,7 @@ issue message.
 
 | Method & path | What it does |
 | --- | --- |
-| `POST /api/v1/imports/stage` | Body `{fileName, contentBase64}` (20 MB limit). Only `.numbers/.xlsx/.xls/.csv`. Writes the file to the OS temp folder `toms-staged-imports` and returns `{filePath}` |
+| `POST /api/v1/imports/stage` | Body `{fileName, contentBase64}` (20 MB limit). Only `.numbers/.xlsx/.xls/.csv`. Writes the file to the OS temp folder `privateprofit-staged-imports` and returns `{filePath}` |
 | `POST /api/v1/imports/inspect` | Body `{filePath, sheetName?}`. Returns sheets, headers, row count, a suggested column mapping, and saved presets |
 | `POST /api/v1/imports/preview` | Body `{filePath, sheetName?, mapping, defaultProduct?, defaultProvince?, defaultDistrict?, defaultCity?, defaultPriority?}`. Returns per-row `VALID` / `INVALID` / `DUPLICATE` preview. Creates nothing |
 | `POST /api/v1/imports/commit` | Same body as preview. Re-runs the preview, creates an `ImportBatch`, inserts only VALID rows as `PENDING` orders. Returns 201 |
@@ -360,7 +360,7 @@ issue message.
 | `POST /api/v1/imports/presets` | Body `{name, sheetName?, mapping}`. Upserts a mapping preset by name |
 | `GET /api/v1/exports/eligible` | `CONFIRMED` orders; by default only `exportedAt: null`. `?includePreviouslyExported=true` includes already-exported ones |
 | `GET /api/v1/exports/history` | Last 100 export batches, newest first |
-| `POST /api/v1/exports/generate` | Body `{orderIds?, includePreviouslyExported?, format: STANDARD_TOMS\|COURIER_UPLOAD, targetPath?}`. Only `CONFIRMED` orders can be exported. Creates a `GENERATED` batch and returns the file as base64, or writes it to `targetPath`. Does **not** mark orders exported |
+| `POST /api/v1/exports/generate` | Body `{orderIds?, includePreviouslyExported?, format: STANDARD_PRIVATEPROFIT\|COURIER_UPLOAD, targetPath?}`. Only `CONFIRMED` orders can be exported. Creates a `GENERATED` batch and returns the file as base64, or writes it to `targetPath`. Does **not** mark orders exported |
 | `POST /api/v1/exports/:batchId/confirm` | Marks the batch `CONFIRMED_PROCESSED` and sets `exportedAt` + `lastExportBatchId` on its still-`CONFIRMED` orders. Calling twice is a no-op |
 
 ### Dashboard and backup
@@ -469,7 +469,7 @@ issue message.
    check. Duplicate prevention for imports is application-level only.
 3. **JSON backup is partial; `.db` backup is complete.** `GET /api/v1/backup/export`
    includes only orders, locations, import batches and export batches, while
-   `POST /api/v1/backup/sqlite` copies the entire `toms.db` SQLite database.
+   `POST /api/v1/backup/sqlite` copies the entire `privateprofit.db` SQLite database.
 4. **Products link to orders by name string.** Renaming a product via the
    API does not update `Order.product` on existing orders, so those
    orders stop matching at dispatch (they appear in

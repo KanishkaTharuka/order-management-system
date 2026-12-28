@@ -16,7 +16,7 @@ import {
   OrderStatus,
   ProductRecord,
   SupplierRecord,
-} from '@toms/shared';
+} from '@privateprofit/shared';
 import {
   backupSqliteApi,
   createLocationApi,
@@ -105,7 +105,7 @@ const EMPTY_COUNTS: OrderListCounts = {
   cancelled: 0,
 };
 
-const SETTINGS_STORAGE_KEY = 'toms.workspace.settings.v1';
+const SETTINGS_STORAGE_KEY = 'privateprofit.workspace.settings.v1';
 const ALLOWED_REFRESH_INTERVALS = [5000, 8000, 10000];
 
 const DEFAULT_SETTINGS: AppSettingsState = {
@@ -144,7 +144,7 @@ function loadPersistedSettings(): AppSettingsState {
   }
 }
 
-export function useTomsStore(
+export function usePrivateProfitStore(
   effectiveFilters: OrderFilterState,
   page: number,
   pageSize: number,
@@ -192,7 +192,7 @@ export function useTomsStore(
     }
   }, [settings]);
 
-  const enabled = isUnlocked || (!window.tomsAPI && !settings.pinLockEnabled);
+  const enabled = isUnlocked || (!window.privateProfitAPI && !settings.pinLockEnabled);
 
   const refreshData = useCallback(
     async (silent = false) => {
@@ -435,7 +435,7 @@ export function useTomsStore(
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `TOMS_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `PrivateProfit_Backup_${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }, [runtimeConfig]);

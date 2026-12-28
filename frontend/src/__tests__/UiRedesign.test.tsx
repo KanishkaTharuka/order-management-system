@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ORDER_STATUSES, OrderRecord, ProductRecord } from '@toms/shared';
+import { ORDER_STATUSES, OrderRecord, ProductRecord } from '@privateprofit/shared';
 import {
   FILTERS_OPEN_STORAGE_KEY,
   OrderFilterToolbar,
@@ -22,7 +22,7 @@ import { SettingsView } from '@/components/settings/SettingsView';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Button } from '@/components/ui/Button';
 import { DEV_SAMPLE_LOCATIONS, DEV_SAMPLE_ORDERS } from '@/data/devSampleData';
-import { DEFAULT_ORDER_FILTERS } from '@/hooks/useTomsStore';
+import { DEFAULT_ORDER_FILTERS } from '@/hooks/usePrivateProfitStore';
 import {
   COLOR_ROWS_BY_STATUS_STORAGE_KEY,
   THEME_STORAGE_KEY,

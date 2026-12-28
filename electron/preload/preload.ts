@@ -1,32 +1,32 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { DesktopRuntimeConfig, PinStatusResponse } from '@toms/shared';
+import { DesktopRuntimeConfig, PinStatusResponse } from '@privateprofit/shared';
 
-contextBridge.exposeInMainWorld('tomsAPI', {
+contextBridge.exposeInMainWorld('privateProfitAPI', {
   getRuntimeConfig: (): Promise<DesktopRuntimeConfig> =>
-    ipcRenderer.invoke('toms:get-runtime-config'),
-  ping: (): Promise<string> => ipcRenderer.invoke('toms:ping'),
-  getPinStatus: (): Promise<PinStatusResponse> => ipcRenderer.invoke('toms:pin-status'),
+    ipcRenderer.invoke('privateprofit:get-runtime-config'),
+  ping: (): Promise<string> => ipcRenderer.invoke('privateprofit:ping'),
+  getPinStatus: (): Promise<PinStatusResponse> => ipcRenderer.invoke('privateprofit:pin-status'),
   setupPin: (pin: string): Promise<{ ok: boolean; error?: string }> =>
-    ipcRenderer.invoke('toms:pin-setup', pin),
+    ipcRenderer.invoke('privateprofit:pin-setup', pin),
   verifyPin: (
     pin: string,
   ): Promise<{ ok: boolean; error?: string; retryAfterSeconds?: number }> =>
-    ipcRenderer.invoke('toms:pin-verify', pin),
-  lockSession: (): Promise<boolean> => ipcRenderer.invoke('toms:pin-lock'),
+    ipcRenderer.invoke('privateprofit:pin-verify', pin),
+  lockSession: (): Promise<boolean> => ipcRenderer.invoke('privateprofit:pin-lock'),
   changePin: (
     currentPin: string,
     newPin: string,
   ): Promise<{ ok: boolean; error?: string }> =>
-    ipcRenderer.invoke('toms:pin-change', currentPin, newPin),
+    ipcRenderer.invoke('privateprofit:pin-change', currentPin, newPin),
   selectImportFile: (): Promise<{ canceled: boolean; filePath?: string }> =>
-    ipcRenderer.invoke('toms:select-import-file'),
+    ipcRenderer.invoke('privateprofit:select-import-file'),
   selectExportSavePath: (
     defaultFileName: string,
   ): Promise<{ canceled: boolean; filePath?: string }> =>
-    ipcRenderer.invoke('toms:select-export-save-path', defaultFileName),
+    ipcRenderer.invoke('privateprofit:select-export-save-path', defaultFileName),
   selectBackupSavePath: (
     defaultFileName: string,
   ): Promise<{ canceled: boolean; filePath?: string }> =>
-    ipcRenderer.invoke('toms:select-backup-save-path', defaultFileName),
+    ipcRenderer.invoke('privateprofit:select-backup-save-path', defaultFileName),
   getPathForFile: (file: File): string => webUtils.getPathForFile(file),
 });
